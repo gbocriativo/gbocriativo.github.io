@@ -603,6 +603,7 @@ footer .slogan span { color: var(--yellow); }
   }
   var lastText = "";
   function showResult() {
+    gcEvent("diagnostico-concluido");
     var total = 0, max = 0, areas = {};
     Q.forEach(function (item, i) {
       var s = scoreOf(i, answers[i]);
@@ -734,4 +735,9 @@ footer .slogan span { color: var(--yellow); }
 })();
 </script>
 
+<script>
+function gcEvent(ev) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: ev, title: ev, event: true }); } catch (e) {} }
+document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('a[href*="wa.me"]'); if (a) gcEvent(a.id === "rwhats" ? "whatsapp-apos-diagnostico" : "whatsapp-contato"); });
+</script>
+<script data-goatcounter="https://gbocriativo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body></html>
