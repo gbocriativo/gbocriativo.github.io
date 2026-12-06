@@ -1,0 +1,23 @@
+# gbocriativo.github.io
+
+Repositório do site e do app da gbocriativo (Gabriel dos Santos Martins). Leia antes de mexer.
+
+## O que tem aqui
+- `index.html`: página de vendas da mentoria (cópia da versão no claude.ai; quando mudar uma, mudar a outra). Contador GoatCounter (código `gbocriativo`, sem cookies) com eventos `diagnostico-concluido`, `whatsapp-apos-diagnostico`, `whatsapp-contato`.
+- `og-image.png`, `favicon*`, `apple-touch-icon.png`, `icon-512.png`: identidade (monograma gb azul #3B82F6 + branco).
+- `app/`: app (PWA) — Fase 1. `index.html` (casca e CSS), `app.js` (toda a lógica), `sw.js` (offline + push), `vendor/supabase.js` (supabase-js 2 UMD, cópia local para funcionar offline). Fora do Google (`robots.txt` bloqueia `/app/`, `noindex`).
+- `supabase/functions/push/index.ts`: cópia da Edge Function `push` (o que está publicado no Supabase é a fonte; mantenha os dois iguais).
+
+## Backend (Supabase, projeto `gbocriativo-app`, ref `rcpxruzawehdwrvzbpwi`, região sa-east-1)
+- Tabelas em `public`: `config`, `clientes`, `pagamentos`, `prospects`, `checklist`, `push_subs`, `app_secrets`.
+- RLS em todas; políticas "dono le/cria/altera/apaga" com `(select auth.uid()) = owner`. `app_secrets` sem acesso pela API (só service_role).
+- O projeto NÃO concede acesso automático a tabelas novas: toda tabela nova precisa de `grant` explícito para `authenticated` e `service_role`, RLS e políticas.
+- Colunas em snake_case. Etapas de prospecção: indicado, aquecendo, abordado (DM enviada), conversando, proposta, fechou, nao.
+- Edge Function `push` (verify_jwt false, autentica sozinha): `GET ?op=vapid`, `POST {op:"test"|"preview"}` com JWT do usuário, `POST {op:"daily"}` com header `x-cron-secret` (valor em `app_secrets.cron_secret`). Chaves VAPID geradas na primeira chamada e guardadas em `app_secrets`.
+- pg_cron `resumo-da-manha`: `45 10 * * *` (UTC) = 7h45 em Brasília.
+
+## Regras de produto
+- Dados reais só no Supabase; nada de dados de clientes no código (repositório público).
+- Painel no claude.ai continua em paralelo até a Fase 3. Fases: 1) Hoje + Prospecção + notificações; 2) Clientes, Mentorias, Financeiro completos + avisos de parcela, sessão (1 h antes) e renovação; 3) Edição, Resultados, Rotina, Estudos, Asana.
+- Visual: fundo escuro #0E0E0C, painéis #181815, azul #3B82F6, laranja #F08C0E. Textos em português do Brasil.
+- Commits com o usuário `gbocriativo` e e-mail noreply do GitHub.

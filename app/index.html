@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0e0e0c">
-<title>gbocriativo · app (protótipo)</title>
+<title>gbocriativo</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -14,206 +14,93 @@
 --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--ink);color:var(--paper);font:15px/1.45 var(--font);-webkit-tap-highlight-color:transparent}
-body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:12px;padding:16px 18px 6px}
+body{padding:env(safe-area-inset-top) 0 calc(78px + env(safe-area-inset-bottom))}
+body.out{padding-bottom:0}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px 4px;max-width:760px;margin:0 auto}
 header img{width:38px;height:38px;border-radius:10px}
-header .t{font-weight:800;font-size:1.15rem;letter-spacing:-.02em}
+header .t{font-weight:800;font-size:1.12rem;letter-spacing:-.02em}
 header .t span{color:var(--blue)}
-header .d{color:var(--muted);font-size:.82rem}
-header button{margin-left:auto}
-.demo{margin:8px 18px 4px;padding:9px 12px;border-radius:10px;background:var(--blue-soft);font-size:.8rem}
-main{padding:10px 18px 24px;display:flex;flex-direction:column;gap:14px;max-width:720px;margin:0 auto}
-h1{font-size:1.5rem;margin:4px 0 0;letter-spacing:-.02em}
+header .d{color:var(--muted);font-size:.8rem}
+header .acts{margin-left:auto;display:flex;gap:6px}
+main{padding:8px 18px 24px;display:flex;flex-direction:column;gap:14px;max-width:760px;margin:0 auto}
+h1{font-size:1.5rem;margin:2px 0 0;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:center;gap:8px}
 h2{font-size:.95rem;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-h2 small{color:var(--muted);font-weight:500;font-size:.78rem}
+h2 small,h1 small{color:var(--muted);font-weight:500;font-size:.78rem}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 15px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 13px}
+.tile .k{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.tile .v{font-family:var(--mono);font-size:1.35rem;font-weight:700;margin-top:2px}
+.tile .v small{font-size:.8rem;color:var(--muted);font-weight:500}
 .big{font-family:var(--mono);font-size:1.6rem;font-weight:700}
 .big small{font-size:.85rem;color:var(--muted);font-weight:500}
-.bar{height:9px;background:var(--line);border-radius:5px;overflow:hidden;margin:10px 0 6px}
+.bar{height:8px;background:var(--line);border-radius:5px;overflow:hidden;margin:8px 0 6px}
 .bar i{display:block;height:100%;background:var(--good);border-radius:5px}
-.sub{color:var(--muted);font-size:.82rem}
+.bar.b i{background:var(--blue)}
+.sub{color:var(--muted);font-size:.82rem;margin:0}
 .row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
 .row .m{flex:1;min-width:0}
-.row .m b{display:block;font-weight:600}
-.row .m p{margin:2px 0 0;color:var(--muted);font-size:.82rem}
+.row .m b{display:block;font-weight:600;overflow-wrap:anywhere}
+.row .m p{margin:2px 0 0;color:var(--muted);font-size:.82rem;overflow-wrap:anywhere}
+.row .m p strong{color:var(--paper);font-weight:600}
+.row .e{display:flex;flex-direction:column;gap:6px;align-items:stretch}
 .tag{font-family:var(--mono);font-size:.68rem;letter-spacing:.05em;text-transform:uppercase;color:var(--blue)}
 .tag.o{color:var(--orange)}.tag.w{color:var(--warn)}
-button,.btn{font:inherit;font-size:.85rem;font-weight:600;border:1px solid var(--line);background:#24231e;color:var(--paper);border-radius:10px;padding:9px 13px;min-height:40px;cursor:pointer}
-.btn.p,button.p{background:var(--blue);border-color:var(--blue);color:#fff}
+button,.btn{font:inherit;font-size:.85rem;font-weight:600;border:1px solid var(--line);background:#24231e;color:var(--paper);border-radius:10px;padding:9px 13px;min-height:42px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.p,.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
 button.ghost{background:transparent}
-.ck{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;border-radius:0;text-align:left;font-weight:500;min-height:46px}
+button.danger{color:var(--bad)}
+button.sm{min-height:36px;padding:6px 11px;font-size:.8rem}
+button.ico{width:42px;padding:0}
+button:disabled{opacity:.5}
+.ck{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;border-radius:0;text-align:left;font-weight:500;min-height:46px;justify-content:flex-start}
 .ck:first-of-type{border-top:0}
 .ck .box{width:22px;height:22px;border:1.5px solid var(--muted);border-radius:7px;flex:none;display:grid;place-items:center}
 .ck.on .box{background:var(--good);border-color:var(--good)}
 .ck.on .box::after{content:"";width:9px;height:5px;border-left:2px solid #0b0f14;border-bottom:2px solid #0b0f14;transform:translateY(-1px) rotate(-45deg)}
 .ck.on .l{color:var(--muted);text-decoration:line-through}
-.chip{font-size:.72rem;padding:3px 8px;border-radius:999px;background:var(--line);color:var(--paper);white-space:nowrap}
-.chip.b{background:var(--blue-soft)}.chip.w{background:rgba(242,193,78,.2)}.chip.g{background:rgba(125,220,138,.18)}
-.cd{font-family:var(--mono);font-size:.72rem;width:62px;text-align:center;padding:5px 0;border-radius:7px;background:var(--line);flex:none}
-.cd.s{background:rgba(242,193,78,.25)}.cd.t{background:var(--warn);color:#111;font-weight:700}
-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(18,18,16,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav a{color:var(--muted);text-decoration:none;font-size:.72rem;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:10px}
+.chip{font-size:.72rem;padding:3px 8px;border-radius:999px;background:var(--line);color:var(--paper);white-space:nowrap;display:inline-block}
+.chip.b{background:var(--blue-soft)}.chip.w{background:rgba(242,193,78,.2)}.chip.g{background:rgba(125,220,138,.18)}.chip.r{background:rgba(255,94,108,.2)}
+.cd{font-family:var(--mono);font-size:.72rem;width:64px;text-align:center;padding:5px 0;border-radius:7px;background:var(--line);flex:none}
+.cd.s{background:rgba(242,193,78,.25)}.cd.t{background:var(--warn);color:#111;font-weight:700}.cd.l{background:rgba(255,94,108,.3)}
+.fun{display:flex;flex-direction:column;gap:9px}
+.fun .fr{display:grid;grid-template-columns:118px minmax(0,1fr) 72px;gap:8px;align-items:center;font-size:.84rem}
+.fun .fr .bar{margin:0}
+.fun .fr .v{font-family:var(--mono);text-align:right;font-size:.78rem;color:var(--muted)}
+.fun .fr .v b{color:var(--paper)}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(18,18,16,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:3}
+nav a{color:var(--muted);text-decoration:none;font-size:.72rem;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:10px;position:relative}
 nav a svg{width:22px;height:22px}
 nav a[aria-current=page]{color:var(--paper);background:#22211c}
 nav a[aria-current=page] svg{color:var(--blue)}
-.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+nav a .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--orange);color:#111;font-size:.64rem;font-weight:700;border-radius:999px;padding:1px 6px}
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .seg button{white-space:nowrap;min-height:34px;padding:6px 11px;font-size:.78rem}
 .seg button[aria-pressed=true]{background:var(--blue-soft);border-color:var(--blue)}
-form.add{display:grid;gap:8px}
-input,select{font:inherit;background:var(--side);color:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+form{display:grid;gap:10px}
+.f{display:grid;gap:4px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,select,textarea{font:inherit;font-size:16px;background:var(--side);color:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:80px;resize:vertical}
 label{font-size:.8rem;color:var(--muted)}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:10px 16px;border-radius:10px;font-weight:600;font-size:.85rem;max-width:90vw}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;z-index:5}
-.sheet>div{background:var(--panel);width:100%;max-width:720px;margin:0 auto;border-radius:18px 18px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:10px 16px;border-radius:10px;font-weight:600;font-size:.85rem;max-width:90vw;z-index:9;text-align:center}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;z-index:6}
+.sheet>div{background:var(--panel);width:100%;max-width:760px;margin:0 auto;border-radius:18px 18px 0 0;padding:16px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow-y:auto}
+.login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:32px 24px;max-width:420px;margin:0 auto}
+.login img{width:72px;height:72px;border-radius:18px}
+.login h1{font-size:1.7rem}
+.gbtn{background:#fff;color:#1f1f1f;border-color:#fff}
+.offline{margin:6px 18px 0;padding:8px 12px;border-radius:10px;background:rgba(242,193,78,.16);font-size:.8rem;max-width:724px}
+.empty{color:var(--muted);font-size:.86rem;text-align:center;padding:14px 4px}
+.msg{white-space:pre-line;background:var(--side);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.84rem}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header>
-<img src="../icon-512.png" alt="">
-<div><div class="t">gbo<span>criativo</span></div><div class="d" id="hoje-d"></div></div>
-<button class="ghost" id="open-set" aria-label="Ajustes do app"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-</header>
-<p class="demo"><b>Protótipo.</b> Dados de exemplo, salvos só neste aparelho. Seu painel de verdade continua no Claude.</p>
-<main id="view"></main>
-<nav aria-label="Seções">
-<a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg>Hoje</a>
-<a href="#prosp" data-v="prosp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Prospecção</a>
-<a href="#clientes" data-v="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8"/></svg>Clientes</a>
-<a href="#fin" data-v="fin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h18v12H3zM3 11h18M7 15h3"/></svg>Financeiro</a>
-</nav>
-<div class="sheet" id="set" hidden><div role="dialog" aria-modal="true" aria-labelledby="set-t">
-<h2 id="set-t">Ajustes do app <button class="ghost" id="close-set" aria-label="Fechar">✕</button></h2>
-<button class="p" id="install" hidden>Instalar o app na tela inicial</button>
-<p class="sub" id="install-help">Para instalar: no Chrome, toque em ⋮ › "Instalar app" ou "Adicionar à tela inicial".</p>
-<button id="notif">Ativar notificações e testar</button>
-<p class="sub">Num app de verdade, este aviso chegaria sozinho toda manhã. Aqui você vê como ele aparece.</p>
-<button id="reset">Restaurar os dados de exemplo</button>
-</div></div>
-<div class="toast" id="toast" hidden></div>
-<script>
-(function () {
-"use strict";
-var KEY = "gbo-app-demo-v1";
-function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-function add(n) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return iso(d); }
-function brl(n) { return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }); }
-function fmt(s) { var p = s.split("-"); return p[2] + "/" + p[1]; }
-function days(s) { var a = new Date(); a.setHours(0, 0, 0, 0); var p = s.split("-").map(Number); return Math.round((new Date(p[0], p[1] - 1, p[2]) - a) / 86400000); }
-function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-function seed() {
-  return {
-    meta: 4000,
-    clientes: [
-      { id: "c1", nome: "Mentorado A", plano: "Intensiva Trimestral", valor: 550, fim: add(70) },
-      { id: "c2", nome: "Cliente B", plano: "Gestão de perfil", valor: 300, fim: add(24) }
-    ],
-    prospects: [
-      { id: "p1", nome: "Repórter de TV (exemplo)", etapa: "indicado" },
-      { id: "p2", nome: "Comentarista (exemplo)", etapa: "aquecendo", passo: 1 },
-      { id: "p3", nome: "Setorista (exemplo)", etapa: "aquecendo", passo: 2 },
-      { id: "p4", nome: "Apresentadora (exemplo)", etapa: "dm", dm: add(-4) },
-      { id: "p5", nome: "Criador de esporte (exemplo)", etapa: "conversa" }
-    ],
-    parcelas: [
-      { id: "f1", cli: "Mentorado A", desc: "Trimestral · mês 2", valor: 600, venc: add(8), pago: false },
-      { id: "f2", cli: "Cliente B", desc: "Gestão · dezembro", valor: 300, venc: add(-2), pago: true }
-    ],
-    check: {}
-  };
-}
-var S; try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { S = seed(); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-function toast(m) { var t = document.getElementById("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 2400); }
-var ETAPAS = { indicado: "Indicado", aquecendo: "Aquecendo", dm: "DM enviada", conversa: "Conversando", fechou: "Fechou", nao: "Não fechou" };
-var ui = { etapa: "todas" };
-function passo(p) {
-  if (p.etapa === "indicado") return { tag: "Aquecer · dia 1", cls: "", txt: "Seguir e comentar num post recente.", bt: ["aq1", "Feito"] };
-  if (p.etapa === "aquecendo" && (p.passo || 1) < 2) return { tag: "Aquecer · dia 2", cls: "", txt: "Responder um story.", bt: ["aq2", "Feito"] };
-  if (p.etapa === "aquecendo") return { tag: "Mandar a DM", cls: "o", txt: "Use a primeira mensagem pronta.", bt: ["dm", "DM enviada"] };
-  if (p.etapa === "dm" && p.dm && days(p.dm) <= -3) return { tag: "Lembrete", cls: "w", txt: "Sem resposta há " + (-days(p.dm)) + " dias.", bt: ["resp", "Respondeu"] };
-  return null;
-}
-function hojeList() { return S.prospects.map(function (p) { return { p: p, x: passo(p) }; }).filter(function (o) { return o.x; }); }
-function ckItens() { var dw = new Date().getDay(); return S.clientes.reduce(function (a, c) { if (dw === 0) a.push([c.id + "_rs", "Radar semanal · " + c.nome]); else { a.push([c.id + "_rd", "Radar do dia · " + c.nome]); a.push([c.id + "_st", "Lembrete dos stories · " + c.nome]); } return a; }, []); }
-var V = {};
-V.hoje = function () {
-  var mrr = S.clientes.reduce(function (a, c) { return a + c.valor; }, 0), hj = hojeList(), tI = iso(new Date()), ck = S.check[tI] || {}, it = ckItens();
-  var ms = [];
-  S.clientes.forEach(function (c) { ms.push({ d: c.fim, t: "Fim do contrato · " + c.nome }); });
-  S.parcelas.forEach(function (f) { if (!f.pago) ms.push({ d: f.venc, t: "Parcela · " + f.cli + " · " + brl(f.valor) }); });
-  ms.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
-  var h = '<h1>Hoje</h1>';
-  h += '<section class="card"><h2>Meta do mês <small>' + Math.round(mrr / S.meta * 100) + "%</small></h2><div class=\"big\">" + brl(mrr) + "<small> / " + brl(S.meta) + '</small></div><div class="bar"><i style="width:' + Math.min(100, mrr / S.meta * 100) + '%"></i></div><div class="sub">Faltam ' + brl(Math.max(0, S.meta - mrr)) + "</div></section>";
-  h += '<section class="card"><h2>Prospecção <small>' + hj.length + " passos</small></h2>" + (hj.length ? hj.map(function (o) { return '<div class="row"><div class="m"><span class="tag ' + o.x.cls + '">' + o.x.tag + "</span><b>" + esc(o.p.nome) + "</b><p>" + o.x.txt + '</p></div><button class="p" data-pp="' + o.x.bt[0] + '" data-id="' + o.p.id + '">' + o.x.bt[1] + "</button></div>"; }).join("") : '<p class="sub">Nada pendente hoje.</p>') + "</section>";
-  h += '<section class="card"><h2>Clientes <small>' + it.filter(function (x) { return ck[x[0]]; }).length + " de " + it.length + "</small></h2>" + it.map(function (x) { return '<button class="ck' + (ck[x[0]] ? " on" : "") + '" data-ck="' + x[0] + '" aria-pressed="' + !!ck[x[0]] + '"><span class="box"></span><span class="l">' + esc(x[1]) + "</span></button>"; }).join("") + "</section>";
-  h += '<section class="card"><h2>Próximas datas</h2>' + ms.slice(0, 5).map(function (m) { var d = days(m.d); return '<div class="row"><span class="cd ' + (d === 0 ? "t" : d <= 7 ? "s" : "") + '">' + (d < 0 ? "há " + (-d) + " d" : d === 0 ? "hoje" : "em " + d + " d") + '</span><div class="m"><b>' + esc(m.t) + "</b><p>" + fmt(m.d) + "</p></div></div>"; }).join("") + "</section>";
-  return h;
-};
-V.prosp = function () {
-  var list = S.prospects.filter(function (p) { return ui.etapa === "todas" || p.etapa === ui.etapa; });
-  var h = "<h1>Prospecção</h1>";
-  h += '<div class="seg">' + [["todas", "Todas"]].concat(Object.keys(ETAPAS).map(function (k) { return [k, ETAPAS[k]]; })).map(function (e) { return '<button data-etapa="' + e[0] + '" aria-pressed="' + (ui.etapa === e[0]) + '">' + e[1] + "</button>"; }).join("") + "</div>";
-  h += '<section class="card">' + (list.length ? list.map(function (p) { var x = passo(p); return '<div class="row"><div class="m"><b>' + esc(p.nome) + '</b><p><span class="chip ' + (p.etapa === "fechou" ? "g" : p.etapa === "dm" ? "w" : "b") + '">' + ETAPAS[p.etapa] + "</span></p></div>" + (x ? '<button data-pp="' + x.bt[0] + '" data-id="' + p.id + '">' + x.bt[1] + "</button>" : "") + "</div>"; }).join("") : '<p class="sub">Ninguém nesta etapa.</p>') + "</section>";
-  h += '<section class="card"><h2>Novo indicado</h2><form class="add" id="f-add"><label for="f-nome">Nome ou @</label><input id="f-nome" required placeholder="@perfil"><button class="p" type="submit">Adicionar</button></form></section>';
-  return h;
-};
-V.clientes = function () {
-  return "<h1>Clientes</h1>" + S.clientes.map(function (c) { var d = days(c.fim); return '<section class="card"><h2>' + esc(c.nome) + ' <small>' + esc(c.plano) + '</small></h2><div class="row"><div class="m"><b>' + brl(c.valor) + "/mês</b><p>Contrato até " + fmt(c.fim) + " · " + (d >= 0 ? "faltam " + d + " dias" : "encerrado") + '</p></div><span class="chip ' + (d <= 30 ? "w" : "g") + '">' + (d <= 30 ? "renovar" : "ativo") + "</span></div></section>"; }).join("");
-};
-V.fin = function () {
-  var rec = S.parcelas.filter(function (f) { return f.pago; }).reduce(function (a, f) { return a + f.valor; }, 0), ab = S.parcelas.filter(function (f) { return !f.pago; }).reduce(function (a, f) { return a + f.valor; }, 0);
-  return '<h1>Financeiro</h1><section class="card"><div style="display:flex;gap:20px"><div><div class="sub">Recebido</div><div class="big" style="color:var(--good)">' + brl(rec) + '</div></div><div><div class="sub">Em aberto</div><div class="big">' + brl(ab) + '</div></div></div></section><section class="card"><h2>Parcelas</h2>' + S.parcelas.map(function (f) { return '<div class="row"><div class="m"><b>' + esc(f.cli) + " · " + brl(f.valor) + "</b><p>" + esc(f.desc) + " · vence " + fmt(f.venc) + "</p></div>" + (f.pago ? '<span class="chip g">pago</span>' : '<button class="p" data-pay="' + f.id + '">Recebi</button>') + "</div>"; }).join("") + "</section>";
-};
-function route() { var v = (location.hash || "#hoje").slice(1); return V[v] ? v : "hoje"; }
-function render() {
-  var v = route(); document.getElementById("view").innerHTML = V[v]();
-  document.querySelectorAll("nav a").forEach(function (a) { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  var d = new Date(); document.getElementById("hoje-d").textContent = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-}
-window.addEventListener("hashchange", function () { render(); window.scrollTo(0, 0); });
-document.addEventListener("click", function (e) {
-  var b = e.target.closest("button,[data-ck]"); if (!b) return;
-  if (b.dataset.pp) {
-    var p = S.prospects.filter(function (x) { return x.id === b.dataset.id; })[0]; var to = b.dataset.pp;
-    if (to === "aq1") { p.etapa = "aquecendo"; p.passo = 1; toast("Dia 1 feito"); }
-    else if (to === "aq2") { p.passo = 2; toast("Dia 2 feito. Amanhã é DM"); }
-    else if (to === "dm") { p.etapa = "dm"; p.dm = iso(new Date()); toast("DM registrada"); }
-    else if (to === "resp") { p.etapa = "conversa"; toast("Boa! Respondeu"); }
-    save(); render();
-  } else if (b.dataset.ck) {
-    var tI = iso(new Date()); S.check[tI] = S.check[tI] || {}; S.check[tI][b.dataset.ck] = !S.check[tI][b.dataset.ck]; save(); render();
-  } else if (b.dataset.pay) {
-    S.parcelas.forEach(function (f) { if (f.id === b.dataset.pay) f.pago = true; }); save(); render(); toast("Pagamento registrado");
-  } else if (b.dataset.etapa) { ui.etapa = b.dataset.etapa; render(); }
-  else if (b.id === "open-set") document.getElementById("set").hidden = false;
-  else if (b.id === "close-set") document.getElementById("set").hidden = true;
-  else if (b.id === "reset") { S = seed(); save(); render(); document.getElementById("set").hidden = true; toast("Dados de exemplo restaurados"); }
-  else if (b.id === "notif") testNotif();
-  else if (b.id === "install" && deferred) { deferred.prompt(); deferred = null; b.hidden = true; }
-});
-document.getElementById("set").addEventListener("click", function (e) { if (e.target.id === "set") e.target.hidden = true; });
-document.addEventListener("submit", function (e) {
-  if (e.target.id !== "f-add") return; e.preventDefault();
-  var n = document.getElementById("f-nome").value.trim(); if (!n) return;
-  S.prospects.unshift({ id: "p" + Date.now(), nome: n, etapa: "indicado" }); save(); ui.etapa = "todas"; render(); toast("Indicado adicionado");
-});
-function testNotif() {
-  if (!("Notification" in window)) { toast("Este navegador não mostra notificações"); return; }
-  Notification.requestPermission().then(function (st) {
-    if (st !== "granted") { toast("Notificações não autorizadas"); return; }
-    var hj = hojeList().length, body = "Hoje: " + hj + " passos de prospecção e " + ckItens().length + " itens com clientes.";
-    if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (r) { r.showNotification("gbocriativo", { body: body, icon: "../icon-512.png", badge: "../favicon-32.png" }); });
-    else new Notification("gbocriativo", { body: body });
-    document.getElementById("set").hidden = true;
-  });
-}
-var deferred = null;
-window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; document.getElementById("install").hidden = false; document.getElementById("install-help").hidden = true; });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
-render();
-})();
-</script>
+<div id="app"><div class="login"><img src="../icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="vendor/supabase.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

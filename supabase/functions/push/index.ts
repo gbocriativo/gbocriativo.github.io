@@ -1,0 +1,125 @@
+// Notificações do app gbocriativo.
+// GET  ?op=vapid        -> chave pública (gera o par na primeira vez e guarda em app_secrets)
+// POST {op:"test"}      -> manda um aviso de teste para os aparelhos do usuário logado
+// POST {op:"daily"}     -> resumo da manhã para todos (só com o cabeçalho x-cron-secret)
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+const SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const db = createClient(URL_, SR, { auth: { persistSession: false } });
+const CORS = {
+  "Access-Control-Allow-Origin": "https://gbocriativo.github.io",
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+
+async function secret(nome: string) {
+  const { data } = await db.from("app_secrets").select("valor").eq("nome", nome).maybeSingle();
+  return data?.valor as string | undefined;
+}
+async function vapid() {
+  let pub = await secret("vapid_public"), priv = await secret("vapid_private");
+  if (!pub || !priv) {
+    const k = webpush.generateVAPIDKeys();
+    await db.from("app_secrets").upsert([{ nome: "vapid_public", valor: k.publicKey }, { nome: "vapid_private", valor: k.privateKey }]);
+    pub = k.publicKey; priv = k.privateKey;
+  }
+  webpush.setVapidDetails("https://gbocriativo.github.io/app/", pub, priv);
+  return pub;
+}
+async function sendTo(owner: string, payload: Record<string, unknown>) {
+  const { data: subs } = await db.from("push_subs").select("*").eq("owner", owner);
+  let ok = 0;
+  for (const s of subs ?? []) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 6 * 3600 });
+      ok++;
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await db.from("push_subs").delete().eq("id", s.id);
+    }
+  }
+  return ok;
+}
+
+// ---------- datas no fuso de Brasília ----------
+function hojeBR() { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()); }
+function addD(iso: string, n: number) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function diff(a: string, b: string) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000); }
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+
+async function resumo(owner: string) {
+  const t = hojeBR();
+  const [{ data: ps }, { data: cs }, { data: pg }, { data: cfg }] = await Promise.all([
+    db.from("prospects").select("*").eq("owner", owner),
+    db.from("clientes").select("*").eq("owner", owner).eq("status", "ativo"),
+    db.from("pagamentos").select("*").eq("owner", owner).eq("status", "pendente"),
+    db.from("config").select("*").eq("owner", owner).maybeSingle(),
+  ]);
+  const c = cfg ?? { push_resumo: true, push_parcela: true, push_datas: true };
+  const linhas: string[] = [];
+  let passos = 0;
+  for (const p of ps ?? []) {
+    if (p.etapa === "indicado") passos++;
+    else if (p.etapa === "aquecendo" && (!p.aq_ult || p.aq_ult < t)) passos++;
+    else if (p.etapa === "abordado" && p.dm_em && !p.lembrete_em && diff(p.dm_em, t) >= 3) passos++;
+    else if (p.etapa === "abordado" && p.lembrete_em && diff(p.lembrete_em, t) >= 4) passos++;
+    else if (["conversando", "proposta"].includes(p.etapa) && p.retomar_em && p.retomar_em <= t) passos++;
+  }
+  if (passos) linhas.push(`Prospecção: ${passos} ${passos === 1 ? "passo" : "passos"}`);
+  const dow = new Date(t + "T12:00:00Z").getUTCDay();
+  if ((cs ?? []).length) linhas.push(dow === 0 ? "Radar semanal: " + cs!.map((x) => x.nome.split(" ")[0]).join(" e ") : "Radar do dia + stories: " + cs!.map((x) => x.nome.split(" ")[0]).join(" e "));
+  if (c.push_parcela) {
+    for (const p of pg ?? []) {
+      if (!p.vencimento) continue;
+      const cli = (cs ?? []).find((x) => x.id === p.cliente_id);
+      const d = diff(t, p.vencimento);
+      if (d === 0) linhas.push(`Parcela vence hoje: ${cli?.nome ?? "cliente"} · ${brl(Number(p.valor))}`);
+      else if (d < 0) linhas.push(`Parcela atrasada: ${cli?.nome ?? "cliente"} · ${brl(Number(p.valor))}`);
+    }
+  }
+  if (c.push_datas) {
+    for (const x of cs ?? []) {
+      if (x.fim && addD(x.fim, -15) === t) linhas.push(`Hoje: conversar sobre renovação com ${x.nome.split(" ")[0]}`);
+      if (x.fim && diff(t, x.fim) >= 0 && diff(t, x.fim) <= 7) linhas.push(`Contrato de ${x.nome.split(" ")[0]} termina em ${diff(t, x.fim)} dias`);
+      if (x.servico === "mentoria" && x.inicio && !x.depoimento_pedido && addD(x.inicio, 30) === t) linhas.push(`Hoje: pedir depoimento de ${x.nome.split(" ")[0]}`);
+    }
+  }
+  return { title: "Bom dia, Gabriel ☀️", body: linhas.length ? linhas.join("\n") : "Dia tranquilo: nada pendente.", url: "./#hoje", tag: "resumo-" + t };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  const u = new URL(req.url);
+  try {
+    if (req.method === "GET" && u.searchParams.get("op") === "vapid") return json({ key: await vapid() });
+    const body = await req.json().catch(() => ({}));
+    if (body.op === "daily") {
+      if (req.headers.get("x-cron-secret") !== (await secret("cron_secret"))) return json({ error: "forbidden" }, 403);
+      await vapid();
+      const { data: owners } = await db.from("push_subs").select("owner");
+      const uniq = [...new Set((owners ?? []).map((o) => o.owner))];
+      let enviados = 0;
+      for (const o of uniq) {
+        const { data: cfg } = await db.from("config").select("push_resumo").eq("owner", o).maybeSingle();
+        if (cfg && cfg.push_resumo === false) continue;
+        enviados += await sendTo(o, await resumo(o));
+      }
+      return json({ ok: true, enviados });
+    }
+    if (body.op === "test" || body.op === "preview") {
+      const token = (req.headers.get("authorization") ?? "").replace("Bearer ", "");
+      const { data: { user } } = await db.auth.getUser(token);
+      if (!user) return json({ error: "login" }, 401);
+      await vapid();
+      const payload = body.op === "preview" ? await resumo(user.id) : { title: "gbocriativo", body: "Notificações ativadas neste aparelho ✅", url: "./#hoje", tag: "teste" };
+      return json({ ok: true, enviados: await sendTo(user.id, payload) });
+    }
+    return json({ error: "op" }, 400);
+  } catch (e) {
+    return json({ error: String(e) }, 500);
+  }
+});
