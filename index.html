@@ -1,0 +1,737 @@
+<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Mentoria de Instagram para jornalistas | gbocriativo</title><meta name="description" content="Mentoria de Instagram para jornalistas, comentaristas, apresentadores e criadores de esporte e notícias. Faça o diagnóstico grátis do seu perfil em 2 minutos."><meta property="og:type" content="website"><meta property="og:url" content="https://gbocriativo.github.io/"><meta property="og:title" content="Mentoria de Instagram para jornalistas | gbocriativo"><meta property="og:description" content="Diagnóstico grátis do seu perfil em 2 minutos, planos da mentoria e resultados."><meta property="og:locale" content="pt_BR"><meta name="theme-color" content="#0b0f14"><link rel="canonical" href="https://gbocriativo.github.io/"></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: uma coluna de leitura no estilo transmissão esportiva — tarja "ao vivo", placar no diagnóstico, faixa de nomes em lower third. Identidade gbocriativo: escuro, halftone, granulado, amarelo e branco. Tema único (escuro) por escolha de marca. */
+:root {
+  --ink: #0e0e0c;
+  --panel: #181815;
+  --panel-2: #22221d;
+  --line: #34332b;
+  --paper: #f4f2ea;
+  --muted: #a9a698;
+  --yellow: #3b82f6;
+  --yellow-ink: #ffffff;
+  --orange: #f08c0e;
+  --red: #ff4d5e;
+  --cyan: #3fe0ff;
+  --good: #7ddc8a;
+  --display: "Poppins", "Segoe UI", system-ui, sans-serif;
+  --body: "Poppins", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 10px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+.hero { overflow-x: visible; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; transition: none !important; } }
+body {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  position: relative;
+  overflow-x: hidden;
+}
+/* granulado */
+body::after {
+  content: "";
+  position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: .07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.wrap { max-width: none; margin: 0 auto; padding-inline: clamp(0px, 1.2vw, 24px); }
+@media (min-width: 1100px) { .grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; align-items: center; }
+@media (min-width: 960px) { .hero-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); } }
+.preview { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px; display: grid; gap: 18px; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.preview .ex { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.preview .areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.preview .verdict { font-size: 1.05rem; }
+.preview .cta-mini { font-size: .9rem; color: var(--muted); margin: 0; }
+.preview .cta-mini a { font-weight: 600; }
+@media (max-width: 959px) { .preview { display: none; } }
+a { color: var(--yellow); }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; border-radius: 4px; }
+
+
+/* ---------- movimento ---------- */
+@keyframes drift { from { background-position: 0 0; } to { background-position: 42px 28px; } }
+@keyframes breathe { 0%, 100% { opacity: .28; } 50% { opacity: .42; } }
+.hero::before { animation: drift 38s linear infinite alternate, breathe 9s ease-in-out infinite; }
+.js-anim .rv { transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--d, 0) * 90ms); }
+.js-anim .rv:not(.in) { opacity: .4; transform: translateY(26px); }
+.meter i { transition: width .9s cubic-bezier(.2,.7,.2,1); }
+.plan, .case, .step, .addon .pr, .faq details, .phone { transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
+.opt { transition: border-color .15s, background .15s, transform .15s; }
+@media (hover: hover) {
+  .plan:hover, .case:hover, .addon .pr:hover, .phone:hover { transform: translateY(-4px); border-color: rgba(59,130,246,.65); box-shadow: 0 14px 34px rgba(59,130,246,.16); }
+  .step:hover { transform: translateY(-3px); }
+  .faq details:hover { border-color: rgba(59,130,246,.55); }
+  .opt:hover { transform: translateX(3px); }
+}
+.plan:active, .case:active, .opt:active { transform: scale(.985); }
+.board .num { transition: color .3s; }
+
+/* ---------- topo ---------- */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 22px 8px; flex-wrap: wrap; }
+.logo { font-family: var(--display); font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; }
+.logo span { color: var(--yellow); }
+.top nav { display: flex; gap: 18px; flex-wrap: wrap; font-size: .9rem; }
+.top nav a { color: var(--muted); text-decoration: none; }
+.top nav a:hover { color: var(--paper); }
+
+/* ---------- hero ---------- */
+.hero { position: relative; padding-block: 48px 40px; }
+.hero::before {
+  content: ""; position: absolute; right: calc(-1 * (max(16px, env(safe-area-inset-right, 0px)) + clamp(0px, 1.2vw, 24px))); top: -90px; width: 55vw; height: 640px;
+  background-image: radial-gradient(var(--yellow) 1.6px, transparent 1.8px);
+  background-size: 14px 14px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 75% at 100% 40%, #000 0%, transparent 100%);
+  mask-image: radial-gradient(ellipse 90% 75% at 100% 40%, #000 0%, transparent 100%);
+  opacity: .35; pointer-events: none;
+}
+.live { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; background: var(--panel); border: 1px solid var(--line); padding: 6px 12px; border-radius: 4px; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 0 var(--red); animation: pulse 1.8s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,77,94,.6); } 70% { box-shadow: 0 0 0 8px rgba(255,77,94,0); } 100% { box-shadow: 0 0 0 0 rgba(255,77,94,0); } }
+.hero h1 {
+  position: relative;
+  font-family: var(--display); font-weight: 800; letter-spacing: -.035em; line-height: 1.02;
+  font-size: clamp(2.3rem, 5.6vw, 5.6rem); margin: 22px 0 18px; max-width: 13ch; text-wrap: balance;
+  text-shadow: none;
+}
+.hero h1 em { font-style: normal; color: var(--yellow); }
+.hero p.lead { font-size: 1.12rem; color: var(--muted); max-width: 52ch; margin: 0 0 28px; }
+.ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--display); font-weight: 700; font-size: 1rem; padding: 14px 22px; border-radius: 999px; border: 2px solid var(--yellow); cursor: pointer; text-decoration: none; transition: transform .15s ease, background .15s ease; }
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--yellow); color: var(--yellow-ink); }
+.btn-ghost { background: transparent; color: var(--paper); border-color: var(--line); }
+.btn-ghost:hover { border-color: var(--paper); }
+.btn[disabled] { opacity: .4; cursor: not-allowed; transform: none; }
+
+/* lower third com nomes */
+.lower {
+  margin-top: 44px; display: flex; align-items: stretch; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); max-width: 100%;
+}
+.lower .tag { background: var(--yellow); color: var(--yellow-ink); font-family: var(--mono); font-weight: 700; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; padding: 12px 14px; display: flex; align-items: center; white-space: nowrap; }
+.lower ul { list-style: none; margin: 0; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; min-width: 0; }
+.lower li { font-size: .92rem; }
+.lower li b { font-weight: 600; }
+.lower li span { color: var(--muted); font-size: .82rem; }
+@media (max-width: 560px) { .lower { flex-direction: column; } }
+.also { margin: 14px 0 0; font-size: .88rem; color: var(--muted); max-width: 70ch; }
+.case.wide { grid-column: 1 / -1; }
+.case.wide .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 720px) { .case.wide .stats { grid-template-columns: minmax(0, 1fr); } }
+.case.wide .stats { align-items: start; }
+.case.wide .stat { grid-template-columns: minmax(0, 1fr); gap: 4px; border-bottom: 0; padding-bottom: 0; align-items: start; align-content: start; }
+.case .tagline { margin: 0 0 16px; color: var(--paper); max-width: 70ch; }
+
+/* ---------- seções ---------- */
+section { padding-block: 56px; border-top: 1px solid var(--line); }
+.eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--yellow); margin: 0 0 10px; }
+h2 { font-family: var(--display); font-weight: 800; font-size: clamp(1.7rem, 4.4vw, 2.6rem); letter-spacing: -.03em; line-height: 1.1; margin: 0 0 14px; text-wrap: balance; max-width: 22ch; }
+.sub { color: var(--muted); max-width: 60ch; margin: 0 0 28px; }
+
+/* ---------- diagnóstico ---------- */
+.quiz { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: clamp(18px, 4vw, 32px); }
+.qhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; font-family: var(--mono); font-size: .8rem; color: var(--muted); flex-wrap: wrap; }
+.qarea { color: var(--yellow); text-transform: uppercase; letter-spacing: .1em; }
+.bar { height: 4px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin-bottom: 22px; }
+.bar i { display: block; height: 100%; background: var(--yellow); width: 0; transition: width .3s ease; }
+.qtext { font-family: var(--display); font-weight: 700; font-size: clamp(1.15rem, 3vw, 1.45rem); line-height: 1.3; margin: 0 0 18px; text-wrap: balance; }
+.opts { display: grid; gap: 10px; }
+.opt { text-align: left; width: 100%; background: var(--panel-2); border: 1px solid var(--line); color: var(--paper); font-family: var(--body); font-size: 1rem; padding: 14px 16px; border-radius: var(--radius); cursor: pointer; display: flex; gap: 12px; align-items: center; transition: border-color .15s, background .15s; }
+.opt:hover { border-color: var(--muted); }
+.opt[aria-pressed="true"] { border-color: var(--yellow); background: rgba(59,130,246,.12); }
+.opt .k { font-family: var(--mono); font-weight: 700; font-size: .8rem; width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line); display: grid; place-items: center; flex: none; color: var(--muted); }
+.opt[aria-pressed="true"] .k { background: var(--yellow); color: var(--yellow-ink); border-color: var(--yellow); }
+.qnav { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.linkbtn { background: none; border: 0; color: var(--muted); font-family: var(--body); font-size: .95rem; cursor: pointer; padding: 8px 0; }
+.linkbtn:hover { color: var(--paper); }
+
+/* placar */
+.score { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.board { display: flex; align-items: stretch; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); width: fit-content; max-width: 100%; }
+.board .lbl { background: var(--paper); color: var(--ink); font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: .8rem; letter-spacing: .06em; padding: 0 14px; display: flex; align-items: center; }
+.board .num { background: #000; color: var(--orange); font-family: var(--mono); font-weight: 700; font-size: clamp(2.6rem, 9vw, 3.6rem); line-height: 1; padding: 12px 18px; font-variant-numeric: tabular-nums; }
+.board .of { background: var(--panel-2); color: var(--muted); font-family: var(--mono); font-size: 1rem; padding: 0 12px; display: flex; align-items: center; }
+.verdict { font-family: var(--display); font-weight: 700; font-size: 1.25rem; margin: 0; }
+.areas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 560px) { .areas { grid-template-columns: minmax(0, 1fr); } }
+.area { background: var(--panel-2); border-radius: 8px; padding: 12px 14px; }
+.area .row { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: 8px; gap: 8px; }
+.area .row b { font-weight: 600; }
+.area .row span { font-family: var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.meter { height: 6px; background: var(--ink); border-radius: 99px; overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 99px; }
+.tips h3, .rec h3 { font-family: var(--display); font-size: 1rem; margin: 0 0 10px; }
+.tips ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--paper); }
+.tips li::marker { color: var(--yellow); font-family: var(--mono); font-weight: 700; }
+.rec { background: rgba(59,130,246,.1); border: 1px solid rgba(59,130,246,.45); border-radius: 10px; padding: 16px 18px; }
+.rec p { margin: 0 0 12px; }
+.rec strong { color: var(--yellow); }
+
+/* ---------- entrega ---------- */
+.grid4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 640px) { .grid4 { grid-template-columns: minmax(0, 1fr); } }
+.step { padding: 18px 0 4px; border-top: 2px solid var(--yellow); }
+.step .n { font-family: var(--mono); font-size: .78rem; color: var(--yellow); letter-spacing: .1em; }
+.step h3 { font-family: var(--display); font-size: 1.1rem; margin: 6px 0 6px; }
+.step p { margin: 0; color: var(--muted); font-size: .95rem; }
+.note { margin-top: 26px; font-size: .95rem; color: var(--muted); }
+.note b { color: var(--paper); font-weight: 600; }
+.who { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: .85rem; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; color: var(--paper); }
+
+/* ---------- resultados ---------- */
+.cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 720px) { .cases { grid-template-columns: minmax(0, 1fr); } }
+.case { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; min-width: 0; }
+.case header { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 14px; }
+.case h3 { font-family: var(--display); font-size: 1.15rem; margin: 0; }
+.case header span { font-family: var(--mono); font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.stats { display: grid; gap: 12px; }
+.stat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: baseline; border-bottom: 1px dashed var(--line); padding-bottom: 10px; }
+.stat:last-child { border-bottom: 0; padding-bottom: 0; }
+.stat b { font-family: var(--mono); font-weight: 700; font-size: 1.35rem; color: var(--orange); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat span { color: var(--muted); font-size: .92rem; }
+.disclaimer { font-size: .85rem; color: var(--muted); margin-top: 18px; max-width: 70ch; }
+
+/* ---------- planos ---------- */
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .plans { grid-template-columns: minmax(0, 1fr); } }
+.plan { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.plan.best { border: 2px solid var(--yellow); position: relative; }
+.plan .badge { align-self: flex-start; background: var(--yellow); color: var(--yellow-ink); font-family: var(--mono); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; }
+.plan h3 { font-family: var(--display); font-size: 1.15rem; margin: 0; }
+.plan .meta { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.price { color: var(--orange); font-family: var(--display); font-weight: 800; font-size: 2.2rem; letter-spacing: -.02em; line-height: 1; margin: 6px 0 2px; }
+.price small { font-size: .95rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.plan ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; font-size: .92rem; color: var(--muted); }
+.plan ul li { padding-left: 18px; position: relative; }
+.plan ul li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 8px; background: var(--yellow); border-radius: 2px; }
+.save { margin-top: 6px; font-family: var(--mono); font-size: .8rem; color: var(--good); }
+details.cond { margin-top: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; }
+details.cond summary { cursor: pointer; font-weight: 600; }
+.addon { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--yellow); border-radius: 14px; padding: 22px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; }
+@media (max-width: 760px) { .addon { grid-template-columns: minmax(0, 1fr); } }
+.addon .badge { display: inline-block; background: var(--yellow); color: var(--yellow-ink); font-family: var(--mono); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; }
+.addon h3 { font-family: var(--display); font-size: 1.2rem; margin: 10px 0 2px; }
+.addon .meta { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.addon ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; font-size: .92rem; color: var(--muted); }
+.addon ul li { padding-left: 18px; position: relative; }
+.addon ul li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 8px; background: var(--yellow); border-radius: 2px; }
+.addon .prices { display: grid; gap: 12px; align-content: start; }
+.addon .pr { background: var(--panel-2); border-radius: 10px; padding: 14px 16px; }
+.addon .pr b { font-family: var(--display); font-weight: 800; font-size: 1.6rem; color: var(--orange); }
+.addon .pr b small { font-size: .85rem; font-weight: 500; color: var(--muted); }
+.addon .pr span { display: block; font-size: .88rem; color: var(--muted); }
+.addon .pr.best { outline: 2px solid var(--yellow); }
+.addon .total { font-family: var(--mono); font-size: .8rem; color: var(--good); margin: 0; }
+details.cond ul { margin: 12px 0 0; padding-left: 20px; color: var(--muted); display: grid; gap: 6px; font-size: .92rem; }
+
+/* ---------- faq ---------- */
+.faq { display: grid; gap: 10px; }
+.faq details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; }
+.faq summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font-family: var(--mono); color: var(--yellow); }
+.faq details[open] summary::after { content: "–"; }
+.faq p { margin: 10px 0 0; color: var(--muted); max-width: 68ch; }
+
+/* ---------- contato ---------- */
+.contact { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; align-items: center; }
+@media (max-width: 720px) { .contact { grid-template-columns: minmax(0, 1fr); } }
+.phone { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 12px; }
+.phone .num { font-family: var(--mono); font-size: 1.5rem; font-weight: 700; user-select: all; }
+.phone .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.small { font-size: .85rem; color: var(--muted); margin: 0; }
+
+footer { border-top: 1px solid var(--line); padding-block: 28px 40px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: .85rem; }
+footer .slogan { font-family: var(--display); font-weight: 700; color: var(--paper); }
+footer .slogan span { color: var(--yellow); }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="logo">gbo<span>criativo</span></div>
+    <nav aria-label="Seções">
+      <a href="#diagnostico">Diagnóstico</a>
+      <a href="#entrega">Como funciona</a>
+      <a href="#resultados">Resultados</a>
+      <a href="#planos">Planos</a>
+      <a href="#contato">Contato</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div class="hero-grid">
+    <div class="hero-copy">
+    <span class="live"><i aria-hidden="true"></i>Mentoria para jornalistas e criadores</span>
+    <h1>Você já domina a pauta. Agora domine o <em>seu perfil.</em></h1>
+    <p class="lead">Mentoria online para jornalistas, repórteres, comentaristas e criadores de conteúdo, de qualquer editoria. Você aprende a planejar, produzir e analisar o próprio conteúdo com o mesmo método que uso nos perfis que gerencio, com experiência forte no jornalismo esportivo.</p>
+    <div class="ctas">
+      <a class="btn btn-primary" href="#diagnostico">Fazer o diagnóstico grátis</a>
+    </div>
+    </div>
+    <aside class="preview" aria-label="Exemplo de resultado do diagnóstico">
+      <span class="ex">Exemplo de resultado do diagnóstico</span>
+      <div class="board">
+        <div class="lbl">Seu perfil</div>
+        <div class="num">6,3</div>
+        <div class="of">/10</div>
+      </div>
+      <p class="verdict">Boa base, mas falta método para crescer com constância.</p>
+      <div class="areas">
+        <div class="area"><div class="row"><b>Constância</b><span>50%</span></div><div class="meter"><i style="width:50%;background:var(--yellow)"></i></div></div>
+        <div class="area"><div class="row"><b>Presença</b><span>83%</span></div><div class="meter"><i style="width:83%;background:var(--good)"></i></div></div>
+        <div class="area"><div class="row"><b>Formatos</b><span>75%</span></div><div class="meter"><i style="width:75%;background:var(--good)"></i></div></div>
+        <div class="area"><div class="row"><b>Análise</b><span>0%</span></div><div class="meter"><i style="width:0%;background:var(--red)"></i></div></div>
+      </div>
+      <p class="cta-mini">Descubra o placar do seu perfil em 2 minutos. <a href="#diagnostico">Começar agora</a></p>
+    </aside>
+    </div>
+
+    <div class="lower" role="group" aria-label="Clientes de gestão, estratégia e mentoria">
+      <div class="tag">Clientes</div>
+      <ul>
+        <li><b>Jéssica Cescon</b> <span>SporTV</span></li>
+        <li><b>Jorge Natan</b> <span>Globo · GE Flamengo</span></li>
+        <li><b>Yara Fantoni</b> <span>jornalista esportiva</span></li>
+        <li><b>Ari Aguiar</b> <span>ESPN</span></li>
+      </ul>
+    </div>
+    <p class="also">Também atuei como social media para atletas olímpicos (Wellington Maranhão, Elton Junior e Hygor Gabriel), para o maratonista Alexandre Sartorato e para a agência internacional de marketing esportivo Inviaglo.</p>
+  </div>
+
+  <!-- DIAGNÓSTICO -->
+  <section id="diagnostico" aria-labelledby="t-diag">
+    <p class="eyebrow">Diagnóstico grátis · 2 minutos</p>
+    <h2 id="t-diag">Qual é o placar do seu perfil hoje?</h2>
+    <p class="sub">Responda 8 perguntas rápidas. No fim você recebe uma nota, os pontos que mais seguram o seu crescimento e o plano que eu recomendo para o seu perfil.</p>
+
+    <div class="quiz" id="quiz" aria-live="polite">
+      <div id="qview">
+        <div class="qhead"><span class="qarea" id="qarea">Constância</span><span id="qcount">Pergunta 1 de 8</span></div>
+        <div class="bar" aria-hidden="true"><i id="qbar"></i></div>
+        <p class="qtext" id="qtext">Com que frequência você publica no feed?</p>
+        <div class="opts" id="qopts"></div>
+        <noscript><p class="sub" style="margin:0 0 18px">Este navegador bloqueou o diagnóstico interativo. Abra o link da página no Chrome ou no Safari, ou me chame no WhatsApp: (21) 97239-9262.</p></noscript>
+        <div class="qnav">
+          <button class="linkbtn" id="qback" type="button">← Voltar</button>
+          <button class="btn btn-primary" id="qnext" type="button" disabled>Próxima</button>
+        </div>
+      </div>
+
+      <div id="rview" hidden>
+        <div class="score">
+          <div class="board" aria-label="Nota do perfil">
+            <div class="lbl">Seu perfil</div>
+            <div class="num" id="rnum">0,0</div>
+            <div class="of">/10</div>
+          </div>
+          <p class="verdict" id="rverdict"></p>
+          <div class="areas" id="rareas"></div>
+          <div class="tips">
+            <h3>O que mais segura o seu crescimento</h3>
+            <ol id="rtips"></ol>
+          </div>
+          <div class="rec">
+            <h3>Plano recomendado</h3>
+            <p id="rrec"></p>
+            <div class="ctas">
+              <a class="btn btn-primary" id="rwhats" href="#contato" target="_blank" rel="noopener noreferrer">Falar com o Gabriel no WhatsApp</a>
+              <button class="btn btn-ghost" id="rcopy" type="button">Copiar meu resultado</button>
+            </div>
+            <p class="small" id="rcopymsg" style="margin-top:10px" hidden></p>
+          </div>
+          <button class="linkbtn" id="rredo" type="button">Refazer o diagnóstico</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENTREGA -->
+  <section id="entrega" aria-labelledby="t-entrega">
+    <p class="eyebrow">O que a mentoria entrega</p>
+    <h2 id="t-entrega">O mesmo processo dos perfis que eu gerencio, agora nas suas mãos</h2>
+    <p class="sub">A ordem importa: primeiro entender o perfil, depois planejar, produzir e medir. Cada sessão avança uma dessas etapas com o seu conteúdo real.</p>
+    <div class="grid4">
+      <div class="step"><span class="n">ETAPA 1</span><h3>Diagnóstico do perfil</h3><p>Bio, nome, destaques e posicionamento, comparados com perfis de referência do seu nicho. O que já funciona e o que está escondendo a sua autoridade.</p></div>
+      <div class="step"><span class="n">ETAPA 2</span><h3>Planejamento e cronograma</h3><p>Grade semanal ligada à sua agenda de pautas, coberturas e datas do seu nicho, para você parar de decidir o post em cima da hora.</p></div>
+      <div class="step"><span class="n">ETAPA 3</span><h3>Formatos, roteiros e legendas</h3><p>Quadros fixos, ganchos e revisão dos seus roteiros e legendas antes de publicar.</p></div>
+      <div class="step"><span class="n">ETAPA 4</span><h3>Métricas e ajuste da grade</h3><p>Leitura de alcance, retenção e compartilhamentos para manter o que funciona e cortar o que não funciona.</p></div>
+    </div>
+    <p class="note"><b>Como funciona:</b> sessões online de 1 hora, com suporte por mensagem entre as sessões. A execução é sua: eu ensino, reviso e acompanho. Se precisar, a edição de reels entra como complemento.</p>
+    <div class="who" aria-label="Para quem é">
+      <span class="chip">Jornalistas e repórteres de qualquer editoria</span>
+      <span class="chip">Comentaristas e apresentadores</span>
+      <span class="chip">Criadores de conteúdo de esporte e notícias</span>
+    </div>
+  </section>
+
+  <!-- RESULTADOS -->
+  <section id="resultados" aria-labelledby="t-res">
+    <p class="eyebrow">Resultados</p>
+    <h2 id="t-res">Números de perfis em que eu trabalhei</h2>
+    <p class="sub">Dados tirados dos insights do Instagram, dos relatórios semanais que entrego aos clientes e dos materiais de diagnóstico.</p>
+    <div class="cases">
+      <article class="case">
+        <header><h3>Jéssica Cescon</h3><span>Comentarista · SporTV</span></header>
+        <div class="stats">
+          <div class="stat"><b>~395 mil</b><span>visualizações em 12 semanas de trabalho</span></div>
+          <div class="stat"><b>15,7%</b><span>de engajamento médio no período</span></div>
+          <div class="stat"><b>~800</b><span>compartilhamentos em um carrossel durante a Copa do Mundo</span></div>
+          <div class="stat"><b>+13 mil</b><span>visualizações em um único reel</span></div>
+        </div>
+      </article>
+      <article class="case">
+        <header><h3>Jorge Natan</h3><span>Jornalista · Globo · GE Flamengo</span></header>
+        <div class="stats">
+          <div class="stat"><b>40,1 mil</b><span>visualizações em um post de opinião, com 30 mil contas alcançadas</span></div>
+          <div class="stat"><b>2,4×</b><span>alcance semanal em uma semana: de ~4,7 mil para ~11,1 mil contas</span></div>
+          <div class="stat"><b>6,1% → 13,1%</b><span>taxa de engajamento entre a 1ª e a 2ª semana</span></div>
+        </div>
+      </article>
+      <article class="case wide">
+        <header><h3>Ari Aguiar</h3><span>Narrador · ESPN · mentoria</span></header>
+        <p class="tagline">Mentorado desde novembro de 2026. Reels de opinião gravados e publicados no próprio perfil (sem collab), no 1º mês de mentoria. Números de 01/12/2026.</p>
+        <div class="stats">
+          <div class="stat"><b>117 mil</b><span>visualizações em um reel de opinião sobre o Brasileirão</span></div>
+          <div class="stat"><b>3,1 mil</b><span>compartilhamentos no mesmo reel, cerca de 1 a cada 37 visualizações</span></div>
+          <div class="stat"><b>41,5 mil</b><span>visualizações em outro reel próprio, sobre o Cruzeiro</span></div>
+        </div>
+      </article>
+      <article class="case wide">
+        <header><h3>Yara Fantoni</h3><span>Jornalista esportiva · diagnóstico e planejamento</span></header>
+        <p class="tagline">Perfil verificado com 209 mil seguidores. O diagnóstico mostrou que o perfil não precisava de mais conteúdo, e sim de acabamento na apresentação: ajustes de baixo esforço e alto impacto. É o mesmo diagnóstico que abre a mentoria.</p>
+        <div class="stats">
+          <div class="stat"><b>5 pontos</b><span>de ajuste na bio e nos destaques, incluindo o campo de nome para aparecer na busca</span></div>
+          <div class="stat"><b>9 formatos</b><span>em uma ficha técnica com função, roteiro, duração, frequência e indicador de cada um</span></div>
+          <div class="stat"><b>1 grade</b><span>semanal ligada aos jogos e pautas em alta, para planejar com antecedência</span></div>
+        </div>
+      </article>
+    </div>
+    <p class="disclaimer">Os números da Jéssica e do Jorge vêm de trabalhos de gestão de perfil, os do Ari da mentoria (ele grava e publica, eu oriento e acompanho), e o da Yara de um projeto de diagnóstico e planejamento. Na mentoria, você aplica o mesmo método no seu perfil, com o meu acompanhamento. Resultados variam conforme a constância e o ponto de partida de cada perfil.</p>
+  </section>
+
+  <!-- PLANOS -->
+  <section id="planos" aria-labelledby="t-planos">
+    <p class="eyebrow">Planos e valores</p>
+    <h2 id="t-planos">Escolha o ritmo da sua mentoria</h2>
+    <p class="sub">Quanto mais sessões, menor o valor por hora. No trimestral, a economia chega a 31% em relação às sessões avulsas.</p>
+    <div class="plans" id="plans"></div>
+    <div class="addon" aria-labelledby="t-edicao">
+      <div>
+        <span class="badge">Complemento · 1 vaga disponível</span>
+        <h3 id="t-edicao">Edição de Reels</h3>
+        <span class="meta">3 vídeos por semana · 12 por mês · para quem faz o Pacote Mensal ou a Intensiva Trimestral</span>
+        <ul>
+          <li>Vídeos verticais de até 1 minuto e 30 segundos, editados no Edits: cortes, ritmo e legendas na tela</li>
+          <li>Você manda o vídeo bruto com o roteiro revisado na mentoria</li>
+          <li>Entrega em até 48 horas úteis, com 1 rodada de ajustes</li>
+          <li>A trilha é escolhida por você no Instagram, na hora de publicar</li>
+          <li>Vídeos não usados no mês não acumulam para o mês seguinte</li>
+        </ul>
+      </div>
+      <div class="prices">
+        <div class="pr"><b>R$ 600 <small>/mês</small></b><span>com o Pacote Mensal · R$ 50 por vídeo</span></div>
+        <div class="pr best"><b>R$ 540 <small>/mês</small></b><span>com a Intensiva Trimestral (10% de desconto) · R$ 45 por vídeo</span></div>
+        <p class="total">Trimestral completo com edição: R$ 3.270 em 3 meses, R$ 510 a menos que mentoria e edição no mensal.</p>
+      </div>
+    </div>
+    <details class="cond">
+      <summary>Condições do plano trimestral</summary>
+      <ul>
+        <li>O valor de R$ 450 no 1º mês vale somente dentro do contrato trimestral completo (3 meses, 12 sessões).</li>
+        <li>O 1º mês é pago antes da primeira sessão. Os meses 2 e 3 custam R$ 600 cada, ou tudo à vista no Pix por R$ 1.535.</li>
+        <li>Em caso de desistência antes do fim do contrato, o 1º mês deixa de ser promocional e as sessões já realizadas passam a ser cobradas pelo Pacote Mensal (R$ 165 por sessão).</li>
+        <li>Edição de Reels com desconto: contratada pelos 3 meses, no mesmo contrato da mentoria. Em caso de desistência, os meses de edição já usados passam a ser cobrados a R$ 600.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" aria-labelledby="t-faq">
+    <p class="eyebrow">Perguntas frequentes</p>
+    <h2 id="t-faq">Antes de começar</h2>
+    <div class="faq">
+      <details><summary>A mentoria é só para quem cobre esporte?</summary><p>Não. Minha experiência mais forte é no jornalismo esportivo, mas o método (diagnóstico, planejamento, formatos e métricas) funciona para jornalistas e repórteres de qualquer editoria e para criadores de conteúdo de esporte e notícias.</p></details>
+      <details><summary>Preciso ter muitos seguidores para fazer a mentoria?</summary><p>Não. O diagnóstico parte de onde o seu perfil está hoje, seja com 2 mil ou com 200 mil seguidores. O que muda é o foco das primeiras sessões.</p></details>
+      <details><summary>Você edita ou posta os vídeos por mim?</summary><p>A publicação fica sempre com você: a mentoria é para você ganhar autonomia. A edição é um complemento opcional para mentorados, com 3 reels por semana e 1 vaga disponível por vez. Se a vaga estiver ocupada, você entra na lista de espera.</p></details>
+      <details><summary>Como são as sessões?</summary><p>Online, com 1 hora de duração, em horário combinado. Entre uma sessão e outra você pode tirar dúvidas por mensagem.</p></details>
+      <details><summary>Qual plano devo escolher?</summary><p>A Sessão Avulsa resolve uma dúvida pontual. O Pacote Mensal mantém um acompanhamento semanal. A Intensiva Trimestral é para quem quer reestruturar o perfil do zero, com tempo para testar e medir. Para a maioria dos perfis, eu recomendo começar pela Intensiva Trimestral: 3 meses é o tempo que leva para testar formatos e medir resultado.</p></details>
+      <details><summary>Como funciona o pagamento?</summary><p>Via Pix, combinado pelo WhatsApp depois da nossa conversa e da assinatura do contrato. No trimestral, você pode pagar mês a mês (R$ 450, depois R$ 600 e R$ 600) ou tudo à vista por R$ 1.535.</p></details>
+    </div>
+  </section>
+
+  <!-- CONTATO -->
+  <section id="contato" aria-labelledby="t-contato">
+    <div class="contact">
+      <div>
+        <p class="eyebrow">Vamos conversar</p>
+        <h2 id="t-contato">Me chame no WhatsApp e conte qual é o seu perfil</h2>
+        <p class="sub" style="margin-bottom:0">Respondo pessoalmente. Se você fez o diagnóstico, mande a sua nota: ela já me diz por onde começar.</p>
+      </div>
+      <div class="phone">
+        <p class="small">WhatsApp do Gabriel</p>
+        <div class="num" id="phone">(21) 97239-9262</div>
+        <div class="acts">
+          <a class="btn btn-primary" id="cwhats" href="https://wa.me/5521972399262" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+          <button class="btn btn-ghost" id="ccopy" type="button">Copiar número</button>
+        </div>
+        <p class="small" id="ccopymsg" hidden></p>
+        <p class="small">Instagram: <a href="https://www.instagram.com/gbocriativoo" target="_blank" rel="noopener"><b>@gbocriativoo</b></a></p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="slogan">enquanto eles falam, <span>a gente age</span></span>
+    <span>gbocriativo · Mentoria 2026</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var PHONE = "5521972399262";
+
+  /* ---------- planos ---------- */
+  var AVULSA = 200;
+  var plans = [
+    { name: "Sessão Avulsa", meta: "1 hora", price: 200, unit: "/sessão", sessions: 1, total: 200,
+      items: ["Uma dúvida pontual resolvida", "Revisão de bio, roteiro ou estratégia"] },
+    { name: "Pacote Mensal", meta: "4 sessões/mês", price: 660, unit: "/mês", sessions: 4, total: 660,
+      items: ["R$ 165 por sessão", "Acompanhamento semanal", "Suporte por mensagem"] },
+    { name: "Intensiva Trimestral", meta: "3 meses · 12 sessões", price: 450, unit: "no 1º mês", sessions: 12, total: 1650, best: true,
+      items: ["Depois R$ 600/mês", "Total: R$ 1.650 (R$ 137,50 por sessão)", "Ou R$ 1.535 à vista no Pix (-7%)", "Reestruturação completa do perfil"] }
+  ];
+  function brl(v) { return "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  var plansEl = document.getElementById("plans");
+  plans.forEach(function (p) {
+    var full = AVULSA * p.sessions;
+    var save = full - p.total;
+    var el = document.createElement("article");
+    el.className = "plan" + (p.best ? " best" : "");
+    el.innerHTML =
+      (p.best ? '<span class="badge">Mais completo · economize até 31%</span>' : "") +
+      "<h3>" + p.name + "</h3>" +
+      '<span class="meta">' + p.meta + "</span>" +
+      '<div class="price">' + brl(p.price) + " <small>" + p.unit + "</small></div>" +
+      "<ul>" + p.items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + "</ul>" +
+      (save > 0 ? '<div class="save">Economia de ' + brl(save) + " (" + Math.round(save / full * 100) + "%) frente a " + p.sessions + " sessões avulsas</div>" : "");
+    plansEl.appendChild(el);
+  });
+
+  /* ---------- diagnóstico ---------- */
+  var Q = [
+    { area: "Constância", q: "Com que frequência você publica no feed?",
+      o: ["Menos de 1 vez por semana", "1 a 2 vezes por semana", "3 ou mais vezes por semana"],
+      tip: "Publique pelo menos 3 vezes por semana. Constância pesa mais do que o post perfeito." },
+    { area: "Presença", q: "A sua bio diz o que a pessoa ganha seguindo você?",
+      o: ["Não, só tem meu cargo ou emissora", "Mais ou menos", "Sim, com clareza"],
+      tip: "Reescreva a bio dizendo o que a pessoa ganha seguindo você, e não só o seu cargo." },
+    { area: "Presença", q: "O campo de nome do perfil tem uma palavra-chave da sua área (ex.: \"Jornalista esportivo\" ou \"Repórter de economia\")?",
+      o: ["Não", "Não sei", "Sim"], scores: [0, 0, 2],
+      tip: "Coloque sua especialidade no campo de nome. Ele é indexado na busca do Instagram." },
+    { area: "Presença", q: "Como estão os seus destaques?",
+      o: ["Não tenho destaques", "Tenho, mas estão desatualizados", "Organizados por tema"],
+      tip: "Organize os destaques por tema: quem sou, bastidores, coberturas e contato." },
+    { area: "Constância", q: "Você planeja o conteúdo com antecedência, ligado à sua agenda de pautas e coberturas?",
+      o: ["Posto quando dá", "Às vezes", "Sim, tenho uma grade semanal"],
+      tip: "Monte uma grade semanal ligada às pautas e coberturas da semana. Assim você para de decidir o post em cima da hora." },
+    { area: "Formatos", q: "Com que frequência você publica reels?",
+      o: ["Quase nunca", "De vez em quando", "Toda semana"],
+      tip: "Reels são o formato que mais leva você a quem ainda não te segue. Comece com 1 por semana." },
+    { area: "Análise", q: "Quais métricas você acompanha?",
+      o: ["Nenhuma", "Só curtidas e seguidores", "Alcance, retenção e compartilhamentos"],
+      tip: "Acompanhe alcance, retenção e compartilhamentos. Curtida diz pouco sobre crescimento." },
+    { area: "Formatos", q: "Você tem quadros ou formatos fixos que o público reconhece?",
+      o: ["Não", "Estou testando", "Sim, 2 ou mais"],
+      tip: "Crie 1 ou 2 quadros fixos. O público passa a esperar por eles e você ganha tempo na produção." }
+  ];
+  var answers = new Array(Q.length).fill(null);
+  var cur = 0;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function scoreOf(i, a) { var s = Q[i].scores || [0, 1, 2]; return s[a]; }
+
+  function renderQ() {
+    var item = Q[cur];
+    $("qarea").textContent = item.area;
+    $("qcount").textContent = "Pergunta " + (cur + 1) + " de " + Q.length;
+    $("qbar").style.width = (cur / Q.length * 100) + "%";
+    $("qtext").textContent = item.q;
+    var box = $("qopts"); box.innerHTML = "";
+    item.o.forEach(function (label, a) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt"; b.id = "q" + cur + "o" + a;
+      b.setAttribute("aria-pressed", answers[cur] === a ? "true" : "false");
+      b.innerHTML = '<span class="k">' + "ABC".charAt(a) + "</span><span></span>";
+      b.lastChild.textContent = label;
+      b.addEventListener("click", function () {
+        answers[cur] = a;
+        renderQ();
+        setTimeout(function () { if (cur < Q.length - 1) { cur++; renderQ(); } }, 180);
+      });
+      box.appendChild(b);
+    });
+    $("qback").style.visibility = cur === 0 ? "hidden" : "visible";
+    var last = cur === Q.length - 1;
+    $("qnext").textContent = last ? "Ver meu resultado" : "Próxima";
+    $("qnext").disabled = answers[cur] === null;
+  }
+
+  $("qback").addEventListener("click", function () { if (cur > 0) { cur--; renderQ(); } });
+  $("qnext").addEventListener("click", function () {
+    if (answers[cur] === null) return;
+    if (cur < Q.length - 1) { cur++; renderQ(); } else { showResult(); }
+  });
+
+  function countTo(el, from, to, dec, ms) {
+    var fmt = function (v) { return v.toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec }); };
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = fmt(to); return; }
+    var t0 = null;
+    function step(t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); else el.textContent = fmt(to); }
+    el.textContent = fmt(from); requestAnimationFrame(step);
+  }
+  var lastText = "";
+  function showResult() {
+    var total = 0, max = 0, areas = {};
+    Q.forEach(function (item, i) {
+      var s = scoreOf(i, answers[i]);
+      total += s; max += 2;
+      areas[item.area] = areas[item.area] || { s: 0, m: 0 };
+      areas[item.area].s += s; areas[item.area].m += 2;
+    });
+    var nota = Math.round(total / max * 100) / 10;
+    var notaTxt = nota.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    countTo($("rnum"), 0, nota, 1, 1100);
+
+    var verdict, why, plan = "Intensiva Trimestral";
+    if (nota <= 4) {
+      verdict = "O perfil ainda não mostra o profissional que você é.";
+      why = "Seu perfil precisa de base: diagnóstico, grade semanal e acompanhamento por 3 meses, com 12 sessões para testar e medir.";
+    } else if (nota <= 7) {
+      verdict = "Boa base, mas falta método para crescer com constância.";
+      why = "Você já tem estrutura. Em 3 meses dá para organizar a grade, testar formatos e medir o que realmente traz alcance, com 12 sessões de acompanhamento.";
+    } else {
+      verdict = "Perfil bem estruturado. Agora é ajuste fino.";
+      why = "Seu perfil já funciona. Os 3 meses servem para escalar o que dá certo: novos formatos, metas de alcance e análise dos resultados a cada semana.";
+    }
+    $("rverdict").textContent = verdict;
+    $("rrec").innerHTML = "<strong></strong>. ";
+    $("rrec").firstChild.textContent = plan;
+    $("rrec").appendChild(document.createTextNode(why + " Se preferir começar menor, o Pacote Mensal e a Sessão Avulsa também estão disponíveis."));
+
+    var ar = $("rareas"); ar.innerHTML = "";
+    Object.keys(areas).forEach(function (k) {
+      var pct = Math.round(areas[k].s / areas[k].m * 100);
+      var color = pct >= 75 ? "var(--good)" : pct >= 40 ? "var(--yellow)" : "var(--red)";
+      var d = document.createElement("div"); d.className = "area";
+      d.innerHTML = '<div class="row"><b></b><span>' + pct + '%</span></div><div class="meter"><i style="width:0;background:' + color + '" data-w="' + pct + '"></i></div>';
+      d.querySelector("b").textContent = k;
+      ar.appendChild(d);
+    });
+
+    var weak = Q.map(function (item, i) { return { i: i, s: scoreOf(i, answers[i]) }; })
+      .filter(function (x) { return x.s < 2; })
+      .sort(function (a, b) { return a.s - b.s || a.i - b.i; })
+      .slice(0, 3);
+    var tl = $("rtips"); tl.innerHTML = "";
+    if (!weak.length) {
+      var li = document.createElement("li");
+      li.textContent = "Nenhum ponto crítico. Na sessão, o foco é escalar o que já funciona.";
+      tl.appendChild(li);
+    }
+    weak.forEach(function (w) { var li = document.createElement("li"); li.textContent = Q[w.i].tip; tl.appendChild(li); });
+
+    lastText = "Oi, Gabriel! Fiz o diagnóstico do perfil e tirei " + notaTxt + "/10. O plano recomendado foi " + plan + ". Quero saber mais sobre a mentoria.";
+    $("rwhats").href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(lastText);
+    $("rcopymsg").hidden = true;
+
+    $("qview").hidden = true;
+    $("rview").hidden = false;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { document.querySelectorAll("#rareas .meter i").forEach(function (m, k) { setTimeout(function () { m.style.width = m.getAttribute("data-w") + "%"; }, 150 + k * 120); }); }); });
+    $("quiz").scrollIntoView({ block: "start" });
+  }
+
+  function copy(text, msgEl, okMsg) {
+    function fallback() { msgEl.textContent = text; msgEl.hidden = false; msgEl.style.userSelect = "all"; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { msgEl.textContent = okMsg; msgEl.hidden = false; }, fallback);
+    } else { fallback(); }
+  }
+  $("rcopy").addEventListener("click", function () { copy(lastText, $("rcopymsg"), "Resultado copiado. Cole na conversa do WhatsApp."); });
+  $("ccopy").addEventListener("click", function () { copy("(21) 97239-9262", $("ccopymsg"), "Número copiado."); });
+
+  $("rredo").addEventListener("click", function () {
+    answers = new Array(Q.length).fill(null); cur = 0;
+    $("rview").hidden = true; $("qview").hidden = false; renderQ();
+  });
+
+  renderQ();
+})();
+</script>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || !("IntersectionObserver" in window)) return;
+  document.documentElement.classList.add("js-anim");
+  /* seções surgindo ao rolar */
+  var groups = [
+    "section .eyebrow", "section h2", "section > .sub", ".quiz", ".lower", ".also",
+    ".grid4 .step", ".cases .case", ".plans .plan", ".addon", "details.cond", ".faq details",
+    ".note", ".who", ".disclaimer", ".contact > *"
+  ];
+  var els = [];
+  groups.forEach(function (sel) {
+    document.querySelectorAll(sel).forEach(function (el, i) {
+      if (el.closest(".hero") || els.indexOf(el) >= 0) return;
+      el.classList.add("rv"); el.style.setProperty("--d", Math.min(i, 4)); els.push(el);
+      el.addEventListener("transitionend", function done(ev) { if (ev.propertyName === "opacity" && el.classList.contains("in")) { el.classList.remove("rv"); el.removeEventListener("transitionend", done); } });
+    });
+  });
+  var vh = window.innerHeight || 800;
+  els.forEach(function (el) { if (el.getBoundingClientRect().top < vh * 0.92) el.classList.add("in"); });
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+  }, { rootMargin: "0px 0px -8% 0px" });
+  els.forEach(function (el) { if (!el.classList.contains("in")) io.observe(el); });
+
+  /* números dos cases contando */
+  function parts(txt) {
+    if (txt.indexOf("→") >= 0) return null;
+    var m = txt.match(/^(\D*?)(\d{1,3}(?:\.\d{3})*(?:,\d+)?)(.*)$/);
+    if (!m) return null;
+    var dec = (m[2].split(",")[1] || "").length;
+    var val = parseFloat(m[2].replace(/\./g, "").replace(",", "."));
+    return { pre: m[1], val: val, dec: dec, post: m[3], orig: txt };
+  }
+  function run(el, p) {
+    var t0 = null, ms = 1200;
+    var fmt = function (v) { return p.pre + v.toLocaleString("pt-BR", { minimumFractionDigits: p.dec, maximumFractionDigits: p.dec }) + p.post; };
+    function step(t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(p.val * e); if (k < 1) requestAnimationFrame(step); else el.textContent = p.orig; }
+    requestAnimationFrame(step);
+  }
+  var nums = [];
+  document.querySelectorAll(".cases .stat b").forEach(function (b) { var p = parts(b.textContent.trim()); if (p) nums.push([b, p]); });
+  var io2 = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      nums.forEach(function (n) { if (n[0] === en.target) run(n[0], n[1]); });
+      io2.unobserve(en.target);
+    });
+  }, { threshold: 0.6 });
+  nums.forEach(function (n) { io2.observe(n[0]); });
+})();
+</script>
+
+</body></html>
