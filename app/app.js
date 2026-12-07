@@ -100,12 +100,47 @@ function copy(txt, ok) {
   function fallback() { var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(ok || "Copiado"); } catch (e) { toast("Não deu para copiar"); } ta.remove(); }
 }
 
+
+/* ---------- salvar sem internet: fila de alterações (localStorage) ----------
+   Cada alteração vira uma operação {t, col, id|key, data}. Sem internet (ou com fila já pendente, para manter a ordem),
+   ela entra na fila e é enviada quando a conexão voltar. Inserções usam id gerado no aparelho. */
+function filaKey() { return "gbo-fila-" + (user ? user.id : ""); }
+function filaGet() { try { return JSON.parse(localStorage.getItem(filaKey())) || []; } catch (e) { return []; } }
+function filaSet(f) { try { localStorage.setItem(filaKey(), JSON.stringify(f)); } catch (e) {} }
+function novoId() { return crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); }); }
+function erroDeRede(err) { var m = String((err && (err.message || err.details)) || err || ""); return !navigator.onLine || /fetch|network|load failed|timeout|ERR_/i.test(m); }
+function montaQ(op) {
+  var q = sb.from(op.col), k = op.key || "id", v = op.key === "owner" ? user.id : op.id;
+  if (op.t === "update") return q.update(op.data).eq(k, v);
+  if (op.t === "insert") return q.insert(op.data);
+  if (op.t === "upsert") return q.upsert(op.data, op.onConflict ? { onConflict: op.onConflict } : undefined);
+  return q.delete().eq(k, v);
+}
+function grava(op) {
+  if (!navigator.onLine || filaGet().length) { var f = filaGet(); f.push(op); filaSet(f); if (navigator.onLine) setTimeout(envia, 50); render(); return Promise.resolve({ ok: true, fila: true }); }
+  return montaQ(op).then(function (r) {
+    if (r.error && erroDeRede(r.error)) { var f2 = filaGet(); f2.push(op); filaSet(f2); render(); return { ok: true, fila: true }; }
+    return r.error ? { ok: false, error: r.error } : { ok: true };
+  }, function () { var f3 = filaGet(); f3.push(op); filaSet(f3); render(); return { ok: true, fila: true }; });
+}
+var enviando = false;
+function envia() {
+  if (enviando || !navigator.onLine || !user || !filaGet().length) return Promise.resolve(false);
+  enviando = true; var falhas = 0, total = filaGet().length;
+  function prox() {
+    var f = filaGet(); if (!f.length) return Promise.resolve();
+    return montaQ(f[0]).then(function (r) { if (r.error && erroDeRede(r.error)) throw new Error("rede"); if (r.error) { falhas++; console.warn("fila", f[0], r.error); } filaSet(filaGet().slice(1)); return prox(); });
+  }
+  return prox().then(function () { enviando = false; toast(falhas ? "Algumas alterações feitas sem internet não puderam ser salvas (" + falhas + ")" : plural(total, "alteração feita sem internet foi salva ✓", "alterações feitas sem internet foram salvas ✓")); return true; }, function () { enviando = false; return false; });
+}
+function precisaRede() { if (navigator.onLine) return false; toast("Isso precisa de internet. As ações rápidas funcionam sem sinal."); return true; }
+
 /* ---------- dados ---------- */
 function cacheKey() { return "gbo-cache-" + (user ? user.id : ""); }
 function saveCache() { try { localStorage.setItem(cacheKey(), JSON.stringify(D)); } catch (e) {} }
 function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "evolucao"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
 function load() {
-  return Promise.all([
+  return envia().then(function () { return Promise.all([
     sb.from("config").select("*").maybeSingle(),
     sb.from("clientes").select("*").order("nome"),
     sb.from("pagamentos").select("*").order("vencimento"),
@@ -116,7 +151,7 @@ function load() {
     sb.from("kpis").select("*").order("semana"),
     sb.from("evolucao").select("*").order("criado_em"),
     sb.from("estudos").select("*").maybeSingle()
-  ]).then(function (r) {
+  ]); }).then(function (r) {
     var err = r.filter(function (x) { return x.error; })[0]; if (err) throw err.error;
     D.config = r[0].data; D.clientes = r[1].data || []; D.pagamentos = r[2].data || []; D.prospects = r[3].data || []; D.checklist = r[4].data || []; D.sessoes = r[5].data || []; D.videos = r[6].data || []; D.kpis = r[7].data || []; D.evolucao = r[8].data || []; D.estudos = r[9].data || null;
     loaded = true; saveCache(); AS.proj = {}; render(); if (det) openDetalhe(det, true); asanaHoje();
@@ -125,7 +160,8 @@ function load() {
 }
 function upd(col, id, data, msg) {
   var rec = find(col, id); if (rec) Object.assign(rec, data); render(); if (det) openDetalhe(det, true);
-  return sb.from(col).update(data).eq("id", id).then(function (r) { if (r.error) { toast("Não salvou. Tente de novo."); load(); } else { if (msg) toast(msg); saveCache(); } });
+  saveCache();
+  return grava({ t: "update", col: col, id: id, data: data }).then(function (r) { if (!r.ok) { toast("Não salvou. Tente de novo."); load(); } else { if (msg) toast(msg + (r.fila ? " (salvo no aparelho)" : "")); saveCache(); } });
 }
 
 /* ---------- telas ---------- */
@@ -294,6 +330,7 @@ function openDetalhe(id, keepScroll) {
   det = id; var sh = sheet(h, id); if (top) sh.firstChild.scrollTop = top;
 }
 function openCliente(c, modo, prosp) {
+  if (precisaRede()) return;
   modo = modo || (c ? "editar" : "novo"); var novo = modo === "novo", ren = modo === "renovar";
   var base = c || { nome: prosp ? prosp.nome : "", handle: prosp ? prosp.handle : "" };
   var ini = ren ? (c.fim && c.fim > tI() ? c.fim : tI()) : tI(), ed1 = D.clientes.filter(function (x) { return x.edicao && (x.status || "ativo") === "ativo" && x.servico === "mentoria" && (!c || x.id !== c.id); }).length;
@@ -358,10 +395,14 @@ function openSessao(cliId, s) {
   $("f-s").addEventListener("submit", function (e) {
     e.preventDefault(); var f = e.target, ts = new Date(f.elements.dia.value + "T" + f.elements.hora.value), notas = f.elements.notas.value.trim() || null;
     if (isNaN(ts)) { toast("Data inválida"); return; }
-    var q;
-    if (s) { var mud = ts.toISOString() !== new Date(s.inicio).toISOString(), data = { inicio: ts.toISOString(), notas: notas, status: f.elements.status.value }; if (mud) data.avisado = false; q = sb.from("sessoes").update(data).eq("id", s.id); }
-    else { var rows = [], t = new Date(ts), fim = c.fim ? parse(c.fim) : null; do { rows.push({ cliente_id: c.id, inicio: t.toISOString(), notas: notas }); t = addDays(t, 7); } while (f.elements.rep && f.elements.rep.checked && fim && t <= addDays(fim, 1) && rows.length < 16); q = sb.from("sessoes").insert(rows); }
-    q.then(function (r) { if (r.error) { toast("Não salvou: " + r.error.message); return; } load().then(function () { openDetalhe(c.id); toast(s ? "Sessão atualizada" : "Sessão agendada"); }); });
+    var op, rows = [];
+    if (s) { var mud = ts.toISOString() !== new Date(s.inicio).toISOString(), data = { inicio: ts.toISOString(), notas: notas, status: f.elements.status.value }; if (mud) data.avisado = false; op = { t: "update", col: "sessoes", id: s.id, data: data }; }
+    else { var t = new Date(ts), fim = c.fim ? parse(c.fim) : null; do { rows.push({ id: novoId(), owner: user.id, cliente_id: c.id, inicio: t.toISOString(), notas: notas, status: "agendada", avisado: false, duracao_min: 60 }); t = addDays(t, 7); } while (f.elements.rep && f.elements.rep.checked && fim && t <= addDays(fim, 1) && rows.length < 16); op = { t: "insert", col: "sessoes", data: rows }; }
+    grava(op).then(function (r) {
+      if (!r.ok) { toast("Não salvou: " + r.error.message); return; }
+      if (s) Object.assign(find("sessoes", s.id), op.data); else D.sessoes = D.sessoes.concat(rows).sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; });
+      saveCache(); render(); openDetalhe(c.id); toast((s ? "Sessão atualizada" : plural(rows.length, "sessão agendada", "sessões agendadas")) + (r.fila ? " (salvo no aparelho)" : ""));
+    });
   });
 }
 function openParcela(cliId) {
@@ -371,7 +412,8 @@ function openParcela(cliId) {
   sheet(h);
   $("f-pg").addEventListener("submit", function (e) {
     e.preventDefault(); var f = e.target, pago = f.elements.pago.checked, row = { cliente_id: f.elements.cliente_id.value, valor: Number(f.elements.valor.value) || 0, vencimento: f.elements.vencimento.value, descricao: f.elements.descricao.value.trim() || null, status: pago ? "pago" : "pendente", pago_em: pago ? tI() : null };
-    sb.from("pagamentos").insert(row).select().single().then(function (r) { if (r.error) { toast("Não salvou: " + r.error.message); return; } D.pagamentos.push(r.data); saveCache(); if (cliId) openDetalhe(cliId); else closeSheet(); render(); toast("Parcela adicionada"); });
+    row.id = novoId(); row.owner = user.id;
+    grava({ t: "insert", col: "pagamentos", data: row }).then(function (r) { if (!r.ok) { toast("Não salvou: " + r.error.message); return; } D.pagamentos.push(row); saveCache(); if (cliId) openDetalhe(cliId); else closeSheet(); render(); toast("Parcela adicionada" + (r.fila ? " (salvo no aparelho)" : "")); });
   });
 }
 
@@ -445,8 +487,13 @@ function openVideo(v) {
   $("f-v").addEventListener("submit", function (e) {
     e.preventDefault(); var f = e.target, data = { cliente_id: f.elements.cliente_id.value, titulo: f.elements.titulo.value.trim() || null, recebido: new Date(f.elements.recebido.value).toISOString(), obs: f.elements.obs.value.trim() || null };
     if (v) { data.status = f.elements.status.value; data.ajuste_usado = f.elements.ajuste_usado.checked; if (data.status === "entregue" && !v.entregue_em) data.entregue_em = new Date().toISOString(); }
-    var q = v ? sb.from("videos").update(data).eq("id", v.id).select().single() : sb.from("videos").insert(data).select().single();
-    q.then(function (r) { if (r.error) { toast("Não salvou: " + r.error.message); return; } if (v) Object.assign(find("videos", v.id), r.data); else D.videos.push(r.data); saveCache(); closeSheet(); render(); var n = videosSemana().length, l = cfg("limite_videos", 3); toast(v ? "Salvo" : n > l ? "Adicionado. Atenção: " + n + " vídeos na semana, acima do limite de " + l : "Vídeo adicionado · prazo " + fmtD(iso(prazo48(r.data.recebido))) + " " + hm(prazo48(r.data.recebido).toISOString())); });
+    if (!v) { data.id = novoId(); data.owner = user.id; data.status = "recebido"; data.ajuste_usado = false; }
+    grava(v ? { t: "update", col: "videos", id: v.id, data: data } : { t: "insert", col: "videos", data: data }).then(function (r) {
+      if (!r.ok) { toast("Não salvou: " + r.error.message); return; }
+      if (v) Object.assign(find("videos", v.id), data); else D.videos.push(data);
+      saveCache(); closeSheet(); render(); var n = videosSemana().length, l = cfg("limite_videos", 3), pz = prazo48(data.recebido || v.recebido);
+      toast((v ? "Salvo" : n > l ? "Adicionado. Atenção: " + n + " vídeos na semana, acima do limite de " + l : "Vídeo adicionado · prazo " + fmtD(iso(pz)) + " " + hm(pz.toISOString())) + (r.fila ? " (salvo no aparelho)" : ""));
+    });
   });
 }
 
@@ -491,6 +538,7 @@ function resumoSemana(c) {
   return "Oi, " + first(c.nome) + "! Resumo da semana de " + fmtD(L.semana) + ":\n\n• Contas alcançadas: " + nf(L.alcance) + d("alcance") + "\n• Visualizações: " + nf(L.visualizacoes) + d("visualizacoes") + "\n• Interações: " + nf(L.interacoes) + d("interacoes") + "\n• Engajamento: " + (L.engajamento != null ? nf(L.engajamento, 1) + "%" : "—") + d("engajamento", true) + (L.seguidores != null ? "\n• Seguidores: " + (L.seguidores > 0 ? "+" : "") + nf(L.seguidores) : "") + (L.nota ? "\n\nDestaque: " + L.nota : "") + "\n\nBora pra próxima! 🚀";
 }
 function openKpi(k, cliId) {
+  if (precisaRede()) return;
   var c = find("clientes", k ? k.cliente_id : cliId || ui.res); if (!c) return;
   var sem = k ? k.semana : iso(addDays(weekStart(new Date()), -7));
   function inp(n, l, step) { return '<div class="f"><label for="k-' + n + '">' + l + '</label><input id="k-' + n + '" name="' + n + '" type="number" inputmode="decimal"' + (step ? ' step="' + step + '"' : "") + ' value="' + esc(k && k[n] != null ? k[n] : "") + '"></div>'; }
@@ -503,6 +551,7 @@ function openKpi(k, cliId) {
   });
 }
 function openEvo(e, cliId) {
+  if (precisaRede()) return;
   var c = find("clientes", e ? e.cliente_id : cliId); if (!c) return;
   function inp(n, l, step) { return '<div class="f"><label for="e-' + n + '">' + l + '</label><input id="e-' + n + '" name="' + n + '" type="number" inputmode="decimal"' + (step ? ' step="' + step + '"' : "") + ' value="' + esc(e && e[n] != null ? e[n] : "") + '"></div>'; }
   var temBase = D.evolucao.some(function (x) { return x.cliente_id === c.id && x.tipo === "base"; });
@@ -534,7 +583,7 @@ function esSalvar(patch, msg) {
   var e = D.estudos || {}; var next = { cursos: Object.assign({}, e.cursos || {}, patch.cursos || {}), semanas: Object.assign({}, e.semanas || {}) };
   if (patch.semana != null) { if (next.semanas[patch.semana]) delete next.semanas[patch.semana]; else next.semanas[patch.semana] = tI(); }
   D.estudos = Object.assign({}, e, next); render();
-  sb.from("estudos").update(next).eq("owner", user.id).then(function (r) { if (r.error) { toast("Não salvou"); load(); } else { saveCache(); if (msg) toast(msg); } });
+  saveCache(); grava({ t: "update", col: "estudos", key: "owner", data: next }).then(function (r) { if (!r.ok) { toast("Não salvou"); load(); } else if (msg) toast(msg); });
 }
 V.semana = function () {
   var r = rot(), modo = modoRot(), hoje = new Date().getDay(); if (ui.dia == null) ui.dia = hoje;
@@ -693,6 +742,7 @@ function numBR(s) { s = String(s || "").replace(/[%\s]/g, ""); if (!s) return nu
 function dateAny(s) { s = String(s || "").trim(); var m; if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[1] + "-" + m[2] + "-" + m[3]; if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))) return (m[3].length === 2 ? "20" + m[3] : m[3]) + "-" + pad(+m[2]) + "-" + pad(+m[1]); return null; }
 var MAPA = [["semana", ["semana", "data", "date", "inicio", "periodo"]], ["alcance", ["alcance", "contas alcancadas", "reach"]], ["visualizacoes", ["visualizacoes", "views", "impressoes", "impressions", "reproducoes"]], ["interacoes", ["interacoes", "interacoes com o conteudo", "engajamento total", "interactions"]], ["engajamento", ["taxa de engajamento", "engajamento %", "engajamento", "engagement rate"]], ["seguidores", ["seguidores ganhos", "novos seguidores", "seguidores", "follows"]]];
 function importCSV(file) {
+  if (precisaRede()) return;
   var cid = ui.res; if (!cid) { toast("Escolha o cliente antes de importar"); return; }
   var rd = new FileReader();
   rd.onload = function () {
@@ -736,7 +786,7 @@ function render() {
   document.body.classList.remove("out");
   var v = route(), hj = hoje().length;
   var keep = document.activeElement && document.activeElement.id === "busca";
-  $("app").innerHTML = '<header><img src="icons/icon-192.png" alt=""><div><div class="t">gbo<span>criativo</span></div><div class="d">' + esc(user.email || "") + '</div></div><div class="acts"><button class="ghost ico" data-act="refresh" aria-label="Atualizar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button><button class="ghost ico" data-act="settings" aria-label="Ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></div></header>' + (online ? "" : '<p class="offline">Sem internet: você está vendo a última versão salva. As mudanças voltam a funcionar quando a conexão voltar.</p>') + '<main id="view">' + (loaded ? V[v]() : '<p class="empty">Carregando seus dados…</p>') + '</main><nav aria-label="Seções">' + NAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[3] ? ' class="x"' : "") + (n[0] === v ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' + n[2] + "</svg>" + n[1] + (n[0] === "prosp" && hj ? '<span class="badge">' + hj + "</span>" : "") + (n[0] === "edicao" && videosAbertos().length ? '<span class="badge">' + videosAbertos().length + "</span>" : "") + "</a>"; }).join("") + '<button type="button" class="mais" data-act="mais"' + (["edicao", "res", "semana", "msgs"].indexOf(v) >= 0 ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mais' + (videosAbertos().length ? '<span class="badge">' + videosAbertos().length + "</span>" : "") + "</button></nav>";
+  $("app").innerHTML = '<header><img src="icons/icon-192.png" alt=""><div><div class="t">gbo<span>criativo</span></div><div class="d">' + esc(user.email || "") + '</div></div><div class="acts"><button class="ghost ico" data-act="refresh" aria-label="Atualizar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button><button class="ghost ico" data-act="settings" aria-label="Ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></div></header>' + (function () { var n = filaGet().length; if (!online) return '<p class="offline">Sem internet. Pode continuar usando: ' + (n ? plural(n, "alteração guardada", "alterações guardadas") + " no aparelho, enviadas" : "o que você marcar fica guardado no aparelho e é enviado") + " quando a conexão voltar.</p>"; return n ? '<p class="offline" style="border-color:var(--blue);color:var(--paper)">Enviando ' + plural(n, "alteração feita sem internet", "alterações feitas sem internet") + "…</p>" : ""; })() + '<main id="view">' + (loaded ? V[v]() : '<p class="empty">Carregando seus dados…</p>') + '</main><nav aria-label="Seções">' + NAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[3] ? ' class="x"' : "") + (n[0] === v ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' + n[2] + "</svg>" + n[1] + (n[0] === "prosp" && hj ? '<span class="badge">' + hj + "</span>" : "") + (n[0] === "edicao" && videosAbertos().length ? '<span class="badge">' + videosAbertos().length + "</span>" : "") + "</a>"; }).join("") + '<button type="button" class="mais" data-act="mais"' + (["edicao", "res", "semana", "msgs"].indexOf(v) >= 0 ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mais' + (videosAbertos().length ? '<span class="badge">' + videosAbertos().length + "</span>" : "") + "</button></nav>";
   if (keep) { var b = $("busca"); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
 }
 function renderLogin() {
@@ -763,11 +813,16 @@ function openProspect(p, etapa) {
     if (["proposta", "fechou"].indexOf(data.etapa) >= 0 && !p.proposta_em && ["proposta", "fechou"].indexOf(old) < 0) data.proposta_em = t;
     if (data.etapa === "aquecendo" && old !== "aquecendo") { data.aq_passo = 1; data.aq_ult = t; data.aquece_ini = t; }
     if (isNew) { data.origem = p.origem; data.ultimo_contato = data.dm_em || null; }
-    var q = isNew ? sb.from("prospects").insert(data).select().single() : sb.from("prospects").update(data).eq("id", p.id).select().single();
-    q.then(function (r) { if (r.error) { toast("Não salvou: " + r.error.message); return; } if (isNew) D.prospects.unshift(r.data); else Object.assign(find("prospects", p.id), r.data); saveCache(); sh.remove(); render(); toast(isNew ? "Contato adicionado" : "Salvo"); });
+    if (isNew) { data.id = novoId(); data.owner = user.id; }
+    grava(isNew ? { t: "insert", col: "prospects", data: data } : { t: "update", col: "prospects", id: p.id, data: data }).then(function (r) {
+      if (!r.ok) { toast("Não salvou: " + r.error.message); return; }
+      if (isNew) D.prospects.unshift(Object.assign({ criado_em: new Date().toISOString(), atualizado_em: new Date().toISOString() }, data)); else Object.assign(find("prospects", p.id), data);
+      saveCache(); sh.remove(); render(); toast((isNew ? "Contato adicionado" : "Salvo") + (r.fila ? " (salvo no aparelho)" : ""));
+    });
   });
 }
 function openSettings() {
+  if (!navigator.onLine) toast("Sem internet: mudanças nos ajustes precisam de conexão");
   var c = D.config || {};
   var sh = document.createElement("div"); sh.className = "sheet"; sh.id = "sheet";
   var perm = "Notification" in window ? Notification.permission : "indisponível";
@@ -860,7 +915,7 @@ function ckToggle(k) {
   var dI = tI(), row = D.checklist.filter(function (x) { return x.dia === dI; })[0];
   if (!row) { row = { dia: dI, itens: {} }; D.checklist.push(row); }
   row.itens = Object.assign({}, row.itens); row.itens[k] = !row.itens[k]; render();
-  sb.from("checklist").upsert({ owner: user.id, dia: dI, itens: row.itens }).then(function (r) { if (r.error) { toast("Não salvou"); load(); } else saveCache(); });
+  saveCache(); grava({ t: "upsert", col: "checklist", data: { owner: user.id, dia: dI, itens: row.itens }, onConflict: "owner,dia" }).then(function (r) { if (!r.ok) { toast("Não salvou"); load(); } });
 }
 document.addEventListener("click", function (e) {
   var el = e.target.closest("button,[data-open],[data-cli],[data-vedit],[data-kedit],[data-eedit]"); if (!el) return;
@@ -875,7 +930,7 @@ document.addEventListener("click", function (e) {
   if (ds.sedit) { var s2 = find("sessoes", ds.sedit); if (s2) openSessao(null, s2); return; }
   if (ds.snew) { openSessao(ds.snew); return; }
   if (ds.scopy) { var s3 = find("sessoes", ds.scopy); if (s3) copy(lembreteSessao(s3), "Lembrete copiado"); return; }
-  if (ds.sdel) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; } var sid = ds.sdel, cid = (find("sessoes", sid) || {}).cliente_id; sb.from("sessoes").delete().eq("id", sid).then(function (r) { if (r.error) { toast("Não apagou"); return; } D.sessoes = D.sessoes.filter(function (x) { return x.id !== sid; }); saveCache(); render(); if (cid) openDetalhe(cid); toast("Sessão apagada"); }); return; }
+  if (ds.sdel) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; } var sid = ds.sdel, cid = (find("sessoes", sid) || {}).cliente_id; grava({ t: "delete", col: "sessoes", id: sid }).then(function (r) { if (!r.ok) { toast("Não apagou"); return; } D.sessoes = D.sessoes.filter(function (x) { return x.id !== sid; }); saveCache(); render(); if (cid) openDetalhe(cid); toast("Sessão apagada"); }); return; }
   if (ds.aok) { asanaConcluir(ds.aok, el); return; }
   if (ds.kit) { var kc2 = find("clientes", ds.kit); if (kc2) openKit(kc2); return; }
   if (ds.lk) { var all = []; lkMsgs(ui.lkNome).forEach(function (g) { all = all.concat(g[1]); }); var mm = all.filter(function (x) { return x[0] === ds.lk; })[0]; if (mm) copy(mm[2], "Mensagem copiada"); return; }
@@ -883,7 +938,7 @@ document.addEventListener("click", function (e) {
   if (ds.vnew) { openVideo(null); return; }
   if (ds.vedit) { openVideo(find("videos", ds.vedit)); return; }
   if (ds.vst) { var vv = find("videos", ds.id), up = { status: ds.vst }; if (ds.vst === "entregue") up.entregue_em = new Date().toISOString(); if (ds.vst === "ajuste") up.ajuste_usado = true; upd("videos", ds.id, up, ds.vst === "entregue" ? "Entregue ✓" : ds.vst === "editando" ? "Bom trabalho!" : "Ajuste registrado (1 rodada)"); return; }
-  if (ds.vdel || ds.kdel || ds.edel) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; } var tb = ds.vdel ? "videos" : ds.kdel ? "kpis" : "evolucao", rid = ds.vdel || ds.kdel || ds.edel; sb.from(tb).delete().eq("id", rid).then(function (r) { if (r.error) { toast("Não apagou"); return; } D[tb] = D[tb].filter(function (x) { return x.id !== rid; }); saveCache(); closeSheet(); render(); toast("Apagado"); }); return; }
+  if (ds.vdel || ds.kdel || ds.edel) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; } var tb = ds.vdel ? "videos" : ds.kdel ? "kpis" : "evolucao", rid = ds.vdel || ds.kdel || ds.edel; grava({ t: "delete", col: tb, id: rid }).then(function (r) { if (!r.ok) { toast("Não apagou"); return; } D[tb] = D[tb].filter(function (x) { return x.id !== rid; }); saveCache(); closeSheet(); render(); toast("Apagado"); }); return; }
   if (ds.res) { ui.res = ds.res; render(); return; }
   if (ds.knew) { openKpi(null); return; }
   if (ds.kedit) { openKpi(find("kpis", ds.kedit)); return; }
@@ -891,7 +946,7 @@ document.addEventListener("click", function (e) {
   if (ds.enew) { openEvo(null, ds.enew); return; }
   if (ds.eedit) { openEvo(find("evolucao", ds.eedit)); return; }
   if (ds.dia) { ui.dia = Number(ds.dia); render(); return; }
-  if (ds.modo) { D.config.modo_rotina = ds.modo; render(); sb.from("config").update({ modo_rotina: ds.modo }).eq("owner", user.id).then(function (r) { if (r.error) toast("Não salvou"); else { saveCache(); toast(ds.modo === "aulas" ? "Modo com aulas" : "Modo férias"); } }); return; }
+  if (ds.modo) { D.config.modo_rotina = ds.modo; render(); saveCache(); grava({ t: "update", col: "config", key: "owner", data: { modo_rotina: ds.modo } }).then(function (r) { if (!r.ok) toast("Não salvou"); else toast(ds.modo === "aulas" ? "Modo com aulas" : "Modo férias"); }); return; }
   if (ds.essem) { var n0 = ds.essem, ja = (D.estudos && D.estudos.semanas || {})[n0]; esSalvar({ semana: n0 }, ja ? "Semana " + n0 + " desmarcada" : "Semana " + n0 + " feita! 💪"); return; }
   if ("pnew" in ds) { openParcela(ds.pnew || null); return; }
   if (ds.cobrar) { var pg = find("pagamentos", ds.cobrar); if (pg) { copy(cobranca(pg), "Cobrança copiada"); upd("pagamentos", pg.id, { cobrado_em: tI() }); } return; }
@@ -902,7 +957,7 @@ document.addEventListener("click", function (e) {
   if (el.dataset.etapa) { ui.etapa = el.dataset.etapa; render(); return; }
   if (el.dataset.funil) { ui.funil = el.dataset.funil; render(); return; }
   if (el.dataset.new) { openProspect(null, el.dataset.new); return; }
-  if (el.dataset.del) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para excluir"; return; } var id = el.dataset.del; sb.from("prospects").delete().eq("id", id).then(function (r) { if (r.error) { toast("Não excluiu"); return; } D.prospects = D.prospects.filter(function (x) { return x.id !== id; }); saveCache(); var s = $("sheet"); if (s) s.remove(); render(); toast("Excluído"); }); return; }
+  if (el.dataset.del) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para excluir"; return; } var id = el.dataset.del; grava({ t: "delete", col: "prospects", id: id }).then(function (r) { if (!r.ok) { toast("Não excluiu"); return; } D.prospects = D.prospects.filter(function (x) { return x.id !== id; }); saveCache(); var s = $("sheet"); if (s) s.remove(); render(); toast("Excluído"); }); return; }
   switch (el.dataset.act) {
     case "close": closeSheet(); break;
     case "refresh": toast("Atualizando…"); load(); break;
@@ -934,7 +989,7 @@ document.addEventListener("change", function (e) { if (e.target.id === "csv-in" 
 document.addEventListener("input", function (e) { if (e.target.id === "busca") { ui.busca = e.target.value; render(); } });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
 window.addEventListener("hashchange", function () { closeSheet(); render(); window.scrollTo(0, 0); });
-window.addEventListener("online", function () { online = true; load(); });
+window.addEventListener("online", function () { online = true; render(); load(); });
 window.addEventListener("offline", function () { online = false; render(); });
 document.addEventListener("visibilitychange", function () {
   if (document.hidden) { if (!$("lock")) marcaAtivo(); return; }
