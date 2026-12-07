@@ -52,16 +52,19 @@ function addD(iso: string, n: number) { const d = new Date(iso + "T12:00:00Z"); 
 function diff(a: string, b: string) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000); }
 const horaBR = (ts: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(new Date(ts)).replace(":00", "h").replace(":", "h");
 const diaBR = (ts: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(ts));
+// prazo de 48 horas úteis (seg a sex, horário de Brasília)
+function prazo48(ts: string) { let t = Date.parse(ts), h = 48; while (h > 0) { t += 3600e3; const w = new Date(t - 3 * 3600e3).getUTCDay(); if (w !== 0 && w !== 6) h--; } return t; }
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
 async function resumo(owner: string) {
   const t = hojeBR();
-  const [{ data: ps }, { data: cs }, { data: pg }, { data: cfg }, { data: ss }] = await Promise.all([
+  const [{ data: ps }, { data: cs }, { data: pg }, { data: cfg }, { data: ss }, { data: vs }] = await Promise.all([
     db.from("prospects").select("*").eq("owner", owner),
     db.from("clientes").select("*").eq("owner", owner).eq("status", "ativo"),
     db.from("pagamentos").select("*").eq("owner", owner).eq("status", "pendente"),
     db.from("config").select("*").eq("owner", owner).maybeSingle(),
     db.from("sessoes").select("*").eq("owner", owner).eq("status", "agendada").gte("inicio", new Date(Date.now() - 6 * 3600e3).toISOString()).lte("inicio", new Date(Date.now() + 30 * 3600e3).toISOString()).order("inicio"),
+    db.from("videos").select("*").eq("owner", owner).neq("status", "entregue"),
   ]);
   const c = cfg ?? { push_resumo: true, push_parcela: true, push_datas: true };
   const linhas: string[] = [];
@@ -75,6 +78,10 @@ async function resumo(owner: string) {
   }
   const hojeSess = (ss ?? []).filter((x) => diaBR(x.inicio) === t);
   if (hojeSess.length) linhas.push("Mentorias hoje: " + hojeSess.map((x) => `${(cs ?? []).find((c) => c.id === x.cliente_id)?.nome.split(" ")[0] ?? "mentorado"} às ${horaBR(x.inicio)}`).join(", "));
+  if ((vs ?? []).length && (cfg?.push_edicao ?? true)) {
+    const atras = (vs ?? []).filter((v) => prazo48(v.recebido) < Date.now()).length;
+    linhas.push(`Edição: ${vs!.length} ${vs!.length === 1 ? "vídeo" : "vídeos"} na fila${atras ? ` (${atras} atrasado${atras > 1 ? "s" : ""})` : ""}`);
+  }
   if (passos) linhas.push(`Prospecção: ${passos} ${passos === 1 ? "passo" : "passos"}`);
   const dow = new Date(t + "T12:00:00Z").getUTCDay();
   if ((cs ?? []).length) linhas.push(dow === 0 ? "Radar semanal: " + cs!.map((x) => x.nome.split(" ")[0]).join(" e ") : "Radar do dia + stories: " + cs!.map((x) => x.nome.split(" ")[0]).join(" e "));
