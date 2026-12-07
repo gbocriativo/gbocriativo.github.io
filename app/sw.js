@@ -1,5 +1,5 @@
 /* Service worker do app gbocriativo: abre sem internet e recebe notificações. */
-var CACHE = "gbo-app-v6";
+var CACHE = "gbo-app-v7";
 var FILES = ["./", "./index.html", "./app.js", "./manifest.json", "./icons/icon-512.png", "./icons/icon-192.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
@@ -10,7 +10,7 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== self.location.origin) return; // banco e login sempre direto na rede
-  e.respondWith(fetch(e.request).then(function (r) {
+  e.respondWith(fetch(e.request, { cache: "no-cache" }).then(function (r) {
     if (r.ok) { var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); }
     return r;
   }).catch(function () { return caches.match(e.request).then(function (m) { return m || caches.match("./index.html"); }); }));

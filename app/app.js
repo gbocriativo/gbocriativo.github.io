@@ -455,7 +455,7 @@ function bioAtivar() {
     if (!ok) { toast("Este aparelho não tem digital ou rosto disponível para o navegador"); return; }
     return navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: "gbocriativo" }, user: { id: new TextEncoder().encode(user.id), name: user.email || "gbocriativo", displayName: "gbocriativo" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000, attestation: "none" } })
       .then(function (cred) { localStorage.setItem(lockKey(), JSON.stringify({ id: b64u(cred.rawId) })); marcaAtivo(); closeSheet(); toast("Pronto! O app vai pedir a digital ao abrir"); });
-  }).catch(function (e) { console.warn(e); toast("Não consegui ativar a digital"); });
+  }).catch(function (e) { console.warn(e); var n = e && e.name; toast(n === "NotAllowedError" ? "A digital foi cancelada ou o tempo acabou. Tente de novo." : n === "InvalidStateError" ? "Este aparelho já tem a digital cadastrada. Tente de novo." : n === "NotSupportedError" ? "Este navegador não aceita digital para sites. Use o Chrome." : "Não consegui ativar (" + (n || "erro") + ")"); });
 }
 function bioDesativar() { localStorage.removeItem(lockKey()); closeSheet(); toast("Bloqueio com digital desligado"); }
 function travar() {
