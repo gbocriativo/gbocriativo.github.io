@@ -4,6 +4,8 @@
 // POST {op:"daily"}     -> resumo da manhã para todos (só com o cabeçalho x-cron-secret)
 // POST {op:"sessoes"}   -> aviso 1 h antes de cada mentoria agendada (cron a cada 5 min, x-cron-secret)
 // POST {op:"semana"}    -> resumo da semana na sexta às 17h05 (cron, x-cron-secret)
+// POST {op:"mes"}       -> fechamento do mês anterior no dia 1 às 9h07 (cron, x-cron-secret)
+// POST {op:"lead", id}  -> aviso de diagnóstico/WhatsApp vindo do site (trigger em public.leads, x-cron-secret)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -106,6 +108,31 @@ async function semana(owner: string) {
   return { title: "Fechamento da semana 🏁", body: linhas.join("\n") + "\nBom descanso!", url: "./#fin", tag: "semana-" + ini };
 }
 
+
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+async function mes(owner: string) {
+  const t = hojeBR(), [y, m] = t.split("-").map(Number), py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+  const ini = `${py}-${String(pm).padStart(2, "0")}-01`, fim = `${y}-${String(m).padStart(2, "0")}-01`;
+  const inM = (d?: string | null) => !!d && d.slice(0, 10) >= ini && d.slice(0, 10) < fim;
+  const inMts = (ts?: string | null) => !!ts && inM(diaBR(ts));
+  const [{ data: ps }, { data: ss }, { data: vs }, { data: pg }, { data: cs }, { data: ls }] = await Promise.all([
+    db.from("prospects").select("dm_em,respondeu_em,etapa,cliente_id").eq("owner", owner),
+    db.from("sessoes").select("inicio,status").eq("owner", owner).gte("inicio", ini + "T00:00:00-03:00"),
+    db.from("videos").select("entregue_em,status").eq("owner", owner).eq("status", "entregue"),
+    db.from("pagamentos").select("valor,status,pago_em").eq("owner", owner).eq("status", "pago"),
+    db.from("clientes").select("criado_em,valor_mensal,status").eq("owner", owner),
+    db.from("leads").select("tipo,criado_em").eq("owner", owner).gte("criado_em", ini + "T00:00:00-03:00"),
+  ]);
+  const dms = (ps ?? []).filter((p) => inM(p.dm_em)).length, resp = (ps ?? []).filter((p) => inM(p.respondeu_em)).length;
+  const rec = (pg ?? []).filter((p) => inM(p.pago_em)).reduce((a, p) => a + Number(p.valor), 0);
+  const novos = (cs ?? []).filter((c) => inMts(c.criado_em)).length;
+  const sess = (ss ?? []).filter((s) => ["feita", "falta"].includes(s.status) && inMts(s.inicio)).length;
+  const vids = (vs ?? []).filter((v) => inMts(v.entregue_em)).length;
+  const diag = (ls ?? []).filter((l) => l.tipo === "diagnostico" && inMts(l.criado_em)).length, wpp = (ls ?? []).filter((l) => l.tipo === "whatsapp" && inMts(l.criado_em)).length;
+  const linhas = [`Recebido: ${brl(rec)}`, `Clientes novos: ${novos}`, `Prospecção: ${dms} DMs, ${resp} respostas${dms ? ` (${Math.round(resp / dms * 100)}%)` : ""}`, `Mentorias: ${sess} sessões · Edição: ${vids} vídeos`, `Site: ${diag} diagnósticos, ${wpp} chamaram no WhatsApp`];
+  return { title: `Fechamento de ${MESES[pm - 1]} 📊`, body: linhas.join("\n"), url: "./#fin", tag: "mes-" + ini };
+}
+
 async function resumo(owner: string) {
   const t = hojeBR();
   const [{ data: ps }, { data: cs }, { data: pg }, { data: cfg }, { data: ss }, { data: vs }] = await Promise.all([
@@ -176,6 +203,32 @@ Deno.serve(async (req) => {
         const { data: cfg } = await db.from("config").select("push_resumo").eq("owner", o).maybeSingle();
         if (cfg && cfg.push_resumo === false) continue;
         enviados += await sendTo(o, await resumo(o));
+      }
+      return json({ ok: true, enviados });
+    }
+    if (body.op === "lead") {
+      if (req.headers.get("x-cron-secret") !== (await secret("cron_secret"))) return json({ error: "forbidden" }, 403);
+      const { data: l } = await db.from("leads").select("*").eq("id", body.id).maybeSingle();
+      if (!l) return json({ ok: false });
+      const { data: cfg } = await db.from("config").select("push_leads").eq("owner", l.owner).maybeSingle();
+      if (cfg && cfg.push_leads === false) return json({ ok: true, enviados: 0 });
+      await vapid();
+      const nota = l.nota != null ? Number(l.nota).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "/10" : "";
+      const fracas = Object.entries((l.areas ?? {}) as Record<string, number>).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k, v]) => `${k} (${v}%)`).join(", ");
+      const payload = l.tipo === "whatsapp"
+        ? { title: `Alguém do site chamou no WhatsApp 💬`, body: `Fez o diagnóstico${nota ? " e tirou " + nota : ""}. A mensagem já chega com a nota: responda rápido!`, url: "./#prosp", tag: "lead-wpp-" + l.id }
+        : { title: `Novo diagnóstico no site${nota ? " · nota " + nota : ""}`, body: fracas ? `Pontos mais fracos: ${fracas}.` : "Alguém terminou o diagnóstico da mentoria.", url: "./#prosp", tag: "lead" };
+      return json({ ok: true, enviados: await sendTo(l.owner, payload) });
+    }
+    if (body.op === "mes") {
+      if (req.headers.get("x-cron-secret") !== (await secret("cron_secret"))) return json({ error: "forbidden" }, 403);
+      await vapid();
+      const { data: owners } = await db.from("push_subs").select("owner");
+      let enviados = 0;
+      for (const o of [...new Set((owners ?? []).map((x) => x.owner))]) {
+        const { data: cfg } = await db.from("config").select("push_mes").eq("owner", o).maybeSingle();
+        if (cfg && cfg.push_mes === false) continue;
+        enviados += await sendTo(o, await mes(o));
       }
       return json({ ok: true, enviados });
     }

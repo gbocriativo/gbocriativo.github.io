@@ -1,5 +1,5 @@
 /* Service worker do app gbocriativo: abre sem internet e recebe notificações. */
-var CACHE = "gbo-app-v13";
+var CACHE = "gbo-app-v14";
 var FILES = ["./", "./index.html", "./app.js", "./manifest.json", "./icons/icon-512.png", "./icons/icon-192.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./vendor/fonts/barlow-condensed-latin-600-normal.woff2", "./vendor/fonts/barlow-condensed-latin-700-normal.woff2", "./vendor/fonts/barlow-condensed-latin-800-italic.woff2"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));

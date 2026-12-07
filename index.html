@@ -351,6 +351,7 @@ footer .slogan span { color: var(--yellow); }
             </div>
             <p class="small" id="rcopymsg" style="margin-top:10px" hidden></p>
           </div>
+          <p class="small" style="margin-top:12px;opacity:.75">O resultado é registrado de forma anônima (só a nota e as áreas, sem nome nem contato) para eu acompanhar quantas pessoas fazem o diagnóstico.</p>
           <button class="linkbtn" id="rredo" type="button">Refazer o diagnóstico</button>
         </div>
       </div>
@@ -656,6 +657,9 @@ footer .slogan span { color: var(--yellow); }
     lastText = "Oi, Gabriel! Fiz o diagnóstico do perfil e tirei " + notaTxt + "/10. O plano recomendado foi " + plan + ". Quero saber mais sobre a mentoria.";
     $("rwhats").href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(lastText);
     $("rcopymsg").hidden = true;
+    var pcts = {}; Object.keys(areas).forEach(function (k) { pcts[k] = Math.round(areas[k].s / areas[k].m * 100); });
+    leadAtual = { id: novoLeadId(), nota: nota };
+    enviaLead({ id: leadAtual.id, tipo: "diagnostico", nota: nota, areas: pcts, fracos: weak.map(function (w) { return Q[w.i].tip; }) });
 
     $("qview").hidden = true;
     $("rview").hidden = false;
@@ -736,8 +740,17 @@ footer .slogan span { color: var(--yellow); }
 </script>
 
 <script>
+/* registro anônimo do diagnóstico no app do Gabriel (sem nome nem contato) */
+var leadAtual = null;
+function novoLeadId() { try { return crypto.randomUUID(); } catch (e) { return null; } }
+function enviaLead(body) {
+  try {
+    if (!body.id) delete body.id;
+    fetch("https://rcpxruzawehdwrvzbpwi.supabase.co/rest/v1/leads", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", apikey: "sb_publishable_1r0xupKdxjkZPXDCaGCKEA_YvdSExjB", Prefer: "return=minimal" }, body: JSON.stringify(body) }).catch(function () {});
+  } catch (e) {}
+}
 function gcEvent(ev) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: ev, title: ev, event: true }); } catch (e) {} }
-document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('a[href*="wa.me"]'); if (a) gcEvent(a.id === "rwhats" ? "whatsapp-apos-diagnostico" : "whatsapp-contato"); });
+document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('a[href*="wa.me"]'); if (a) { gcEvent(a.id === "rwhats" ? "whatsapp-apos-diagnostico" : "whatsapp-contato"); if (a.id === "rwhats" && leadAtual) { enviaLead({ tipo: "whatsapp", ref: leadAtual.id, nota: leadAtual.nota }); leadAtual = null; } } });
 </script>
 <script data-goatcounter="https://gbocriativo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body></html>
