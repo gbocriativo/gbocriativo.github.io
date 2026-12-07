@@ -409,6 +409,7 @@ function openSettings() {
   var perm = "Notification" in window ? Notification.permission : "indisponível";
   sh.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="st-t"><h2 id="st-t">Ajustes <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' +
     '<section class="card"><h2>Notificações neste aparelho <small>' + (perm === "granted" ? "ativas" : perm === "denied" ? "bloqueadas" : "desligadas") + '</small></h2><p class="sub" style="margin-bottom:10px">O resumo chega todo dia às 7h45. Ative em cada aparelho que quiser receber.</p><div style="display:grid;gap:8px"><button class="p" data-act="push-on">' + (perm === "granted" ? "Reativar neste aparelho" : "Ativar notificações") + '</button><button data-act="push-preview">Ver o resumo de hoje agora</button></div>' + (perm === "denied" ? '<p class="sub" style="margin-top:8px">O navegador bloqueou. Libere em Configurações do site › Notificações.</p>' : "") + "</section>" +
+    '<section class="card" id="bio-card"><h2>Bloqueio com digital <small>' + (lockCfg() ? "ligado" : "desligado") + '</small></h2><p class="sub" style="margin-bottom:10px">Pede a digital ou o rosto deste aparelho ao abrir o app e depois de ' + LOCK_MIN + ' minutos fora dele.</p>' + (lockCfg() ? '<button data-act="bio-off" style="width:100%">Desligar neste aparelho</button>' : '<button class="p" data-act="bio-on" style="width:100%">Ativar digital neste aparelho</button>') + "</section>" +
     '<form id="f-cfg"><div class="f2"><div class="f"><label for="c-dms">Meta de DMs por semana</label><input id="c-dms" name="meta_dms" type="number" min="0" inputmode="numeric" value="' + esc(cfg("meta_dms", 25)) + '"></div><div class="f"><label for="c-conv">Conversas por mês</label><input id="c-conv" name="meta_conversas" type="number" min="0" inputmode="numeric" value="' + esc(cfg("meta_conversas", 8)) + '"></div></div><div class="f"><label for="c-mes">Meta de receita por mês (R$)</label><input id="c-mes" name="meta_mensal" type="number" min="0" inputmode="numeric" value="' + esc(cfg("meta_mensal", 4000)) + '"></div>' +
     [["push_resumo", "Resumo da manhã (7h45)"], ["push_sessao", "Aviso 1 hora antes de cada mentoria"], ["push_parcela", "Parcelas: véspera, dia e atraso"], ["push_datas", "Renovação, depoimento e fim de contrato"]].map(function (x) { return '<label style="display:flex;gap:10px;align-items:center;color:var(--paper);font-size:.9rem"><input type="checkbox" name="' + x[0] + '" style="width:22px;min-height:22px"' + (c[x[0]] !== false ? " checked" : "") + "> " + x[1] + "</label>"; }).join("") +
     '<button class="p" type="submit">Salvar ajustes</button></form><a class="btn" href="' + SITE + '" target="_blank" rel="noopener">Abrir o site da mentoria</a><button data-act="logout">Sair da conta</button><p class="sub">App gbocriativo · Fase 2. O painel no Claude continua funcionando em paralelo.</p></div>';
@@ -436,6 +437,43 @@ function pushOn() {
     }).then(function (r) { if (r && r.error) throw r.error; return callFn("test"); }).then(function () { toast("Pronto! Deve chegar um aviso de teste."); var s = $("sheet"); if (s) s.remove(); });
   }).catch(function (e) { console.warn(e); toast("Não consegui ativar. Tente de novo."); });
 }
+
+
+/* ---------- bloqueio com digital (WebAuthn, autenticador do aparelho) ----------
+   Trava de tela local: pede a digital/rosto do próprio aparelho ao abrir e depois de 5 min fora. */
+var LOCK_MIN = 5, freshLogin = /[?&]code=/.test(location.search);
+function lockKey() { return "gbo-lock-" + (user ? user.id : ""); }
+function lockCfg() { try { return JSON.parse(localStorage.getItem(lockKey())) || null; } catch (e) { return null; } }
+function b64u(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function unb64u(s) { return b64(s); }
+function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function bioDisponivel() { return window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; }) : Promise.resolve(false); }
+function marcaAtivo() { try { localStorage.setItem("gbo-last", String(Date.now())); } catch (e) {} }
+function precisaTravar() { var c = lockCfg(); if (!c || !c.id) return false; var last = Number(localStorage.getItem("gbo-last") || 0); return !last || Date.now() - last > LOCK_MIN * 60000; }
+function bioAtivar() {
+  bioDisponivel().then(function (ok) {
+    if (!ok) { toast("Este aparelho não tem digital ou rosto disponível para o navegador"); return; }
+    return navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: "gbocriativo" }, user: { id: new TextEncoder().encode(user.id), name: user.email || "gbocriativo", displayName: "gbocriativo" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000, attestation: "none" } })
+      .then(function (cred) { localStorage.setItem(lockKey(), JSON.stringify({ id: b64u(cred.rawId) })); marcaAtivo(); closeSheet(); toast("Pronto! O app vai pedir a digital ao abrir"); });
+  }).catch(function (e) { console.warn(e); toast("Não consegui ativar a digital"); });
+}
+function bioDesativar() { localStorage.removeItem(lockKey()); closeSheet(); toast("Bloqueio com digital desligado"); }
+function travar() {
+  if ($("lock")) return;
+  document.body.classList.add("locked");
+  var d = document.createElement("div"); d.id = "lock"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "App bloqueado");
+  d.innerHTML = '<img src="icons/icon-192.png" alt=""><h1>gbo<span>criativo</span></h1><p class="sub">App bloqueado. Use a digital ou o rosto para entrar.</p><button class="p" data-act="unlock"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 11v3M8.5 8.6A5 5 0 0 1 17 12v1.5M7 12a5 5 0 0 1 .2-1.4M7 16c.6-1.2 1-2.6 1-4M12 18c.8-1.6 1.2-3.4 1.2-5.2M16.6 17.4c.3-.9.4-1.9.4-2.9M5 8.3A8 8 0 0 1 19.8 10M4.2 13.5a8 8 0 0 0 .3 2"/></svg>Desbloquear</button><button class="ghost" data-act="lock-out">Entrar de novo com Google</button>';
+  document.body.appendChild(d);
+  setTimeout(destravar, 1900);
+}
+function destravar() {
+  var c = lockCfg(); if (!c) { soltar(); return; }
+  if (destravar.busy) return; destravar.busy = true;
+  navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: unb64u(c.id) }], userVerification: "required", timeout: 60000 } })
+    .then(function () { soltar(); }, function (e) { console.warn(e); })
+    .then(function () { destravar.busy = false; });
+}
+function soltar() { var l = $("lock"); if (l) l.remove(); document.body.classList.remove("locked"); marcaAtivo(); }
 
 /* ---------- ações ---------- */
 function acao(id, to) {
@@ -489,6 +527,10 @@ document.addEventListener("click", function (e) {
     case "settings": openSettings(); break;
     case "push-on": pushOn(); break;
     case "push-preview": callFn("preview").then(function (r) { toast(r && r.enviados ? "Resumo enviado para " + plural(r.enviados, "aparelho", "aparelhos") : "Ative as notificações primeiro"); }, function () { toast("Não consegui enviar"); }); break;
+    case "unlock": destravar(); break;
+    case "lock-out": sb.auth.signOut().then(function () { try { localStorage.removeItem(cacheKey()); } catch (x) {} soltar(); location.reload(); }); break;
+    case "bio-on": bioAtivar(); break;
+    case "bio-off": bioDesativar(); break;
     case "logout": sb.auth.signOut().then(function () { try { localStorage.removeItem(cacheKey()); } catch (x) {} location.reload(); }); break;
     case "google": sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }).then(function (r) { if (r.error) $("login-msg").textContent = "O login com Google ainda não está configurado. Use o link por e-mail."; }); break;
   }
@@ -503,13 +545,17 @@ document.addEventListener("keydown", function (e) { if (e.key === "Escape") clos
 window.addEventListener("hashchange", function () { closeSheet(); render(); window.scrollTo(0, 0); });
 window.addEventListener("online", function () { online = true; load(); });
 window.addEventListener("offline", function () { online = false; render(); });
-document.addEventListener("visibilitychange", function () { if (!document.hidden && user && online) load(); });
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) { if (!$("lock")) marcaAtivo(); return; }
+  if (user && precisaTravar()) travar(); else if (user && !$("lock")) marcaAtivo();
+  if (user && online) load();
+});
 
 /* ---------- início ---------- */
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 sb.auth.onAuthStateChange(function (ev, session) {
   var was = user && user.id; user = session ? session.user : null;
-  if (user && user.id !== was) { loaded = loadCache(); render(); load(); }
+  if (user && user.id !== was) { if (freshLogin) marcaAtivo(); else if (precisaTravar()) travar(); loaded = loadCache(); render(); load(); }
   else if (!user) render();
 });
 sb.auth.getSession().then(function (r) { if (!r.data.session) render(); });

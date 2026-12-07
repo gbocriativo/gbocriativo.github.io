@@ -141,6 +141,12 @@ h1{font-size:1.8rem}
 .card:hover{border-color:#3a3932}
 }
 @media (min-width:1500px){main{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#lock{position:fixed;inset:0;z-index:45;background:#0e0e0c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center}
+#lock img{width:84px;height:84px;border-radius:22px}
+#lock h1{display:block;font-size:1.6rem;margin:0}#lock h1 span{color:var(--blue)}
+#lock .sub{max-width:280px}
+#lock button{width:100%;max-width:300px}
+body.locked #app,body.locked nav{visibility:hidden}
 [hidden]{display:none!important}
 </style>
 </head>
