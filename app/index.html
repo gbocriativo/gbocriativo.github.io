@@ -119,6 +119,28 @@ label{font-size:.8rem;color:var(--muted)}
 @keyframes sp-flash{to{transform:translateX(120%)}}
 @keyframes sp-out{0%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}100%{clip-path:polygon(0 0,100% 0,100% 0,0 0);visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#splash *{animation:none!important;opacity:1!important;clip-path:none!important;transform:none!important}#splash .ln,#splash .fl{display:none}#splash{animation:sp-fade-out .4s ease 1s forwards}@keyframes sp-fade-out{to{opacity:0;visibility:hidden}}}
+/* ---------- computador ---------- */
+@media (min-width:900px){
+body{padding:0 0 0 240px}
+body.out{padding:0}
+header{position:fixed;top:0;left:0;width:240px;margin:0;padding:22px 18px 10px;flex-wrap:wrap;z-index:4;max-width:none}
+header .acts{margin-left:0;width:100%;order:3;padding-top:10px}
+header .d{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav{top:0;bottom:0;left:0;right:auto;width:240px;display:flex;flex-direction:column;gap:4px;padding:150px 14px 20px;border-top:0;border-right:1px solid var(--line);background:#121210;backdrop-filter:none}
+nav a{flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 14px;font-size:.92rem}
+nav a .badge{position:static;margin-left:auto}
+main{max-width:1180px;padding:28px 32px 40px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+main>h1,main>p,main>.tiles,main>.seg,main>input,main>.empty,main>.full{grid-column:1/-1}
+.offline{margin:12px 32px 0}
+h1{font-size:1.8rem}
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+.row .e{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:340px}
+.sheet{align-items:center;padding:24px}
+.sheet>div{max-width:640px;border-radius:18px;max-height:90vh}
+.toast{bottom:28px;left:calc(50% + 120px)}
+.card:hover{border-color:#3a3932}
+}
+@media (min-width:1500px){main{grid-template-columns:repeat(3,minmax(0,1fr))}}
 [hidden]{display:none!important}
 </style>
 </head>

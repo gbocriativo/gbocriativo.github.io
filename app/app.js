@@ -171,7 +171,7 @@ V.prosp = function () {
   h += '<div class="seg"><button data-etapa="todas" aria-pressed="' + (ui.etapa === "todas") + '">Todos · ' + D.prospects.length + "</button>" + ETAPAS.map(function (e) { return '<button data-etapa="' + e[0] + '" aria-pressed="' + (ui.etapa === e[0]) + '">' + e[1] + " · " + (counts[e[0]] || 0) + "</button>"; }).join("") + "</div>";
   h += '<input id="busca" type="search" placeholder="Buscar nome ou @" value="' + esc(ui.busca) + '" aria-label="Buscar contato">';
   var q = ui.busca.toLowerCase(), list = D.prospects.filter(function (p) { return (ui.etapa === "todas" || p.etapa === ui.etapa) && (!q || (String(p.nome) + " " + (p.handle || "")).toLowerCase().indexOf(q) >= 0); });
-  h += '<section class="card">' + (list.length ? list.map(function (p) {
+  h += '<section class="card full">' + (list.length ? list.map(function (p) {
     var chip = p.etapa === "fechou" ? "g" : p.etapa === "nao" ? "r" : p.etapa === "abordado" ? "w" : "b", info = [];
     if (dmDate(p) && POS_DM.indexOf(p.etapa) >= 0) info.push("DM " + fmtD(dmDate(p)));
     if (p.retomar_em && ["conversando", "proposta"].indexOf(p.etapa) >= 0) info.push("retomar " + fmtD(p.retomar_em));
@@ -211,7 +211,7 @@ V.fin = function () {
   var prox = D.pagamentos.filter(function (p) { return p.status !== "pago"; }).sort(function (a, b) { return (a.vencimento || "") < (b.vencimento || "") ? -1 : 1; }), meta = cfg("meta_mensal", 4000);
   var h = '<h1>Financeiro <button class="sm p" data-pnew="">+ Parcela</button></h1><p class="sub" style="margin-top:-8px">' + esc(new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })) + "</p>";
   h += '<div class="tiles"><div class="tile"><div class="k">Recebido no mês</div><div class="v" style="color:var(--good)">' + brl(rec) + '</div><div class="bar"><i style="width:' + (meta ? Math.min(100, rec / meta * 100) : 0) + '%"></i></div><p class="sub">meta ' + brl(meta) + '</p></div><div class="tile"><div class="k">Previsto no mês</div><div class="v">' + brl(prev) + '</div><p class="sub">parcelas com vencimento no mês</p></div><div class="tile"><div class="k">A receber</div><div class="v">' + brl(prox.reduce(function (a, p) { return a + Number(p.valor); }, 0)) + '</div><p class="sub">' + plural(prox.length, "parcela", "parcelas") + '</p></div><div class="tile"><div class="k">Atrasado</div><div class="v" style="color:' + (atr.length ? "var(--bad)" : "inherit") + '">' + brl(atr.reduce(function (a, p) { return a + Number(p.valor); }, 0)) + '</div><p class="sub">' + plural(atr.length, "parcela", "parcelas") + "</p></div></div>";
-  h += '<section class="card"><h2>Em aberto <small>' + prox.length + "</small></h2>" + (prox.length ? prox.map(rowParcela).join("") : '<p class="empty">Nada em aberto.</p>') + "</section>";
+  h += '<section class="card full"><h2>Em aberto <small>' + prox.length + "</small></h2>" + (prox.length ? prox.map(rowParcela).join("") : '<p class="empty">Nada em aberto.</p>') + "</section>";
   var pagos = D.pagamentos.filter(function (p) { return p.status === "pago"; }).sort(function (a, b) { return (a.pago_em || a.vencimento || "") < (b.pago_em || b.vencimento || "") ? 1 : -1; }).slice(0, 8);
   if (pagos.length) h += '<section class="card"><h2>Recebidos recentes</h2>' + pagos.map(function (p) { return '<div class="row"><div class="m"><b>' + esc(cname(p.cliente_id)) + " · " + brl(p.valor) + "</b><p>" + esc(p.descricao || "") + (p.pago_em ? " · pago em " + fmtD(p.pago_em) : "") + '</p></div><span class="chip g">pago</span></div>'; }).join("") + "</section>";
   return h;

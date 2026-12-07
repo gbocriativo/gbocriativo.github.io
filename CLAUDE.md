@@ -5,7 +5,7 @@ Repositório do site e do app da gbocriativo (Gabriel dos Santos Martins). Leia 
 ## O que tem aqui
 - `index.html`: página de vendas da mentoria (cópia da versão no claude.ai; quando mudar uma, mudar a outra). Contador GoatCounter (código `gbocriativo`, sem cookies) com eventos `diagnostico-concluido`, `whatsapp-apos-diagnostico`, `whatsapp-contato`.
 - `og-image.png`, `favicon*`, `apple-touch-icon.png`, `icon-512.png`: identidade do site (monograma gb branco em fundo azul #3B82F6). O app usa a versão escura em `app/icons/` (gb azul em fundo #0E0E0C, gerada por script com Playwright; inclui `maskable-512.png` para Android).
-- `app/`: app (PWA) — Fases 1 e 2 (dez/2026). Abertura animada (`#splash` no index.html, toca 1 vez por sessão, respeita reduzir movimento). `index.html` (casca e CSS), `app.js` (toda a lógica), `sw.js` (offline + push), `vendor/supabase.js` (supabase-js 2 UMD, cópia local para funcionar offline). Fora do Google (`robots.txt` bloqueia `/app/`, `noindex`).
+- `app/`: app (PWA) — Fases 1 e 2 (dez/2026). Abertura animada (`#splash` no index.html, toca 1 vez por sessão, respeita reduzir movimento). A partir de 900 px de largura vira layout de computador (menu lateral, cards em 2 colunas, janelas centralizadas); cards com classe `full` ocupam a largura toda. `index.html` (casca e CSS), `app.js` (toda a lógica), `sw.js` (offline + push), `vendor/supabase.js` (supabase-js 2 UMD, cópia local para funcionar offline). Fora do Google (`robots.txt` bloqueia `/app/`, `noindex`).
 - `supabase/functions/push/index.ts`: cópia da Edge Function `push` (o que está publicado no Supabase é a fonte; mantenha os dois iguais).
 
 ## Backend (Supabase, projeto `gbocriativo-app`, ref `rcpxruzawehdwrvzbpwi`, região sa-east-1)
