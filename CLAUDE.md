@@ -15,6 +15,8 @@ Repositório do site e do app da gbocriativo (Gabriel dos Santos Martins). Leia 
 - Colunas em snake_case. Etapas de prospecção: indicado, aquecendo, abordado (DM enviada), conversando, proposta, fechou, nao.
 - Edge Function `push` (verify_jwt false, autentica sozinha): `GET ?op=vapid`, `POST {op:"test"|"preview"}` com JWT do usuário, `POST {op:"daily"}` com header `x-cron-secret` (valor em `app_secrets.cron_secret`). Chaves VAPID geradas na primeira chamada e guardadas em `app_secrets`.
 - pg_cron `resumo-da-manha`: `45 10 * * *` (UTC) = 7h45 em Brasília.
+- Auth: Site URL `https://gbocriativo.github.io/app/`, redirect `https://gbocriativo.github.io/app/**`. Login com Google (cliente OAuth no Google Cloud, projeto `gbocriativo-app`, em modo "Testando" com só o Gabriel como usuário de teste) e link por e-mail. Novos cadastros desligados (dez/2026): só existe 1 usuário.
+- Dados do painel migrados em 06/12/2026 (clientes, pagamentos, prospects com `legacy_id` = id do painel). A tarefa agendada "Prospecção diária gbocriativo (app)" (8h59) insere os indicados em `prospects` (legacy_id `iAAAAMMDD-N`) e também no painel.
 
 ## Regras de produto
 - Dados reais só no Supabase; nada de dados de clientes no código (repositório público).
