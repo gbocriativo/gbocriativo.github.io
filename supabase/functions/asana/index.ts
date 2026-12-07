@@ -4,6 +4,7 @@
 // POST {op:"hoje"}              -> tarefas abertas que vencem até amanhã (minhas + projetos ligados aos clientes e aos estudos)
 // POST {op:"projeto", gid}      -> tarefas abertas de um projeto
 // POST {op:"concluir", gid}     -> marca a tarefa como concluída
+// POST {op:"projetos"}          -> projetos ativos do workspace (para ligar a um cliente)
 // Só o dono (app_secrets.asana_owner) pode usar.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -71,6 +72,12 @@ Deno.serve(async (req) => {
       const l = await asana(`/projects/${body.gid}/tasks?completed_since=now&limit=100&opt_fields=${CAMPOS}`);
       const out = ((l ?? []) as T[]).filter((x) => !x.completed).map(enxuto).sort((a, b) => (a.vence ?? "9999") < (b.vence ?? "9999") ? -1 : 1);
       return json({ ok: true, tarefas: out });
+    }
+    if (body.op === "projetos") {
+      const me = await asana("/users/me?opt_fields=workspaces.gid");
+      const ws = me.workspaces?.[0]?.gid;
+      const l = ws ? await asana(`/projects?workspace=${ws}&archived=false&limit=100&opt_fields=name`) : [];
+      return json({ ok: true, projetos: ((l ?? []) as { gid: string; name: string }[]).map((p) => ({ gid: p.gid, nome: p.name })) });
     }
     if (body.op === "concluir" && /^\d+$/.test(String(body.gid))) {
       await asana(`/tasks/${body.gid}`, { method: "PUT", body: JSON.stringify({ data: { completed: true } }) });

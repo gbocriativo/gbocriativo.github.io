@@ -3,6 +3,7 @@
 // POST {op:"test"}      -> manda um aviso de teste para os aparelhos do usuário logado
 // POST {op:"daily"}     -> resumo da manhã para todos (só com o cabeçalho x-cron-secret)
 // POST {op:"sessoes"}   -> aviso 1 h antes de cada mentoria agendada (cron a cada 5 min, x-cron-secret)
+// POST {op:"semana"}    -> resumo da semana na sexta às 17h05 (cron, x-cron-secret)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -56,6 +57,55 @@ const diaBR = (ts: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Amer
 function prazo48(ts: string) { let t = Date.parse(ts), h = 48; while (h > 0) { t += 3600e3; const w = new Date(t - 3 * 3600e3).getUTCDay(); if (w !== 0 && w !== 6) h--; } return t; }
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
+
+// ---------- Asana (opcional: só se o segredo ASANA_TOKEN existir e o dono bater) ----------
+async function asanaHoje(owner: string): Promise<{ hoje: number; atrasadas: number } | null> {
+  const token = Deno.env.get("ASANA_TOKEN");
+  if (!token) return null;
+  const { data: dono } = await db.from("app_secrets").select("valor").eq("nome", "asana_owner").maybeSingle();
+  if (!dono || dono.valor !== owner) return null;
+  const get = async (p: string) => { const r = await fetch("https://app.asana.com/api/1.0" + p, { headers: { Authorization: "Bearer " + token } }); if (!r.ok) throw new Error("asana " + r.status); return (await r.json()).data; };
+  try {
+    const t = hojeBR();
+    const me = await get("/users/me?opt_fields=workspaces.gid");
+    const ws = me.workspaces?.[0]?.gid;
+    const [{ data: cs }, { data: cfg }] = await Promise.all([
+      db.from("clientes").select("asana_projeto").eq("owner", owner).eq("status", "ativo").not("asana_projeto", "is", null),
+      db.from("config").select("asana_estudos").eq("owner", owner).maybeSingle(),
+    ]);
+    const projetos = [...new Set([...(cs ?? []).map((c) => c.asana_projeto), cfg?.asana_estudos].filter(Boolean))] as string[];
+    const listas = await Promise.all([
+      ws ? get(`/tasks?assignee=me&workspace=${ws}&completed_since=now&limit=100&opt_fields=due_on,completed`) : Promise.resolve([]),
+      ...projetos.map((g) => get(`/projects/${g}/tasks?completed_since=now&limit=100&opt_fields=due_on,completed`)),
+    ]);
+    const vistos = new Set<string>(); let hoje = 0, atrasadas = 0;
+    for (const l of listas) for (const x of (l ?? []) as { gid: string; due_on: string | null; completed: boolean }[]) {
+      if (x.completed || !x.due_on || vistos.has(x.gid)) continue; vistos.add(x.gid);
+      if (x.due_on === t) hoje++; else if (x.due_on < t) atrasadas++;
+    }
+    return { hoje, atrasadas };
+  } catch { return null; }
+}
+
+async function semana(owner: string) {
+  const t = hojeBR(), dow = new Date(t + "T12:00:00Z").getUTCDay(), ini = addD(t, -((dow + 6) % 7)), fim = addD(ini, 7);
+  const inW = (d?: string | null) => !!d && d.slice(0, 10) >= ini && d.slice(0, 10) < fim;
+  const inWts = (ts?: string | null) => !!ts && inW(diaBR(ts));
+  const [{ data: ps }, { data: ss }, { data: vs }, { data: pg }, { data: cfg }] = await Promise.all([
+    db.from("prospects").select("dm_em,respondeu_em,etapa").eq("owner", owner),
+    db.from("sessoes").select("inicio,status").eq("owner", owner).gte("inicio", ini + "T00:00:00-03:00"),
+    db.from("videos").select("entregue_em,status").eq("owner", owner).eq("status", "entregue"),
+    db.from("pagamentos").select("valor,status,pago_em,vencimento").eq("owner", owner),
+    db.from("config").select("meta_dms").eq("owner", owner).maybeSingle(),
+  ]);
+  const dms = (ps ?? []).filter((p) => inW(p.dm_em)).length, resp = (ps ?? []).filter((p) => inW(p.respondeu_em)).length;
+  const sess = (ss ?? []).filter((s) => ["feita", "falta"].includes(s.status) && inWts(s.inicio)).length;
+  const vids = (vs ?? []).filter((v) => inWts(v.entregue_em)).length;
+  const rec = (pg ?? []).filter((p) => p.status === "pago" && inW(p.pago_em)).reduce((a, p) => a + Number(p.valor), 0);
+  const linhas = [`Prospecção: ${dms} de ${cfg?.meta_dms ?? 25} DMs, ${resp} ${resp === 1 ? "resposta" : "respostas"}`, `Mentorias: ${sess} ${sess === 1 ? "sessão" : "sessões"}`, `Edição: ${vids} ${vids === 1 ? "vídeo entregue" : "vídeos entregues"}`, `Recebido: ${brl(rec)}`];
+  return { title: "Fechamento da semana 🏁", body: linhas.join("\n") + "\nBom descanso!", url: "./#fin", tag: "semana-" + ini };
+}
+
 async function resumo(owner: string) {
   const t = hojeBR();
   const [{ data: ps }, { data: cs }, { data: pg }, { data: cfg }, { data: ss }, { data: vs }] = await Promise.all([
@@ -81,6 +131,10 @@ async function resumo(owner: string) {
   if ((vs ?? []).length && (cfg?.push_edicao ?? true)) {
     const atras = (vs ?? []).filter((v) => prazo48(v.recebido) < Date.now()).length;
     linhas.push(`Edição: ${vs!.length} ${vs!.length === 1 ? "vídeo" : "vídeos"} na fila${atras ? ` (${atras} atrasado${atras > 1 ? "s" : ""})` : ""}`);
+  }
+  if (cfg?.push_asana !== false) {
+    const as = await asanaHoje(owner);
+    if (as && (as.hoje || as.atrasadas)) linhas.push(`Asana: ${as.hoje} ${as.hoje === 1 ? "tarefa" : "tarefas"} hoje${as.atrasadas ? `, ${as.atrasadas} ${as.atrasadas === 1 ? "atrasada" : "atrasadas"}` : ""}`);
   }
   if (passos) linhas.push(`Prospecção: ${passos} ${passos === 1 ? "passo" : "passos"}`);
   const dow = new Date(t + "T12:00:00Z").getUTCDay();
@@ -122,6 +176,18 @@ Deno.serve(async (req) => {
         const { data: cfg } = await db.from("config").select("push_resumo").eq("owner", o).maybeSingle();
         if (cfg && cfg.push_resumo === false) continue;
         enviados += await sendTo(o, await resumo(o));
+      }
+      return json({ ok: true, enviados });
+    }
+    if (body.op === "semana") {
+      if (req.headers.get("x-cron-secret") !== (await secret("cron_secret"))) return json({ error: "forbidden" }, 403);
+      await vapid();
+      const { data: owners } = await db.from("push_subs").select("owner");
+      let enviados = 0;
+      for (const o of [...new Set((owners ?? []).map((x) => x.owner))]) {
+        const { data: cfg } = await db.from("config").select("push_semana").eq("owner", o).maybeSingle();
+        if (cfg && cfg.push_semana === false) continue;
+        enviados += await sendTo(o, await semana(o));
       }
       return json({ ok: true, enviados });
     }
