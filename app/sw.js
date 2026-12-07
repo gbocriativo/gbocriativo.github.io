@@ -1,6 +1,6 @@
 /* Service worker do app gbocriativo: abre sem internet e recebe notificações. */
-var CACHE = "gbo-app-v2";
-var FILES = ["./", "./index.html", "./app.js", "./manifest.json", "../icon-512.png", "../apple-touch-icon.png", "../favicon-32.png", "../favicon.ico"];
+var CACHE = "gbo-app-v3";
+var FILES = ["./", "./index.html", "./app.js", "./manifest.json", "./icons/icon-512.png", "./icons/icon-192.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
 });
@@ -18,7 +18,7 @@ self.addEventListener("fetch", function (e) {
 self.addEventListener("push", function (e) {
   var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || "gbocriativo", {
-    body: d.body || "", tag: d.tag || "gbo", icon: "../icon-512.png", badge: "../favicon-32.png", data: { url: d.url || "./#hoje" }
+    body: d.body || "", tag: d.tag || "gbo", icon: "./icons/icon-192.png", badge: "../favicon-32.png", data: { url: d.url || "./#hoje" }
   }));
 });
 self.addEventListener("notificationclick", function (e) {

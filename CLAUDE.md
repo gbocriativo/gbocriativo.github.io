@@ -4,7 +4,7 @@ Repositório do site e do app da gbocriativo (Gabriel dos Santos Martins). Leia 
 
 ## O que tem aqui
 - `index.html`: página de vendas da mentoria (cópia da versão no claude.ai; quando mudar uma, mudar a outra). Contador GoatCounter (código `gbocriativo`, sem cookies) com eventos `diagnostico-concluido`, `whatsapp-apos-diagnostico`, `whatsapp-contato`.
-- `og-image.png`, `favicon*`, `apple-touch-icon.png`, `icon-512.png`: identidade (monograma gb azul #3B82F6 + branco).
+- `og-image.png`, `favicon*`, `apple-touch-icon.png`, `icon-512.png`: identidade do site (monograma gb branco em fundo azul #3B82F6). O app usa a versão escura em `app/icons/` (gb azul em fundo #0E0E0C, gerada por script com Playwright; inclui `maskable-512.png` para Android).
 - `app/`: app (PWA) — Fase 1. `index.html` (casca e CSS), `app.js` (toda a lógica), `sw.js` (offline + push), `vendor/supabase.js` (supabase-js 2 UMD, cópia local para funcionar offline). Fora do Google (`robots.txt` bloqueia `/app/`, `noindex`).
 - `supabase/functions/push/index.ts`: cópia da Edge Function `push` (o que está publicado no Supabase é a fonte; mantenha os dois iguais).
 

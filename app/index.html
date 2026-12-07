@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#0e0e0c">
 <title>gbocriativo</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="../favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root{--ink:#0e0e0c;--panel:#181815;--side:#121210;--line:#2e2d27;--paper:#f4f2ea;--muted:#a9a698;--blue:#3b82f6;--blue-soft:rgba(59,130,246,.16);--orange:#f08c0e;--good:#7ddc8a;--warn:#f2c14e;--bad:#ff5e6c;
 --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
@@ -89,7 +89,7 @@ label{font-size:.8rem;color:var(--muted)}
 .sheet>div{background:var(--panel);width:100%;max-width:760px;margin:0 auto;border-radius:18px 18px 0 0;padding:16px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow-y:auto}
 .login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:32px 24px;max-width:420px;margin:0 auto}
 .login img{width:72px;height:72px;border-radius:18px}
-.login h1{font-size:1.7rem}
+.login h1{font-size:1.7rem;display:block}
 .gbtn{background:#fff;color:#1f1f1f;border-color:#fff}
 .offline{margin:6px 18px 0;padding:8px 12px;border-radius:10px;background:rgba(242,193,78,.16);font-size:.8rem;max-width:724px}
 .empty{color:var(--muted);font-size:.86rem;text-align:center;padding:14px 4px}
@@ -98,7 +98,7 @@ label{font-size:.8rem;color:var(--muted)}
 </style>
 </head>
 <body>
-<div id="app"><div class="login"><img src="../icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
+<div id="app"><div class="login"><img src="icons/icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
 <script src="app.js"></script>
