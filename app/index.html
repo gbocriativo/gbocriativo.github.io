@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0e0e0c">
+<meta name="theme-color" content="#0b0b0a">
 <title>gbocriativo</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
@@ -169,6 +169,79 @@ h1{font-size:1.8rem}
 #lock .sub{max-width:280px}
 #lock button{width:100%;max-width:300px}
 body.locked #app,body.locked nav{visibility:hidden}
+
+/* ================= tema "placar esportivo" (dez/2026) ================= */
+@font-face{font-family:"Barlow Condensed";src:url(vendor/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(vendor/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(vendor/fonts/barlow-condensed-latin-800-italic.woff2) format("woff2");font-weight:800;font-style:italic;font-display:swap}
+:root{--cond:"Barlow Condensed","Arial Narrow",sans-serif;--ink:#0b0b0a;--panel:#161614;--line:#2a2924;--blue2:#1d4fb8;--glow:rgba(59,130,246,.35)}
+html,body{background:var(--ink)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(900px 420px at 15% -10%,rgba(59,130,246,.16),transparent 60%),radial-gradient(600px 300px at 110% 0%,rgba(240,140,14,.07),transparent 60%),repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 1px,transparent 1px 26px)}
+header .t{font-family:var(--cond);font-weight:800;font-style:italic;font-size:1.45rem;letter-spacing:.01em;line-height:1}
+header img{box-shadow:0 0 0 1px rgba(59,130,246,.35),0 6px 20px -8px var(--glow)}
+h1{font-family:var(--cond);font-weight:800;font-style:italic;text-transform:uppercase;font-size:2.05rem;letter-spacing:.01em;line-height:1.05}
+h1::before{content:"";display:inline-block;width:7px;height:.8em;background:linear-gradient(180deg,var(--blue),var(--blue2));transform:skewX(-18deg);margin-right:10px;border-radius:1px;box-shadow:0 0 14px var(--glow);flex:none}
+h1{justify-content:flex-start}
+h1>small,h1>span,h1>button,h1>.seg,h1>label{margin-left:auto}
+h1 small{font-family:var(--font);font-style:normal;text-transform:none;font-size:.8rem}
+h1 button,h1 .btn{font-style:normal;text-transform:none}
+h2{font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.07em;font-size:1.02rem}
+h2::before{content:"";width:12px;height:4px;background:var(--blue);transform:skewX(-30deg);margin-right:-2px;flex:none;border-radius:1px}
+h2{justify-content:flex-start}
+h2>small,h2>button,h2>.seg{margin-left:auto}
+h2 small{font-family:var(--font);text-transform:none;letter-spacing:0;font-size:.78rem}
+.card{background:linear-gradient(180deg,#191916 0%,#141412 100%);border-color:var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 30px -22px #000;border-radius:16px}
+.card:hover{border-color:#34332c}
+.tile{position:relative;overflow:hidden;background:linear-gradient(160deg,#1b1b18 0%,#121210 100%);border-color:var(--line);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.tile::before{content:"";position:absolute;left:0;top:0;height:3px;width:46%;background:linear-gradient(90deg,var(--blue),transparent)}
+.tile::after{content:"";position:absolute;right:10px;top:13px;width:20px;height:10px;transform:skewX(-30deg);background:repeating-linear-gradient(90deg,rgba(59,130,246,.45) 0 3px,transparent 3px 7px);opacity:.55}
+.tile .k{font-family:var(--cond);font-weight:600;font-size:.8rem;letter-spacing:.11em;padding-right:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-family:var(--cond);font-weight:700;font-size:2.35rem;line-height:1.02;letter-spacing:.01em;font-variant-numeric:tabular-nums;text-shadow:0 0 22px rgba(59,130,246,.22);margin-top:4px}
+.tile .v small{font-family:var(--cond);font-size:1.05rem;font-weight:600}
+.big{font-family:var(--cond);font-weight:700;font-size:2.5rem;line-height:1.05;text-shadow:0 0 22px rgba(59,130,246,.22)}
+.big small{font-family:var(--cond);font-size:1.05rem;font-weight:600}
+.bar{height:7px;background:rgba(255,255,255,.06);border-radius:2px;transform:skewX(-24deg);overflow:hidden}
+.bar i{border-radius:1px;background:linear-gradient(90deg,#2fae55,var(--good));box-shadow:0 0 12px rgba(125,220,138,.35);background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 10px),linear-gradient(90deg,#2fae55,var(--good))}
+.bar.b i{background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 10px),linear-gradient(90deg,var(--blue2),var(--blue));box-shadow:0 0 12px var(--glow)}
+.cd{font-family:var(--cond);font-weight:700;font-size:.92rem;letter-spacing:.03em;border-radius:5px;transform:skewX(-10deg);background:#24231e}
+.chip{font-family:var(--cond);font-weight:600;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:2px 8px}
+.tag{font-family:var(--cond);font-weight:700;font-size:.84rem;letter-spacing:.12em}
+button.p,.btn.p{background:linear-gradient(180deg,#4b8ef8,#2f6fe0);border-color:#4b8ef8;box-shadow:0 6px 18px -8px var(--glow),inset 0 1px 0 rgba(255,255,255,.2)}
+button.p:not(.ico):not(.sm),.btn.p:not(.sm){clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);border-radius:4px;letter-spacing:.02em}
+button,.btn{transition:transform .12s ease,filter .12s ease}
+button:active,.btn:active{transform:scale(.97);filter:brightness(1.1)}
+.seg button[aria-pressed=true]{background:rgba(59,130,246,.18);border-color:var(--blue);box-shadow:0 0 0 1px rgba(59,130,246,.25),0 0 16px -6px var(--glow)}
+.seg button{font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.92rem}
+nav{background:rgba(9,9,8,.92);border-top-color:#22211c}
+nav a[aria-current=page],nav .mais[aria-current=page]{background:transparent}
+nav a[aria-current=page]::before,nav .mais[aria-current=page]::before{content:"";position:absolute;top:-6px;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--blue);box-shadow:0 0 14px var(--glow)}
+nav a[aria-current=page] svg,nav .mais[aria-current=page] svg{filter:drop-shadow(0 0 6px var(--glow))}
+nav a,nav .mais{font-family:var(--cond);font-weight:600;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase}
+.agora{background:linear-gradient(100deg,rgba(59,130,246,.10),transparent 55%),linear-gradient(180deg,#191916,#141412)}
+.agora b{font-family:var(--cond);font-weight:700;font-size:1.25rem;text-transform:uppercase;letter-spacing:.02em}
+.agora .k{font-family:var(--cond);font-weight:600;letter-spacing:.16em;font-size:.76rem}
+.agora .dot{box-shadow:0 0 0 4px rgba(59,130,246,.15),0 0 12px var(--cc)}
+.agora.vazio{padding-top:10px;padding-bottom:10px}
+.agora.vazio b{color:var(--muted)}
+.fech div{background:linear-gradient(160deg,#1b1b18,#121210);border-radius:10px;position:relative}
+.fech b{font-family:var(--cond);font-weight:700;font-size:1.45rem;line-height:1.05}
+.fech span{font-family:var(--cond);font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:.74rem}
+.fun .fr{font-family:var(--cond);font-weight:600;font-size:1rem;letter-spacing:.02em}
+.fun .fr .v{font-family:var(--cond);font-size:.95rem}
+.slots span{font-family:var(--cond);font-weight:600;font-size:.92rem;letter-spacing:.04em;border-radius:5px;transform:skewX(-8deg)}
+.blk .h{font-family:var(--cond);font-weight:600;font-size:.95rem}
+.blk.livre p{color:var(--good)}
+.sheet>div{border-top:3px solid transparent;border-image:linear-gradient(90deg,var(--blue),var(--orange)) 1;border-image-slice:1}
+.sheet>div h2{font-size:1.25rem}
+.dup{background:rgba(242,193,78,.12);border:1px solid rgba(242,193,78,.45);border-radius:10px;padding:10px 12px;font-size:.86rem;line-height:1.6}.dup button{margin:4px 4px 4px 0}
+.meta-card .big{color:var(--paper)}
+@media (min-width:900px){nav a[aria-current=page]::before,nav .mais[aria-current=page]::before{top:8px;bottom:8px;left:0;right:auto;width:3px;height:auto;border-radius:0 3px 3px 0}nav a[aria-current=page]{background:rgba(59,130,246,.08)}h1{font-size:2.3rem}}
+/* animações (só na troca de aba) */
+@keyframes sobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes enche{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+main.anim>*{animation:sobe .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 40ms)}
+main.anim .bar i{transform-origin:left;animation:enche .9s cubic-bezier(.2,.8,.2,1) .15s both}
+@media (prefers-reduced-motion:reduce){main.anim>*,main.anim .bar i{animation:none}button:active{transform:none}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -178,6 +251,6 @@ body.locked #app,body.locked nav{visibility:hidden}
 <div id="app"><div class="login"><img src="icons/icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

@@ -77,13 +77,14 @@ function passo(p) {
 function hoje() { var ord = { dm: 0, lb: 1, sr: 1, rt: 2, aq2: 3, aq1: 4 }; return D.prospects.map(function (p) { return { p: p, x: passo(p) }; }).filter(function (o) { return o.x; }).sort(function (a, b) { return (ord[a.x.k] - ord[b.x.k]) || String(a.p.nome).localeCompare(String(b.p.nome)); }); }
 function inWeek(d) { if (!d) return false; var ws = iso(weekStart(new Date())), we = iso(addDays(weekStart(new Date()), 7)); return d >= ws && d < we; }
 function dmsSemana() { return D.prospects.filter(function (p) { return inWeek(dmDate(p)); }).length; }
-function conversasMes() { var m = tI().slice(0, 7); return D.prospects.filter(function (p) { return (respDate(p) || "").slice(0, 7) === m; }).length; }
+function conversasMes() { var m = tI().slice(0, 7); return D.prospects.filter(function (p) { return (p.respondeu_em || "").slice(0, 7) === m; }).length; }
 function funil(per) {
   var lim = per === "30" ? iso(addDays(today(), -30)) : "";
   var base = D.prospects.filter(function (p) { var d = dmDate(p); return d && d >= lim; });
   var n = base.length, r = base.filter(respondeu).length, pr = base.filter(propostaFeita).length, f = base.filter(function (p) { return p.etapa === "fechou"; }).length;
   function pc(x) { return n ? Math.round(x / n * 100) : 0; }
-  return { n: n, r: r, taxa: pc(r), rows: [["DMs enviadas", n, 100], ["Responderam", r, pc(r)], ["Proposta", pr, pc(pr)], ["Fecharam", f, pc(f)]] };
+  var vc = base.filter(function (p) { return p.cliente_id && find("clientes", p.cliente_id); }).length;
+  return { n: n, r: r, taxa: pc(r), rows: [["DMs enviadas", n, 100], ["Responderam", r, pc(r)], ["Proposta", pr, pc(pr)], ["Fecharam (combinado)", f, pc(f)], ["Viraram cliente", vc, pc(vc)]] };
 }
 
 /* ---------- mensagens prontas ---------- */
@@ -177,7 +178,9 @@ V.hoje = function () {
   if (sh.length || pend.length) h += '<section class="card"><h2>Mentorias <small>' + (sh.length ? plural(sh.length, "hoje", "hoje") : "") + "</small></h2>" + pend.concat(sh).map(rowSessao).join("") + "</section>";
   var ren = ativos().filter(function (c) { return c.fim && diff(dI, c.fim) >= 0 && diff(dI, c.fim) <= 30 && !(c.renovacao_em && c.renovacao_em >= iso(addDays(parse(c.fim), -45))); });
   if (ren.length) h += '<section class="card"><h2>Renovação <small>' + plural(ren.length, "contrato", "contratos") + "</small></h2>" + ren.map(function (c) { var d = diff(dI, c.fim); return '<div class="row"><span class="cd ' + (d <= 7 ? "t" : "s") + '">' + (d === 0 ? "hoje" : d + " d") + '</span><div class="m" data-cli="' + c.id + '"><b>' + esc(c.nome) + "</b><p>" + esc(c.plano_nome || "") + " · termina " + fmtD(c.fim) + (d <= 15 ? " · hora de conversar" : " · prepare os resultados") + '</p></div><div class="e"><button class="sm" data-kit="' + c.id + '">Proposta</button><button class="sm p" data-crenovar="' + c.id + '">Renovar</button></div></div>'; }).join("") + "</section>";
-  h += '<section class="card"><h2>Com os clientes <small>' + it.filter(function (x) { return ck[x[0]]; }).length + " de " + it.length + "</small></h2>" + (it.length ? it.map(function (x) { return '<button class="ck' + (ck[x[0]] ? " on" : "") + '" data-ck="' + x[0] + '" aria-pressed="' + !!ck[x[0]] + '"><span class="box"></span><span class="l">' + esc(x[1]) + "</span></button>"; }).join("") : '<p class="empty">Nenhum cliente ativo.</p>') + dots7() + "</section>";
+  var ckFeitos = it.filter(function (x) { return ck[x[0]]; }).length;
+  if (it.length && ckFeitos === it.length && !ui.ckOpen) h += '<section class="card ck-ok"><h2>Com os clientes <small>' + ckFeitos + " de " + it.length + '</small></h2><div class="row" style="padding:2px 0 0"><div class="m"><b style="color:var(--good)">✓ Tudo feito com os clientes hoje</b></div><button class="sm ghost" data-ckopen="1">Ver</button></div>' + dots7() + "</section>";
+  else h += '<section class="card"><h2>Com os clientes <small>' + ckFeitos + " de " + it.length + "</small></h2>" + (it.length ? it.map(function (x) { return '<button class="ck' + (ck[x[0]] ? " on" : "") + '" data-ck="' + x[0] + '" aria-pressed="' + !!ck[x[0]] + '"><span class="box"></span><span class="l">' + esc(x[1]) + "</span></button>"; }).join("") : '<p class="empty">Nenhum cliente ativo.</p>') + dots7() + "</section>";
   h += '<section class="card"><h2>Meta do mês <small>' + (meta ? Math.round(mrr / meta * 100) : 0) + '%</small></h2><div class="big">' + brl(mrr) + "<small> / " + brl(meta) + '</small></div><div class="bar"><i style="width:' + (meta ? Math.min(100, mrr / meta * 100) : 0) + '%"></i></div><p class="sub">' + (mrr >= meta ? "Meta atingida" : "Faltam " + brl(meta - mrr) + ": cerca de " + Math.ceil((meta - mrr) / PLANOS.mensal) + " no Mensal ou " + Math.ceil((meta - mrr) / PLANOS.trimestral) + " no Trimestral") + "</p></section>";
   if ([5, 6, 0].indexOf(new Date().getDay()) >= 0) h += cardFechamento();
   var ms = marcos();
@@ -207,7 +210,7 @@ function marcos() {
 V.prosp = function () {
   var md = cfg("meta_dms", 25), ds = dmsSemana(), mc = cfg("meta_conversas", 8), cm = conversasMes(), fz = funil(ui.funil), hj = hoje();
   var aq = D.prospects.filter(function (p) { return p.etapa === "indicado" || p.etapa === "aquecendo"; }).length;
-  var h = '<h1>Prospecção <span style="display:flex;gap:6px"><button class="sm" data-act="copy-horarios">Horários</button><button class="sm" data-new="indicado">+ Indicado</button><button class="sm p" data-new="abordado">+ DM</button></span></h1>';
+  var h = '<h1>Prospecção <span style="display:flex;gap:6px"><button class="sm" data-new="indicado">+ Indicado</button><button class="sm p" data-new="abordado">+ DM</button></span></h1>';
   h += '<div class="tiles"><div class="tile"><div class="k">DMs na semana</div><div class="v">' + ds + "<small> / " + md + '</small></div><div class="bar b"><i style="width:' + (md ? Math.min(100, ds / md * 100) : 0) + '%"></i></div></div><div class="tile"><div class="k">Conversas no mês</div><div class="v">' + cm + "<small> / " + mc + '</small></div><div class="bar"><i style="width:' + (mc ? Math.min(100, cm / mc * 100) : 0) + '%"></i></div></div><div class="tile"><div class="k">Taxa de resposta</div><div class="v">' + (fz.n ? fz.taxa + "%" : "—") + '</div><p class="sub">' + fz.r + " de " + plural(fz.n, "DM", "DMs") + '</p></div><div class="tile"><div class="k">Aquecendo</div><div class="v">' + aq + '</div><p class="sub">indicados + aquecimento</p></div></div>';
   if (hj.length) h += '<section class="card"><h2>Hoje <small>' + plural(hj.length, "passo", "passos") + "</small></h2>" + hj.map(rowPasso).join("") + "</section>";
   h += '<section class="card"><h2>Funil <div class="seg"><button data-funil="30" aria-pressed="' + (ui.funil === "30") + '">30 dias</button><button data-funil="tudo" aria-pressed="' + (ui.funil === "tudo") + '">Tudo</button></div></h2>' + (fz.n ? '<div class="fun">' + fz.rows.map(function (r, i) { return '<div class="fr"><span>' + r[0] + '</span><span class="bar' + (i === 3 ? "" : " b") + '"><i style="width:' + Math.max(r[1] ? 3 : 0, r[2]) + '%"></i></span><span class="v"><b>' + r[1] + "</b>" + (i ? " · " + r[2] + "%" : "") + "</span></div>"; }).join("") + "</div>" : '<p class="empty">Nenhuma DM registrada nesse período.</p>') + "</section>";
@@ -227,9 +230,9 @@ V.prosp = function () {
 V.clientes = function () {
   var at = ativos(), out = D.clientes.filter(function (c) { return (c.status || "ativo") !== "ativo"; }), mrr = at.reduce(function (a, c) { return a + (Number(c.valor_mensal) || 0); }, 0), teto = cfg("teto_clientes", 7);
   var h = '<h1>Clientes <button class="sm p" data-cnew="1">+ Cliente</button></h1>';
-  h += '<div class="tiles"><div class="tile"><div class="k">Ativos</div><div class="v">' + at.length + "<small> / " + teto + '</small></div><div class="bar b"><i style="width:' + Math.min(100, at.length / (teto || 1) * 100) + '%"></i></div></div><div class="tile"><div class="k">Por mês</div><div class="v">' + brl(mrr) + '</div><p class="sub">soma dos contratos ativos</p></div></div>';
+  h += '<div class="tiles"><div class="tile"><div class="k">Ativos</div><div class="v">' + at.length + "<small> / " + teto + '</small></div><div class="bar b"><i style="width:' + Math.min(100, at.length / (teto || 1) * 100) + '%"></i></div></div><div class="tile"><div class="k">Por mês</div><div class="v">' + brl(mrr) + '</div><div class="bar"><i style="width:' + Math.min(100, mrr / (cfg("meta_mensal", 4000) || 1) * 100) + '%"></i></div><p class="sub">de ' + brl(cfg("meta_mensal", 4000)) + " (" + Math.round(mrr / (cfg("meta_mensal", 4000) || 1) * 100) + "% da meta)</p></div></div>";
   var fech = D.prospects.filter(function (p) { return p.etapa === "fechou" && !(p.cliente_id && find("clientes", p.cliente_id)); });
-  if (fech.length) h += '<section class="card"><h2>Fecharam na prospecção <small>' + plural(fech.length, "sem cadastro", "sem cadastro") + "</small></h2>" + fech.map(function (p) { return '<div class="row"><div class="m"><b>' + esc(p.nome) + "</b><p>" + esc([p.handle, p.notas].filter(Boolean).join(" · ")) + '</p></div><button class="sm p" data-virou="' + p.id + '">Cadastrar</button></div>'; }).join("") + '<p class="sub" style="margin-top:6px">Cadastre quando o contrato e o 1º pagamento estiverem combinados.</p></section>';
+  if (fech.length) h += '<section class="card"><h2>Fecharam na prospecção <small>' + plural(fech.length, "sem cadastro", "sem cadastro") + "</small></h2>" + fech.map(function (p) { var dd = diff(String(p.proposta_em || p.atualizado_em || p.criado_em || tI()).slice(0, 10), tI()); return '<div class="row"><span class="cd ' + (dd > 14 ? "l" : dd > 7 ? "s" : "") + '">' + (dd <= 0 ? "hoje" : "há " + dd + " d") + '</span><div class="m"><b>' + esc(p.nome) + "</b><p>" + esc([p.handle, p.notas].filter(Boolean).join(" · ")) + '</p></div><div class="e"><button class="sm p" data-virou="' + p.id + '">Cadastrar</button><button class="sm" data-cobret="' + p.id + '">Cobrar retorno</button><button class="sm ghost" data-naofechou="' + p.id + '">Ainda não fechou</button></div></div>'; }).join("") + '<p class="sub" style="margin-top:6px">Cadastre quando o contrato e o 1º pagamento estiverem combinados.</p></section>';
   var pend = pendentesSessao();
   if (pend.length) h += '<section class="card"><h2>Sessões para registrar <small>' + pend.length + "</small></h2>" + pend.map(rowSessao).join("") + "</section>";
   h += at.length ? at.map(cardCliente).join("") : '<p class="empty">Nenhum cliente ativo. Toque em + Cliente ou em "Virou cliente" num contato da prospecção.</p>';
@@ -255,6 +258,8 @@ V.fin = function () {
   var prox = D.pagamentos.filter(function (p) { return p.status !== "pago"; }).sort(function (a, b) { return (a.vencimento || "") < (b.vencimento || "") ? -1 : 1; }), meta = cfg("meta_mensal", 4000);
   var h = '<h1>Financeiro <button class="sm p" data-pnew="">+ Parcela</button></h1><p class="sub" style="margin-top:-8px">' + esc(new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })) + "</p>";
   h += '<div class="tiles"><div class="tile"><div class="k">Recebido no mês</div><div class="v" style="color:var(--good)">' + brl(rec) + '</div><div class="bar"><i style="width:' + (meta ? Math.min(100, rec / meta * 100) : 0) + '%"></i></div><p class="sub">meta ' + brl(meta) + '</p></div><div class="tile"><div class="k">Previsto no mês</div><div class="v">' + brl(prev) + '</div><p class="sub">parcelas com vencimento no mês</p></div><div class="tile"><div class="k">A receber</div><div class="v">' + brl(prox.reduce(function (a, p) { return a + Number(p.valor); }, 0)) + '</div><p class="sub">' + plural(prox.length, "parcela", "parcelas") + '</p></div><div class="tile"><div class="k">Atrasado</div><div class="v" style="color:' + (atr.length ? "var(--bad)" : "inherit") + '">' + brl(atr.reduce(function (a, p) { return a + Number(p.valor); }, 0)) + '</div><p class="sub">' + plural(atr.length, "parcela", "parcelas") + "</p></div></div>";
+  var mrrF = ativos().reduce(function (a, c) { return a + (Number(c.valor_mensal) || 0); }, 0), faltaF = Math.max(0, meta - mrrF);
+  h += '<section class="card full meta-card"><h2>Rumo aos ' + brl(meta) + " <small>" + Math.round(mrrF / (meta || 1) * 100) + '% em contratos</small></h2><div class="big">' + brl(mrrF) + "<small>/mês em contratos ativos</small></div>" + '<div class="bar b"><i style="width:' + Math.min(100, mrrF / (meta || 1) * 100) + '%"></i></div><p class="sub">' + (faltaF ? "Faltam <b style=\"color:var(--paper)\">" + brl(faltaF) + "</b> por mês ≈ <b style=\"color:var(--paper)\">" + Math.ceil(faltaF / PLANOS.trimestral) + " Intensivas Trimestrais</b> (R$ 550/mês) ou " + Math.ceil(faltaF / PLANOS.mensal) + " Pacotes Mensais" : "Meta coberta pelos contratos ativos 🎯") + "</p></section>";
   h += cardFechamento();
   h += '<section class="card full"><h2>Em aberto <small>' + prox.length + "</small></h2>" + (prox.length ? prox.map(rowParcela).join("") : '<p class="empty">Nada em aberto.</p>') + "</section>";
   var pagos = D.pagamentos.filter(function (p) { return p.status === "pago"; }).sort(function (a, b) { return (a.pago_em || a.vencimento || "") < (b.pago_em || b.vencimento || "") ? 1 : -1; }).slice(0, 8);
@@ -574,8 +579,9 @@ function rtAgora() { var n = new Date(), h = n.getHours() + n.getMinutes() / 60,
 function cor(cat) { var r = rot(); return r && r.cats[cat] ? r.cats[cat].cor : "#8b93a5"; }
 function cardAgora() {
   if (!rot()) return "";
-  var a = rtAgora();
-  return '<a class="card agora" href="#semana" style="--cc:' + (a.cur ? cor(a.cur.cat) : "#2e2d27") + '"><span class="dot"></span><div style="flex:1;min-width:0"><span class="k">Agora</span><b>' + (a.cur ? esc(a.cur.t) : "Sem bloco marcado") + "</b>" + (a.cur ? '<small> ' + rtSpan(a.cur) + "</small>" : "") + "</div>" + (a.next ? '<div style="text-align:right"><span class="k">Depois</span><small>' + esc(a.next.t) + " · " + hh(a.next.s) + "</small></div>" : "") + "</a>";
+  var a = rtAgora(), n = new Date(), hN = n.getHours() + n.getMinutes() / 60, l = rtDia(n.getDay()), antes = l.some(function (b) { return b.e <= hN; });
+  var livre = !a.cur ? (a.next && antes ? "Intervalo" : a.next ? "Livre até " + hh(a.next.s) : "Dia encerrado") : "";
+  return '<a class="card agora' + (a.cur ? "" : " vazio") + '" href="#semana" style="--cc:' + (a.cur ? cor(a.cur.cat) : "#3a3932") + '"><span class="dot"></span><div style="flex:1;min-width:0"><span class="k">Agora</span><b>' + (a.cur ? esc(a.cur.t) : livre) + "</b>" + (a.cur ? '<small> ' + rtSpan(a.cur) + "</small>" : "") + "</div>" + (a.next ? '<div style="text-align:right"><span class="k">Depois</span><small>' + esc(a.next.t) + (a.next.t.indexOf(hh(a.next.s)) >= 0 ? "" : " · " + hh(a.next.s)) + "</small></div>" : "") + "</a>";
 }
 function esPlano() { return (D.estudos && D.estudos.plano) || null; }
 function esSemanaAtual() { var p = esPlano(), t = tI(); if (!p) return null; return (p.semanas || []).filter(function (s) { return t >= s.ini && t <= s.fim; })[0] || null; }
@@ -597,7 +603,8 @@ V.semana = function () {
   h += '<section class="card"><h2>' + DNOME[dSel] + " <small>" + fmtD(alvoI) + (dSel === hoje ? " · hoje" : "") + "</small></h2>" + rtDia(dSel).map(function (b) {
     var now = dSel === hoje && nowH >= b.s && nowH < b.e, extra = "";
     if (b.cat === "ment") { var sh = reais.filter(function (s) { var x = new Date(s.inicio), hx = x.getHours() + x.getMinutes() / 60; return hx >= b.s && hx < b.e; }); extra = sh.length ? " · " + sh.map(function (s) { return esc(first(cname(s.cliente_id))); }).join(", ") : " · livre"; }
-    return '<div class="blk' + (now ? " now" : "") + (b.cat === "folga" ? " folga" : "") + '" style="--cc:' + cor(b.cat) + '"><span class="h">' + rtSpan(b) + '</span><div><b>' + esc(b.t) + (b.opt ? ' <small class="sub">(opcional)</small>' : "") + "</b>" + (b.n || extra ? "<p>" + esc(b.n || "") + extra + "</p>" : "") + "</div></div>";
+    var nota = b.cat === "ment" ? extra.replace(/^ · /, "") : esc(b.n || "");
+    return '<div class="blk' + (now ? " now" : "") + (b.cat === "folga" ? " folga" : "") + (b.cat === "ment" && extra === " · livre" ? " livre" : "") + '" style="--cc:' + cor(b.cat) + '"><span class="h">' + rtSpan(b) + '</span><div><b>' + esc(b.t) + (b.opt ? ' <small class="sub">(opcional)</small>' : "") + "</b>" + (nota ? "<p>" + nota + "</p>" : "") + "</div></div>";
   }).join("") + "</section>";
   var tot = {}, opt = 0; DIAS.forEach(function (d) { rtDia(d).forEach(function (b) { if (b.cat === "folga" || b.open) return; if (b.opt) { opt += b.e - b.s; return; } tot[b.cat] = (tot[b.cat] || 0) + (b.e - b.s); }); });
   var ks = Object.keys(tot).sort(function (a, b) { return tot[b] - tot[a]; }), mx = Math.max.apply(null, ks.map(function (k) { return tot[k]; }).concat([1])), trab = ks.reduce(function (a, k) { return a + (k === "estudo" ? 0 : tot[k]); }, 0);
@@ -678,8 +685,9 @@ function cardHorarios() {
   return '<section class="card"><h2>Horários livres <button class="sm p" data-act="copy-horarios">Copiar</button></h2>' + (hs.length ? '<div class="slots">' + hs.map(function (x) { return "<span>" + DSEM[x.w] + " " + fmtD(x.d) + " · " + x.h + "</span>"; }).join("") + "</div>" : '<p class="sub">Nenhum horário livre nas próximas 4 semanas.</p>') + '<p class="sub" style="margin-top:8px">Seg a qui, 15h e 16h30. Conta como ocupado o horário com sessão marcada e o que se repetiu nas últimas 2 semanas.</p></section>';
 }
 /* ---------- fechamento da semana ---------- */
+function fechSemanaPassada() { return [1, 2, 3].indexOf(new Date().getDay()) >= 0; }
 function fechamento() {
-  var ws = weekStart(new Date()), wsI = iso(ws), weI = iso(addDays(ws, 7));
+  var ws = addDays(weekStart(new Date()), fechSemanaPassada() ? -7 : 0), wsI = iso(ws), weI = iso(addDays(ws, 7));
   function inW(d) { return d && String(d).slice(0, 10) >= wsI && String(d).slice(0, 10) < weI; }
   function inWts(ts) { return ts && inW(dLocal(ts)); }
   var r = {
@@ -695,10 +703,10 @@ function fechamento() {
   var ck = 0, ckT = 0; for (var i = 0; i < 7; i++) { var d = addDays(ws, i); if (iso(d) > tI()) break; var its = ckItens(d); if (!its.length) continue; ckT++; var dd = (D.checklist.filter(function (x) { return x.dia === iso(d); })[0] || {}).itens || {}; if (its.every(function (x) { return dd[x[0]]; })) ck++; }
   r.ck = ck; r.ckT = ckT; return r;
 }
-function textoFechamento() { var r = fechamento(); return "Fechamento da semana (" + fmtD(r.ini) + " a " + fmtD(r.fim) + ")\n\nProspecção: " + r.dms + " DMs, " + r.resp + " respostas, " + r.conv + " em conversa\nMentorias: " + r.sess + " sessões feitas\nEdição: " + r.vids + " vídeos entregues\nFinanceiro: " + brl(r.rec) + " recebidos, " + brl(r.pend) + " em aberto\nRotina com clientes: " + r.ck + " de " + r.ckT + " dias com checklist completo"; }
+function textoFechamento() { var r = fechamento(); return (fechSemanaPassada() ? "Fechamento da semana passada (" : "Fechamento da semana (") + fmtD(r.ini) + " a " + fmtD(r.fim) + ")\n\nProspecção: " + r.dms + " DMs, " + r.resp + " respostas, " + r.conv + " em conversa\nMentorias: " + r.sess + " sessões feitas\nEdição: " + r.vids + " vídeos entregues\nFinanceiro: " + brl(r.rec) + " recebidos, " + brl(r.pend) + " vencido\nRotina com clientes: " + r.ck + " de " + r.ckT + " dias com checklist completo"; }
 function cardFechamento() {
-  var r = fechamento(), it = [["DMs enviadas", r.dms + " / " + cfg("meta_dms", 25)], ["Responderam", r.resp], ["Em conversa", r.conv], ["Sessões feitas", r.sess], ["Vídeos entregues", r.vids], ["Recebido", brl(r.rec)], ["Em aberto", brl(r.pend)], ["Checklist completo", r.ck + " de " + r.ckT + " dias"]];
-  return '<section class="card full"><h2>Fechamento da semana <small>' + fmtD(r.ini) + " a " + fmtD(r.fim) + '</small></h2><div class="fech">' + it.map(function (x) { return "<div><span>" + x[0] + "</span><b>" + x[1] + "</b></div>"; }).join("") + '</div><button style="width:100%;margin-top:10px" data-act="copy-fech">Copiar resumo da semana</button></section>';
+  var r = fechamento(), it = [["DMs enviadas", r.dms + " / " + cfg("meta_dms", 25)], ["Responderam", r.resp], ["Em conversa", r.conv], ["Sessões feitas", r.sess], ["Vídeos entregues", r.vids], ["Recebido", brl(r.rec)], ["Vencido", brl(r.pend)], ["Checklist completo", r.ck + " de " + r.ckT + " dias"]];
+  return '<section class="card full"><h2>' + (fechSemanaPassada() ? "Fechamento da semana passada" : "Fechamento da semana") + " <small>" + fmtD(r.ini) + " a " + fmtD(r.fim) + '</small></h2><div class="fech">' + it.map(function (x) { return "<div><span>" + x[0] + "</span><b>" + x[1] + "</b></div>"; }).join("") + '</div><button style="width:100%;margin-top:10px" data-act="copy-fech">Copiar resumo da semana</button></section>';
 }
 /* ---------- kit de renovação (texto editável antes de copiar) ---------- */
 function textoRenovacao(c) {
@@ -778,6 +786,24 @@ function asanaProjetosSelect(sel, atual) {
   }, function () { sel.innerHTML = '<option value="">Sem conexão</option>'; });
 }
 
+
+/* ---------- animações sutis (só ao trocar de aba; respeita "reduzir movimento") ---------- */
+var semMov = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function animaEntrada() {
+  var m = $("view"); if (!m || semMov) return;
+  m.classList.add("anim"); [].forEach.call(m.children, function (el, i) { el.style.setProperty("--i", Math.min(i, 10)); });
+  setTimeout(function () { var mm = $("view"); if (mm) mm.classList.remove("anim"); }, 1200);
+  [].forEach.call(m.querySelectorAll(".tile .v, .big"), contaNumero);
+}
+function contaNumero(el) {
+  var no = el.firstChild; if (!no || no.nodeType !== 3) return;
+  var txt = no.nodeValue, mt = txt.match(/^(\D*?)(\d{1,3}(?:\.\d{3})*|\d+)(,\d+)?(.*)$/); if (!mt) return;
+  var alvo = Number(mt[2].replace(/\./g, "")), pre = mt[1], suf = (mt[3] || "") + mt[4]; if (!alvo || alvo < 2) return;
+  var t0 = performance.now(), dur = 650;
+  function passo(t) { var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3), n = Math.round(alvo * e); no.nodeValue = pre + n.toLocaleString("pt-BR") + suf; if (k < 1) requestAnimationFrame(passo); else no.nodeValue = txt; }
+  no.nodeValue = pre + "0" + suf; requestAnimationFrame(passo);
+}
+
 /* ---------- casca ---------- */
 var NAV = [["hoje", "Hoje", '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>'], ["prosp", "Prospecção", '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>'], ["clientes", "Clientes", '<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8"/>'], ["fin", "Financeiro", '<path d="M3 7h18v12H3zM3 11h18M7 15h3"/>'], ["edicao", "Edição", '<path d="M4 5h16v14H4zM10 9l5 3-5 3z"/>', 1], ["res", "Resultados", '<path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/>', 1], ["semana", "Semana", '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>', 1], ["msgs", "Mensagens", '<path d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5"/>', 1]];
 function route() { var v = (location.hash || "#hoje").slice(1); return V[v] ? v : "hoje"; }
@@ -788,6 +814,7 @@ function render() {
   var keep = document.activeElement && document.activeElement.id === "busca";
   $("app").innerHTML = '<header><img src="icons/icon-192.png" alt=""><div><div class="t">gbo<span>criativo</span></div><div class="d">' + esc(user.email || "") + '</div></div><div class="acts"><button class="ghost ico" data-act="refresh" aria-label="Atualizar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button><button class="ghost ico" data-act="settings" aria-label="Ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></div></header>' + (function () { var n = filaGet().length; if (!online) return '<p class="offline">Sem internet. Pode continuar usando: ' + (n ? plural(n, "alteração guardada", "alterações guardadas") + " no aparelho, enviadas" : "o que você marcar fica guardado no aparelho e é enviado") + " quando a conexão voltar.</p>"; return n ? '<p class="offline" style="border-color:var(--blue);color:var(--paper)">Enviando ' + plural(n, "alteração feita sem internet", "alterações feitas sem internet") + "…</p>" : ""; })() + '<main id="view">' + (loaded ? V[v]() : '<p class="empty">Carregando seus dados…</p>') + '</main><nav aria-label="Seções">' + NAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[3] ? ' class="x"' : "") + (n[0] === v ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' + n[2] + "</svg>" + n[1] + (n[0] === "prosp" && hj ? '<span class="badge">' + hj + "</span>" : "") + (n[0] === "edicao" && videosAbertos().length ? '<span class="badge">' + videosAbertos().length + "</span>" : "") + "</a>"; }).join("") + '<button type="button" class="mais" data-act="mais"' + (["edicao", "res", "semana", "msgs"].indexOf(v) >= 0 ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mais' + (videosAbertos().length ? '<span class="badge">' + videosAbertos().length + "</span>" : "") + "</button></nav>";
   if (keep) { var b = $("busca"); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
+  if (loaded && v !== render.ultima) { render.ultima = v; animaEntrada(); }
 }
 function renderLogin() {
   document.body.classList.add("out");
@@ -813,7 +840,12 @@ function openProspect(p, etapa) {
     if (["proposta", "fechou"].indexOf(data.etapa) >= 0 && !p.proposta_em && ["proposta", "fechou"].indexOf(old) < 0) data.proposta_em = t;
     if (data.etapa === "aquecendo" && old !== "aquecendo") { data.aq_passo = 1; data.aq_ult = t; data.aquece_ini = t; }
     if (isNew) { data.origem = p.origem; data.ultimo_contato = data.dm_em || null; }
-    if (isNew) { data.id = novoId(); data.owner = user.id; }
+    if (isNew) {
+      var hN = String(data.handle || "").toLowerCase().replace(/^@/, "").trim(), nN = normT(data.nome);
+      var dup = D.prospects.filter(function (x) { return (hN && String(x.handle || "").toLowerCase().replace(/^@/, "").trim() === hN) || (nN && normT(x.nome) === nN); })[0];
+      if (dup && !f.dataset.forcar) { f.dataset.forcar = "1"; var aviso = $("dup-aviso"); if (!aviso) { aviso = document.createElement("div"); aviso.id = "dup-aviso"; aviso.className = "dup"; f.insertBefore(aviso, f.querySelector("button[type=submit]")); } aviso.innerHTML = "Já existe <b>" + esc(dup.nome) + "</b>" + (dup.handle ? " (" + esc(dup.handle) + ")" : "") + " na etapa <b>" + esc(dup.etapa) + '</b>. <button type="button" class="sm p" data-dupopen="' + dup.id + '">Abrir o existente</button> ou toque em Salvar de novo para criar outro.'; return; }
+      data.id = novoId(); data.owner = user.id;
+    }
     grava(isNew ? { t: "insert", col: "prospects", data: data } : { t: "update", col: "prospects", id: p.id, data: data }).then(function (r) {
       if (!r.ok) { toast("Não salvou: " + r.error.message); return; }
       if (isNew) D.prospects.unshift(Object.assign({ criado_em: new Date().toISOString(), atualizado_em: new Date().toISOString() }, data)); else Object.assign(find("prospects", p.id), data);
@@ -932,6 +964,10 @@ document.addEventListener("click", function (e) {
   if (ds.scopy) { var s3 = find("sessoes", ds.scopy); if (s3) copy(lembreteSessao(s3), "Lembrete copiado"); return; }
   if (ds.sdel) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; } var sid = ds.sdel, cid = (find("sessoes", sid) || {}).cliente_id; grava({ t: "delete", col: "sessoes", id: sid }).then(function (r) { if (!r.ok) { toast("Não apagou"); return; } D.sessoes = D.sessoes.filter(function (x) { return x.id !== sid; }); saveCache(); render(); if (cid) openDetalhe(cid); toast("Sessão apagada"); }); return; }
   if (ds.aok) { asanaConcluir(ds.aok, el); return; }
+  if (ds.dupopen) { var dp = find("prospects", ds.dupopen); closeSheet(); if (dp) openProspect(dp); return; }
+  if (ds.ckopen) { ui.ckOpen = true; render(); return; }
+  if (ds.cobret) { var pc = find("prospects", ds.cobret); if (pc) copy("Oi, " + first(pc.nome) + "! Tudo bem?\n\nPassando pra gente alinhar o início da mentoria. Faz sentido começarmos ainda em " + new Date().toLocaleDateString("pt-BR", { month: "long" }) + " ou prefere deixar para o mês que vem? Assim eu já reservo o seu horário e te mando o contrato.", "Mensagem copiada"); return; }
+  if (ds.naofechou) { upd("prospects", ds.naofechou, { etapa: "proposta", retomar_em: iso(addDays(today(), 7)) }, "Voltou para Proposta · retomar em 7 dias"); return; }
   if (ds.kit) { var kc2 = find("clientes", ds.kit); if (kc2) openKit(kc2); return; }
   if (ds.lk) { var all = []; lkMsgs(ui.lkNome).forEach(function (g) { all = all.concat(g[1]); }); var mm = all.filter(function (x) { return x[0] === ds.lk; })[0]; if (mm) copy(mm[2], "Mensagem copiada"); return; }
   if (ds.lkurl) { copy(ds.lkurl, "Copiado"); return; }
