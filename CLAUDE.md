@@ -23,3 +23,4 @@ Repositório do site e do app da gbocriativo (Gabriel dos Santos Martins). Leia 
 - Painel no claude.ai continua em paralelo até a Fase 3. Fases: 1) Hoje + Prospecção + notificações; 2) Clientes, Mentorias, Financeiro completos + avisos de parcela, sessão (1 h antes) e renovação; 3) Edição, Resultados, Rotina, Estudos, Asana.
 - Visual: fundo escuro #0E0E0C, painéis #181815, azul #3B82F6, laranja #F08C0E. Textos em português do Brasil.
 - Commits com o usuário `gbocriativo` e e-mail noreply do GitHub.
+- Supabase (combinado em 06/12/2026): o Claude faz a manutenção sem pedir permissão (consultas, correções, índices, tabelas novas, deploy da função). Pede antes só no que é crítico: apagar dados ou tabelas, mudar login/segurança (RLS, auth, chaves), algo com custo ou que não dá para desfazer.
