@@ -2,6 +2,7 @@
 // GET  ?op=vapid        -> chave pública (gera o par na primeira vez e guarda em app_secrets)
 // POST {op:"test"}      -> manda um aviso de teste para os aparelhos do usuário logado
 // POST {op:"daily"}     -> resumo da manhã para todos (só com o cabeçalho x-cron-secret)
+// POST {op:"sessoes"}   -> aviso 1 h antes de cada mentoria agendada (cron a cada 5 min, x-cron-secret)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -49,15 +50,18 @@ async function sendTo(owner: string, payload: Record<string, unknown>) {
 function hojeBR() { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()); }
 function addD(iso: string, n: number) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function diff(a: string, b: string) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000); }
+const horaBR = (ts: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(new Date(ts)).replace(":00", "h").replace(":", "h");
+const diaBR = (ts: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(ts));
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
 async function resumo(owner: string) {
   const t = hojeBR();
-  const [{ data: ps }, { data: cs }, { data: pg }, { data: cfg }] = await Promise.all([
+  const [{ data: ps }, { data: cs }, { data: pg }, { data: cfg }, { data: ss }] = await Promise.all([
     db.from("prospects").select("*").eq("owner", owner),
     db.from("clientes").select("*").eq("owner", owner).eq("status", "ativo"),
     db.from("pagamentos").select("*").eq("owner", owner).eq("status", "pendente"),
     db.from("config").select("*").eq("owner", owner).maybeSingle(),
+    db.from("sessoes").select("*").eq("owner", owner).eq("status", "agendada").gte("inicio", new Date(Date.now() - 6 * 3600e3).toISOString()).lte("inicio", new Date(Date.now() + 30 * 3600e3).toISOString()).order("inicio"),
   ]);
   const c = cfg ?? { push_resumo: true, push_parcela: true, push_datas: true };
   const linhas: string[] = [];
@@ -69,6 +73,8 @@ async function resumo(owner: string) {
     else if (p.etapa === "abordado" && p.lembrete_em && diff(p.lembrete_em, t) >= 4) passos++;
     else if (["conversando", "proposta"].includes(p.etapa) && p.retomar_em && p.retomar_em <= t) passos++;
   }
+  const hojeSess = (ss ?? []).filter((x) => diaBR(x.inicio) === t);
+  if (hojeSess.length) linhas.push("Mentorias hoje: " + hojeSess.map((x) => `${(cs ?? []).find((c) => c.id === x.cliente_id)?.nome.split(" ")[0] ?? "mentorado"} às ${horaBR(x.inicio)}`).join(", "));
   if (passos) linhas.push(`Prospecção: ${passos} ${passos === 1 ? "passo" : "passos"}`);
   const dow = new Date(t + "T12:00:00Z").getUTCDay();
   if ((cs ?? []).length) linhas.push(dow === 0 ? "Radar semanal: " + cs!.map((x) => x.nome.split(" ")[0]).join(" e ") : "Radar do dia + stories: " + cs!.map((x) => x.nome.split(" ")[0]).join(" e "));
@@ -77,12 +83,14 @@ async function resumo(owner: string) {
       if (!p.vencimento) continue;
       const cli = (cs ?? []).find((x) => x.id === p.cliente_id);
       const d = diff(t, p.vencimento);
-      if (d === 0) linhas.push(`Parcela vence hoje: ${cli?.nome ?? "cliente"} · ${brl(Number(p.valor))}`);
+      if (d === 1) linhas.push(`Parcela vence amanhã: ${cli?.nome ?? "cliente"} · ${brl(Number(p.valor))}`);
+      else if (d === 0) linhas.push(`Parcela vence hoje: ${cli?.nome ?? "cliente"} · ${brl(Number(p.valor))}`);
       else if (d < 0) linhas.push(`Parcela atrasada: ${cli?.nome ?? "cliente"} · ${brl(Number(p.valor))}`);
     }
   }
   if (c.push_datas) {
     for (const x of cs ?? []) {
+      if (x.fim && addD(x.fim, -30) === t) linhas.push(`Contrato de ${x.nome.split(" ")[0]} termina em 30 dias: prepare a renovação`);
       if (x.fim && addD(x.fim, -15) === t) linhas.push(`Hoje: conversar sobre renovação com ${x.nome.split(" ")[0]}`);
       if (x.fim && diff(t, x.fim) >= 0 && diff(t, x.fim) <= 7) linhas.push(`Contrato de ${x.nome.split(" ")[0]} termina em ${diff(t, x.fim)} dias`);
       if (x.servico === "mentoria" && x.inicio && !x.depoimento_pedido && addD(x.inicio, 30) === t) linhas.push(`Hoje: pedir depoimento de ${x.nome.split(" ")[0]}`);
@@ -107,6 +115,24 @@ Deno.serve(async (req) => {
         const { data: cfg } = await db.from("config").select("push_resumo").eq("owner", o).maybeSingle();
         if (cfg && cfg.push_resumo === false) continue;
         enviados += await sendTo(o, await resumo(o));
+      }
+      return json({ ok: true, enviados });
+    }
+    if (body.op === "sessoes") {
+      if (req.headers.get("x-cron-secret") !== (await secret("cron_secret"))) return json({ error: "forbidden" }, 403);
+      await vapid();
+      const agora = Date.now();
+      const { data: ss } = await db.from("sessoes").select("*, clientes(nome)").eq("status", "agendada").eq("avisado", false)
+        .gt("inicio", new Date(agora).toISOString()).lte("inicio", new Date(agora + 65 * 60e3).toISOString());
+      let enviados = 0;
+      for (const s of ss ?? []) {
+        const { data: cfg } = await db.from("config").select("push_sessao").eq("owner", s.owner).maybeSingle();
+        const nome = (s as { clientes?: { nome?: string } }).clientes?.nome ?? "mentorado";
+        const min = Math.max(1, Math.round((Date.parse(s.inicio) - agora) / 60e3));
+        if (!cfg || cfg.push_sessao !== false) {
+          enviados += await sendTo(s.owner, { title: `Mentoria às ${horaBR(s.inicio)} · ${nome.split(" ")[0]}`, body: `Começa em ${min >= 55 ? "1 hora" : min + " min"}. Abra o app para ver as anotações da última sessão.`, url: "./#clientes", tag: "sessao-" + s.id });
+        }
+        await db.from("sessoes").update({ avisado: true }).eq("id", s.id);
       }
       return json({ ok: true, enviados });
     }
