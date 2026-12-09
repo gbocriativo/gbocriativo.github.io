@@ -948,13 +948,27 @@ function asanaProjetosSelect(sel, atual) {
 
 
 /* ---------- comemoração de gol ---------- */
+function torcida() {
+  var cores = ["#3b82f6", "#f08c0e", "#f4f2ea"], out = "", n = 18;
+  [[0, 58, "#1c2b52", 1.25], [1, 100, "#26396b", 1.45]].forEach(function (fila) {
+    for (var i = 0; i < n; i++) {
+      var x = (i + (fila[0] ? .5 : 0)) * (400 / n) + ((i * 37) % 9) - 4, y = fila[1], d = (((i * 53 + fila[0] * 17) % 10) / 10 * .25).toFixed(2), c = cores[(i + fila[0]) % 3], k = fila[3] + ((i * 13) % 5) / 25, bandeira = (i + fila[0] * 2) % 4 === 1;
+      out += '<g class="f" style="--d:' + d + 's" fill="' + fila[2] + '"><g transform="translate(' + x.toFixed(1) + " " + y + ") scale(" + k.toFixed(2) + ')">' +
+        '<g class="ar"><path d="M-6-13-12-31M6-13 12-31" stroke="' + fila[2] + '" stroke-width="3.6" stroke-linecap="round" fill="none"/>' + (bandeira ? '<path d="M-13-33H13" stroke="' + c + '" stroke-width="4" stroke-linecap="round"/>' : "") + "</g>" +
+        '<circle cy="-20" r="5.6"/><path d="M-10 6V-7Q-10-14 0-14Q10-14 10-7V6Z"/>' +
+        ((i % 6 === 2) ? '<circle class="fx" cx="8" cy="-27" r="2.6" fill="#fff"/>' : "") + "</g></g>";
+    }
+  });
+  return '<div class="gc"><svg viewBox="0 0 400 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + out + "</svg></div>";
+}
+var CHUTEIRA = '<div class="gk"><svg viewBox="0 0 120 300" aria-hidden="true"><rect x="38" y="0" width="38" height="70" rx="12" fill="#1d4fb8"/><rect x="38" y="58" width="38" height="12" fill="#f4f2ea"/><path d="M41 70H73L71 210H45Z" fill="#c98e65"/><path d="M42 150H72L71 232H45Z" fill="#3b82f6"/><rect x="43" y="160" width="29" height="7" fill="#f4f2ea"/><rect x="43" y="173" width="29" height="7" fill="#f08c0e"/><path d="M44 228H72Q74 252 82 258L112 266Q120 270 118 280Q116 290 104 290H48Q38 290 38 278Z" fill="#0e0e0c"/><path d="M60 250 92 262" stroke="#f08c0e" stroke-width="4"/><path d="M40 290H118" stroke="#f08c0e" stroke-width="5"/><path d="M50 290v6M70 290v6M92 290v6M110 290v6" stroke="#a9a698" stroke-width="4"/></svg></div>';
 function gol(sub, valor, rotulo) {
   var o = $("gol"); if (o) o.remove();
   o = document.createElement("div"); o.id = "gol"; o.setAttribute("role", "status");
-  o.innerHTML = '<div class="gn"><div class="rd"></div><div class="tr"></div><i class="on"></i></div><div class="gb"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="22" fill="#f4f2ea" stroke="#0e0e0c" stroke-width="2"/><path d="M0-7 6.7-2.2 4.1 5.7H-4.1L-6.7-2.2Z" fill="#0e0e0c"/><path d="M0-7V-17M6.7-2.2 16-6M4.1 5.7 10 14M-4.1 5.7-10 14M-6.7-2.2-16-6" stroke="#0e0e0c" stroke-width="2"/><path d="M-6-21-10-17-16-6-21-4M6-21 10-17 16-6 21-4M-10 14-12 19M10 14 12 19" stroke="#0e0e0c" stroke-width="1.6" fill="none"/></svg></div><div class="gf"><i style="left:0;background:#3b82f6"></i><i style="left:20vw;width:6vw;background:#f08c0e;animation-delay:.05s"></i></div><div class="gw"><div class="gt">GOL!</div><div class="gs">' + esc(sub) + "</div>" + (valor ? '<div class="gp"><small>' + esc(rotulo || "") + "</small>" + esc(valor) + "</div>" : "") + "</div>";
+  o.innerHTML = torcida() + CHUTEIRA + '<div class="gn"><div class="rd"></div><div class="tr"></div><i class="on"></i></div><div class="gb"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="22" fill="#f4f2ea" stroke="#0e0e0c" stroke-width="2"/><path d="M0-7 6.7-2.2 4.1 5.7H-4.1L-6.7-2.2Z" fill="#0e0e0c"/><path d="M0-7V-17M6.7-2.2 16-6M4.1 5.7 10 14M-4.1 5.7-10 14M-6.7-2.2-16-6" stroke="#0e0e0c" stroke-width="2"/><path d="M-6-21-10-17-16-6-21-4M6-21 10-17 16-6 21-4M-10 14-12 19M10 14 12 19" stroke="#0e0e0c" stroke-width="1.6" fill="none"/></svg></div><div class="gf"><i style="left:0;background:#3b82f6"></i><i style="left:20vw;width:6vw;background:#f08c0e;animation-delay:.05s"></i></div><div class="gw"><div class="gt">GOL!</div><div class="gs">' + esc(sub) + "</div>" + (valor ? '<div class="gp"><small>' + esc(rotulo || "") + "</small>" + esc(valor) + "</div>" : "") + "</div>";
   document.body.appendChild(o);
   function sai() { if (o.parentNode) o.remove(); }
-  o.addEventListener("click", sai); setTimeout(sai, 2350);
+  o.addEventListener("click", sai); setTimeout(sai, 2650);
 }
 function recebidoMes() { var m = tI().slice(0, 7); return D.pagamentos.filter(function (p) { return p.status === "pago" && (p.pago_em || p.vencimento || "").slice(0, 7) === m; }).reduce(function (a, p) { return a + Number(p.valor); }, 0); }
 function mrr() { return ativos().reduce(function (a, c) { return a + (Number(c.valor_mensal) || 0); }, 0); }
