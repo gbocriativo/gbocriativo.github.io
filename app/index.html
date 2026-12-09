@@ -269,6 +269,51 @@ nav a,nav .mais{font-family:var(--cond);font-weight:600;font-size:.82rem;letter-
 main.anim>*{animation:sobe .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 40ms)}
 main.anim .bar i{transform-origin:left;animation:enche .9s cubic-bezier(.2,.8,.2,1) .15s both}
 @media (prefers-reduced-motion:reduce){main.anim>*,main.anim .bar i{animation:none}button:active{transform:none}}
+/* comemoração de gol (conquistas) */
+#gol{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:auto;cursor:pointer;background:radial-gradient(ellipse at 50% 45%,rgba(59,130,246,.28),rgba(11,11,10,.82) 70%);animation:g-bg 1.9s ease forwards}
+#gol .gw{display:flex;flex-direction:column;align-items:center;gap:10px;transform:skewX(-12deg)}
+#gol .gt{font:800 italic clamp(4.2rem,22vw,7.5rem)/.9 var(--cond);color:#f4f2ea;letter-spacing:.01em;text-shadow:-5px 0 0 rgba(255,40,80,.75),5px 0 0 rgba(0,220,255,.75),0 10px 40px rgba(59,130,246,.6);animation:g-in .5s cubic-bezier(.2,.9,.2,1.2) both,g-ab .5s ease-out .2s forwards}
+#gol .gs{background:#f08c0e;color:#0e0e0c;font:800 italic 1rem/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;padding:8px 14px;clip-path:inset(0 100% 0 0);animation:sp-reveal .3s cubic-bezier(.6,0,.2,1) .3s forwards}
+#gol .gp{display:flex;align-items:baseline;gap:8px;background:#f4f2ea;color:#0e0e0c;padding:8px 16px 6px;font:800 italic 1.9rem/1 var(--cond);clip-path:inset(0 100% 0 0);animation:sp-reveal .32s cubic-bezier(.6,0,.2,1) .45s forwards}
+#gol .gp small{font:700 .8rem/1 var(--cond);letter-spacing:.14em;color:#3b82f6;text-transform:uppercase}
+#gol .gf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#gol .gf i{position:absolute;top:-20%;height:140%;width:16vw;transform:skewX(-20deg) translateX(-140vw);animation:sp-sweep .7s cubic-bezier(.7,0,.25,1) forwards}
+@keyframes g-in{0%{opacity:0;transform:scale(2.2)}60%{opacity:1}100%{transform:scale(1)}}
+@keyframes g-ab{to{text-shadow:0 0 0 rgba(255,40,80,0),0 0 0 rgba(0,220,255,0),0 10px 40px rgba(59,130,246,.6)}}
+@keyframes g-bg{0%{opacity:0}10%{opacity:1}82%{opacity:1}100%{opacity:0;visibility:hidden}}
+/* corte de câmera na troca de aba */
+#corte{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}
+#corte i{position:absolute;top:-20%;height:140%;transform:skewX(-20deg) translateX(-160vw);animation:sp-sweep .42s cubic-bezier(.7,0,.25,1) forwards}
+#corte .c1{left:0;width:40vw;background:#3b82f6}#corte .c2{left:28vw;width:9vw;background:#f08c0e;animation-delay:.03s}#corte .c3{left:36vw;width:30vw;background:#1d4fb8;animation-delay:.06s}
+/* placar eletrônico da prospecção */
+.placar{display:flex;align-items:stretch;justify-content:center;gap:0;margin:0 0 12px;background:#050505;border:1px solid #232320;border-radius:12px;padding:12px 10px;box-shadow:inset 0 0 30px rgba(59,130,246,.12);position:relative;overflow:hidden}
+.placar::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.06) 1px,transparent 1.4px) 0 0/5px 5px;pointer-events:none}
+.placar .pt{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1}
+.placar .pt span{font:700 .72rem/1 var(--cond);letter-spacing:.2em;color:#a9a698;text-transform:uppercase}
+.placar .pn{font:700 3rem/1 var(--cond);font-variant-numeric:tabular-nums;color:#f08c0e;text-shadow:0 0 12px rgba(240,140,14,.65);background:#0f0f0d;border-radius:8px;padding:6px 14px 4px;min-width:2.2ch;text-align:center;perspective:300px}
+.placar .pn.me{color:#3b82f6;text-shadow:0 0 12px rgba(59,130,246,.65)}
+.placar .px{align-self:center;font:800 italic 1.6rem/1 var(--cond);color:#55544c;padding:0 10px;margin-top:14px}
+.placar .pn.flip{animation:flip .5s cubic-bezier(.3,.7,.3,1.3)}
+@keyframes flip{0%{transform:rotateX(90deg);opacity:.2}100%{transform:none;opacity:1}}
+/* invencibilidade */
+.inv{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(90deg,#3b82f6,#1d4fb8);color:#fff;font:800 italic .82rem/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;padding:5px 10px 4px;transform:skewX(-12deg);border-radius:3px}
+.inv.zero{background:#2a2924;color:#a9a698}
+/* melhores momentos (fechamentos) */
+.mm-tag{display:inline-block;background:#f08c0e;color:#0e0e0c;font:800 italic .7rem/1 var(--cond);letter-spacing:.14em;padding:4px 8px 3px;transform:skewX(-12deg);margin-right:6px;vertical-align:middle}
+main.anim .mm .fech div{animation:mmv .45s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(.25s + var(--k,0) * 90ms)}
+@keyframes mmv{0%{opacity:0;transform:rotateX(80deg) translateY(-6px)}100%{opacity:1;transform:none}}
+/* tela de bloqueio: intervalo de jogo */
+#lock{background:radial-gradient(ellipse at 50% 38%,rgba(59,130,246,.2),transparent 60%),repeating-linear-gradient(115deg,transparent 0 46px,rgba(59,130,246,.05) 46px 48px),#0e0e0c}
+#lock .lk-bug{position:absolute;top:calc(16px + env(safe-area-inset-top));right:16px;display:flex;align-items:center;gap:6px}
+#lock .lk-bug b{background:#3b82f6;color:#fff;font:800 italic .78rem/1 var(--cond);padding:5px 7px 4px;transform:skewX(-14deg)}
+#lock .lk-bug span{font:700 .66rem/1 var(--cond);letter-spacing:.18em;color:#a9a698}
+#lock .lk-clk{position:absolute;top:calc(18px + env(safe-area-inset-top));left:18px;font:700 .72rem/1 var(--cond);letter-spacing:.16em;color:#a9a698}
+#lock .lk-sc{display:flex;flex-direction:column;align-items:center;transform:skewX(-12deg);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#lock .lk-sc .a{display:flex}#lock .lk-sc .a b{background:#f08c0e;color:#0e0e0c;font:800 italic 1rem/1 var(--cond);letter-spacing:.1em;padding:9px 12px;text-transform:uppercase}#lock .lk-sc .a strong{background:#f4f2ea;color:#0e0e0c;font:800 italic 2.1rem/1 var(--cond);padding:4px 16px 2px;letter-spacing:.02em}
+#lock .lk-sc .c{align-self:stretch;background:#3b82f6;color:#fff;font:700 .78rem/1 var(--cond);letter-spacing:.2em;text-transform:uppercase;padding:7px 14px;text-align:center}
+#lock .lk-t{font:800 italic 3.2rem/1 var(--cond);font-variant-numeric:tabular-nums;color:#f4f2ea;text-shadow:0 0 18px rgba(59,130,246,.5)}
+#lock button.p{clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);border-radius:0}
+@media (prefers-reduced-motion:reduce){#gol *,#gol,#corte i,.placar .pn.flip,main.anim .mm .fech div{animation:none!important;clip-path:none!important}#gol{animation:g-bg 1.9s ease forwards!important}#corte{display:none}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -278,6 +323,6 @@ main.anim .bar i{transform-origin:left;animation:enche .9s cubic-bezier(.2,.8,.2
 <div id="app"><div class="login"><img src="icons/icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
