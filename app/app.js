@@ -951,10 +951,10 @@ function asanaProjetosSelect(sel, atual) {
 function gol(sub, valor, rotulo) {
   var o = $("gol"); if (o) o.remove();
   o = document.createElement("div"); o.id = "gol"; o.setAttribute("role", "status");
-  o.innerHTML = '<div class="gf"><i style="left:0;background:#3b82f6"></i><i style="left:20vw;width:6vw;background:#f08c0e;animation-delay:.05s"></i></div><div class="gw"><div class="gt">GOL!</div><div class="gs">' + esc(sub) + "</div>" + (valor ? '<div class="gp"><small>' + esc(rotulo || "") + "</small>" + esc(valor) + "</div>" : "") + "</div>";
+  o.innerHTML = '<div class="gn"><div class="rd"></div><div class="tr"></div><i class="on"></i></div><div class="gb"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="22" fill="#f4f2ea" stroke="#0e0e0c" stroke-width="2"/><path d="M0-7 6.7-2.2 4.1 5.7H-4.1L-6.7-2.2Z" fill="#0e0e0c"/><path d="M0-7V-17M6.7-2.2 16-6M4.1 5.7 10 14M-4.1 5.7-10 14M-6.7-2.2-16-6" stroke="#0e0e0c" stroke-width="2"/><path d="M-6-21-10-17-16-6-21-4M6-21 10-17 16-6 21-4M-10 14-12 19M10 14 12 19" stroke="#0e0e0c" stroke-width="1.6" fill="none"/></svg></div><div class="gf"><i style="left:0;background:#3b82f6"></i><i style="left:20vw;width:6vw;background:#f08c0e;animation-delay:.05s"></i></div><div class="gw"><div class="gt">GOL!</div><div class="gs">' + esc(sub) + "</div>" + (valor ? '<div class="gp"><small>' + esc(rotulo || "") + "</small>" + esc(valor) + "</div>" : "") + "</div>";
   document.body.appendChild(o);
   function sai() { if (o.parentNode) o.remove(); }
-  o.addEventListener("click", sai); setTimeout(sai, 1950);
+  o.addEventListener("click", sai); setTimeout(sai, 2350);
 }
 function recebidoMes() { var m = tI().slice(0, 7); return D.pagamentos.filter(function (p) { return p.status === "pago" && (p.pago_em || p.vencimento || "").slice(0, 7) === m; }).reduce(function (a, p) { return a + Number(p.valor); }, 0); }
 function mrr() { return ativos().reduce(function (a, c) { return a + (Number(c.valor_mensal) || 0); }, 0); }

@@ -270,12 +270,22 @@ main.anim>*{animation:sobe .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:ca
 main.anim .bar i{transform-origin:left;animation:enche .9s cubic-bezier(.2,.8,.2,1) .15s both}
 @media (prefers-reduced-motion:reduce){main.anim>*,main.anim .bar i{animation:none}button:active{transform:none}}
 /* comemoração de gol (conquistas) */
-#gol{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:auto;cursor:pointer;background:radial-gradient(ellipse at 50% 45%,rgba(59,130,246,.28),rgba(11,11,10,.82) 70%);animation:g-bg 1.9s ease forwards}
+#gol{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:auto;cursor:pointer;background:radial-gradient(ellipse at 50% 45%,rgba(29,79,184,.55),rgba(11,11,10,.96) 72%),#0b0b0a;animation:g-bg 2.3s ease forwards}
 #gol .gw{display:flex;flex-direction:column;align-items:center;gap:10px;transform:skewX(-12deg)}
-#gol .gt{font:800 italic clamp(4.2rem,22vw,7.5rem)/.9 var(--cond);color:#f4f2ea;letter-spacing:.01em;text-shadow:-5px 0 0 rgba(255,40,80,.75),5px 0 0 rgba(0,220,255,.75),0 10px 40px rgba(59,130,246,.6);animation:g-in .5s cubic-bezier(.2,.9,.2,1.2) both,g-ab .5s ease-out .2s forwards}
-#gol .gs{background:#f08c0e;color:#0e0e0c;font:800 italic 1rem/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;padding:8px 14px;clip-path:inset(0 100% 0 0);animation:sp-reveal .3s cubic-bezier(.6,0,.2,1) .3s forwards}
-#gol .gp{display:flex;align-items:baseline;gap:8px;background:#f4f2ea;color:#0e0e0c;padding:8px 16px 6px;font:800 italic 1.9rem/1 var(--cond);clip-path:inset(0 100% 0 0);animation:sp-reveal .32s cubic-bezier(.6,0,.2,1) .45s forwards}
+#gol .gt{font:800 italic clamp(4.2rem,22vw,7.5rem)/.9 var(--cond);color:#f4f2ea;letter-spacing:.01em;text-shadow:-5px 0 0 rgba(255,40,80,.75),5px 0 0 rgba(0,220,255,.75),0 10px 40px rgba(59,130,246,.6);animation:g-in .5s cubic-bezier(.2,.9,.2,1.2) .34s both,g-ab .5s ease-out .55s forwards}
+#gol .gs{background:#f08c0e;color:#0e0e0c;font:800 italic 1rem/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;padding:8px 14px;clip-path:inset(0 100% 0 0);animation:sp-reveal .3s cubic-bezier(.6,0,.2,1) .62s forwards}
+#gol .gp{display:flex;align-items:baseline;gap:8px;background:#f4f2ea;color:#0e0e0c;padding:8px 16px 6px;font:800 italic 1.9rem/1 var(--cond);clip-path:inset(0 100% 0 0);animation:sp-reveal .32s cubic-bezier(.6,0,.2,1) .78s forwards}
 #gol .gp small{font:700 .8rem/1 var(--cond);letter-spacing:.14em;color:#3b82f6;text-transform:uppercase}
+#gol .gw{position:relative;z-index:2}
+#gol .gn{position:absolute;left:50%;top:44%;width:min(560px,92vw);height:min(300px,46vw);transform:translate(-50%,-50%);perspective:600px;z-index:1}
+#gol .gn .tr{position:absolute;inset:0;border:7px solid #f4f2ea;border-bottom:0;border-radius:4px 4px 0 0;box-shadow:0 0 24px rgba(244,242,234,.25);opacity:0;animation:sp-fade .2s ease-out forwards}
+#gol .gn .rd{position:absolute;inset:7px 7px 0;background:repeating-linear-gradient(45deg,transparent 0 13px,rgba(244,242,234,.32) 13px 14.5px),repeating-linear-gradient(-45deg,transparent 0 13px,rgba(244,242,234,.32) 13px 14.5px);-webkit-mask:radial-gradient(ellipse at 50% 55%,#000 45%,rgba(0,0,0,.35) 80%);mask:radial-gradient(ellipse at 50% 55%,#000 45%,rgba(0,0,0,.35) 80%);transform-origin:50% 50%;opacity:0;animation:sp-fade .2s ease-out forwards,g-net .9s cubic-bezier(.2,.8,.3,1) .3s}
+#gol .gn .on{position:absolute;left:50%;top:55%;width:40px;height:40px;margin:-20px;border-radius:50%;border:2px solid rgba(244,242,234,.6);opacity:0;animation:sp-ring .6s ease-out .3s}
+#gol .gb{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;z-index:3;animation:g-ball .34s cubic-bezier(.3,.1,.6,1) forwards}
+#gol .gb svg{width:100%;height:100%;animation:g-spin .34s linear}
+@keyframes g-net{0%{transform:none}25%{transform:translateZ(-70px) scale(1.04,.96)}50%{transform:translateZ(12px)}72%{transform:translateZ(-14px)}100%{transform:none}}
+@keyframes g-ball{0%{transform:translate(-46vw,44vh) scale(1.9);opacity:1}88%{opacity:1}100%{transform:translate(0,-4.5vh) scale(.5);opacity:0}}
+@keyframes g-spin{to{transform:rotate(620deg)}}
 #gol .gf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #gol .gf i{position:absolute;top:-20%;height:140%;width:16vw;transform:skewX(-20deg) translateX(-140vw);animation:sp-sweep .7s cubic-bezier(.7,0,.25,1) forwards}
 @keyframes g-in{0%{opacity:0;transform:scale(2.2)}60%{opacity:1}100%{transform:scale(1)}}
@@ -313,7 +323,7 @@ main.anim .mm .fech div{animation:mmv .45s cubic-bezier(.2,.9,.3,1.2) both;anima
 #lock .lk-sc .c{align-self:stretch;background:#3b82f6;color:#fff;font:700 .78rem/1 var(--cond);letter-spacing:.2em;text-transform:uppercase;padding:7px 14px;text-align:center}
 #lock .lk-t{font:800 italic 3.2rem/1 var(--cond);font-variant-numeric:tabular-nums;color:#f4f2ea;text-shadow:0 0 18px rgba(59,130,246,.5)}
 #lock button.p{clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);border-radius:0}
-@media (prefers-reduced-motion:reduce){#gol *,#gol,#corte i,.placar .pn.flip,main.anim .mm .fech div{animation:none!important;clip-path:none!important}#gol{animation:g-bg 1.9s ease forwards!important}#corte{display:none}}
+@media (prefers-reduced-motion:reduce){#gol .gb,#gol .gn .on{display:none}#gol *,#gol,#corte i,.placar .pn.flip,main.anim .mm .fech div{animation:none!important;clip-path:none!important}#gol{animation:g-bg 1.9s ease forwards!important}#corte{display:none}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -323,6 +333,6 @@ main.anim .mm .fech div{animation:mmv .45s cubic-bezier(.2,.9,.3,1.2) both;anima
 <div id="app"><div class="login"><img src="icons/icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
