@@ -947,6 +947,7 @@ function asanaProjetosSelect(sel, atual) {
 var semMov = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function animaEntrada() {
   var m = $("view"); if (!m || semMov) return;
+  if ($("splash") && !window.__splashFim) { if (!animaEntrada.esp) { animaEntrada.esp = true; window.addEventListener("gbo-splash-fim", function () { animaEntrada.esp = false; animaEntrada(); }, { once: true }); } return; }
   m.classList.add("anim"); [].forEach.call(m.children, function (el, i) { el.style.setProperty("--i", Math.min(i, 10)); });
   setTimeout(function () { var mm = $("view"); if (mm) mm.classList.remove("anim"); }, 1200);
   [].forEach.call(m.querySelectorAll(".tile .v, .big"), contaNumero);
