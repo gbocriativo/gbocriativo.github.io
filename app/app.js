@@ -230,7 +230,57 @@ function marcos() {
   var a = iso(addDays(t, -30)), b = iso(addDays(t, 60));
   return out.filter(function (m) { return m.d >= a && m.d <= b; }).sort(function (x, y) { return x.d < y.d ? -1 : 1; });
 }
+function reduzFoto(file) {
+  return new Promise(function (ok, erro) {
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var W = 240, H = 360, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      var r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r, ctx = cv.getContext("2d");
+      ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); URL.revokeObjectURL(url);
+      var q = .72, out = cv.toDataURL("image/webp", q); if (out.indexOf("data:image/webp") !== 0) out = cv.toDataURL("image/jpeg", q);
+      while (out.length > 55000 && q > .3) { q -= .12; out = cv.toDataURL(out.indexOf("webp") > 0 ? "image/webp" : "image/jpeg", q); }
+      ok(out);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); erro(); };
+    img.src = url;
+  });
+}
+/* ---------- catálogo da prospecção (estilo Netflix) ---------- */
+var ORD_ET = ["indicado", "aquecendo", "abordado", "conversando", "proposta", "fechou"];
+var COR_ET = { indicado: ["#3b82f6", "#0b1a3a"], aquecendo: ["#f08c0e", "#2a1505"], abordado: ["#6366f1", "#14123a"], conversando: ["#14b8a6", "#062823"], proposta: ["#e4c443", "#2a2306"], fechou: ["#22c55e", "#062a14"], nao: ["#6b6a62", "#1a1a17"] };
+function iniciais(n) { return String(n || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(function (x) { return x.charAt(0); }).join("").toUpperCase() || "?"; }
+function ultMov(p) { return [p.atualizado_em, p.ultimo_contato, p.dm_em, p.respondeu_em, p.proposta_em, p.aq_ult, p.criado_em].filter(Boolean).map(function (x) { return String(x).slice(0, 10); }).sort().pop() || tI(); }
+function capa(p, grande) {
+  var c = COR_ET[p.etapa] || COR_ET.indicado, novo = ["indicado", "aquecendo"].indexOf(p.etapa) >= 0 && p.criado_em && diff(String(p.criado_em).slice(0, 10), tI()) <= 2;
+  var ret = p.retomar_em && p.retomar_em <= tI() && ["conversando", "proposta", "fechou"].indexOf(p.etapa) >= 0;
+  var prog = p.etapa === "nao" ? 0 : (ORD_ET.indexOf(p.etapa) + 1) / ORD_ET.length * 100;
+  var arte = p.foto ? '<img src="' + p.foto + '" alt="" loading="lazy">' : '<div class="ini" style="background:radial-gradient(circle at 30% 20%,' + c[0] + "66," + c[1] + ' 70%),' + c[1] + '"><span style="color:' + c[0] + '">' + esc(iniciais(p.nome)) + "</span></div>";
+  return '<button class="pc' + (grande ? " big" : "") + '" data-open="' + p.id + '" aria-label="' + esc(p.nome + " · " + ETN[p.etapa]) + '">' + arte + '<span class="sh"></span>' +
+    (ret ? '<span class="tp">RETOMAR<b>HOJE</b></span>' : "") + '<span class="nm">' + esc(p.nome) + (p.handle ? "<small>" + esc(p.handle) + "</small>" : "") + "</span>" +
+    (novo ? '<span class="nv">Novidade</span>' : "") + (prog ? '<span class="pg"><i style="width:' + prog + '%"></i></span>' : "") + "</button>";
+}
+function fileira(t, lista, sub) { if (!lista.length) return ""; return '<section class="fl"><h3>' + esc(t) + (sub ? " <small>" + esc(sub) + "</small>" : "") + '</h3><div class="fr">' + lista.map(function (p) { return capa(p); }).join("") + "</div></section>"; }
+function catalogo() {
+  var P = D.prospects, t = tI(), hj = hoje().map(function (o) { return o.p; }), vistos = {};
+  var semana = P.filter(function (p) { return p.retomar_em && p.retomar_em > t && diff(t, p.retomar_em) <= 7 && ["conversando", "proposta", "fechou"].indexOf(p.etapa) >= 0; }).sort(function (a, b) { return a.retomar_em < b.retomar_em ? -1 : 1; });
+  var parados = P.filter(function (p) { return ["fechou", "nao"].indexOf(p.etapa) < 0 && diff(ultMov(p), t) > 7; }).sort(function (a, b) { return ultMov(a) < ultMov(b) ? -1 : 1; });
+  var site = P.filter(function (p) { return p.lead_id || p.origem === "Site"; });
+  var dest = hj[0] || P.filter(function (p) { return p.etapa === "proposta"; })[0] || P[0], h = "";
+  if (dest) {
+    var c = COR_ET[dest.etapa] || COR_ET.indicado, x = hj.length ? passo(dest) : null;
+    h += '<section class="hero" style="--c1:' + c[0] + ";--c2:" + c[1] + '">' + capa(dest, true) + '<div class="ht"><span class="hk">' + (hj.length ? "Em destaque hoje" : "Em destaque") + '</span><h2>' + esc(dest.nome) + '</h2><p>' + esc([dest.handle, ETN[dest.etapa], x ? x.tag : ""].filter(Boolean).join(" · ")) + '</p><button class="p" data-open="' + dest.id + '">Abrir contato</button></div></section>';
+  }
+  h += fileira("Para fazer hoje", hj, hj.length ? plural(hj.length, "passo", "passos") : "");
+  h += fileira("Retomar esta semana", semana);
+  h += fileira("Parados há mais de 7 dias", parados);
+  h += fileira("Do site", site);
+  [["indicado", "Novos indicados"], ["aquecendo", "Aquecendo"], ["abordado", "DM enviada"], ["conversando", "Em conversa"], ["proposta", "Propostas"], ["fechou", "Fecharam"], ["nao", "Não fecharam"]].forEach(function (e) {
+    h += fileira(e[1], P.filter(function (p) { return p.etapa === e[0]; }));
+  });
+  return h || '<p class="empty">Nenhum contato ainda. Toque em + Indicado para começar.</p>';
+}
 V.prosp = function () {
+  if (ui.pview == null) { try { ui.pview = localStorage.getItem("gbo-pview") || "cat"; } catch (e) { ui.pview = "cat"; } }
   var md = cfg("meta_dms", 25), ds = dmsSemana(), mc = cfg("meta_conversas", 8), cm = conversasMes(), fz = funil(ui.funil), hj = hoje();
   var aq = D.prospects.filter(function (p) { return p.etapa === "indicado" || p.etapa === "aquecendo"; }).length;
   var h = '<h1>Prospecção <span style="display:flex;gap:6px"><button class="sm" data-new="indicado">+ Indicado</button><button class="sm p" data-new="abordado">+ DM</button></span></h1>';
@@ -238,6 +288,8 @@ V.prosp = function () {
   h += '<div class="placar full" aria-label="' + ds + " DMs na semana, meta " + md + '"><div class="pt"><span>DMs na semana</span><b class="pn' + (subiu ? " flip" : "") + '">' + ds + '</b></div><div class="px">×</div><div class="pt"><span>Meta</span><b class="pn me">' + md + "</b></div></div>";
   var abertas = D.prospects.filter(function (p) { return p.etapa === "proposta"; }).length;
   h += '<div class="tiles"><div class="tile"><div class="k">Propostas abertas</div><div class="v">' + abertas + '</div><p class="sub">esperando resposta</p></div><div class="tile"><div class="k">Conversas no mês</div><div class="v">' + cm + "<small> / " + mc + '</small></div><div class="bar"><i style="width:' + (mc ? Math.min(100, cm / mc * 100) : 0) + '%"></i></div></div><div class="tile"><div class="k">Taxa de resposta</div><div class="v">' + (fz.n ? fz.taxa + "%" : "—") + '</div><p class="sub">' + fz.r + " de " + plural(fz.n, "DM", "DMs") + '</p></div><div class="tile"><div class="k">Aquecendo</div><div class="v">' + aq + '</div><p class="sub">indicados + aquecimento</p></div></div>';
+  h += '<div class="seg full vw"><button data-pview="cat" aria-pressed="' + (ui.pview === "cat") + '">Catálogo</button><button data-pview="lista" aria-pressed="' + (ui.pview !== "cat") + '">Lista</button></div>';
+  if (ui.pview === "cat") return h + '<div class="cat full">' + catalogo() + "</div>";
   if (hj.length) h += '<section class="card"><h2>Hoje <small>' + plural(hj.length, "passo", "passos") + "</small></h2>" + hj.map(rowPasso).join("") + "</section>";
   h += cardLeads(false);
   h += '<section class="card"><h2>Funil <div class="seg"><button data-funil="30" aria-pressed="' + (ui.funil === "30") + '">30 dias</button><button data-funil="tudo" aria-pressed="' + (ui.funil === "tudo") + '">Tudo</button></div></h2>' + (fz.n ? '<div class="fun">' + fz.rows.map(function (r, i) { return '<div class="fr"><span>' + r[0] + '</span><span class="bar' + (i === 3 ? "" : " b") + '"><i style="width:' + Math.max(r[1] ? 3 : 0, r[2]) + '%"></i></span><span class="v"><b>' + r[1] + "</b>" + (i ? " · " + r[2] + "%" : "") + "</span></div>"; }).join("") + "</div>" : '<p class="empty">Nenhuma DM registrada nesse período.</p>') + "</section>";
@@ -1021,11 +1073,18 @@ function openProspect(p, etapa) {
   var sh = document.createElement("div"); sh.className = "sheet"; sh.id = "sheet";
   sh.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="sh-t"><h2 id="sh-t">' + (isNew ? "Novo contato" : esc(p.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' +
     (isNew ? "" : '<div class="seg"><button class="sm" data-copy="copy1">Copiar 1ª DM</button><button class="sm" data-copy="copylb">Copiar lembrete</button><button class="sm" data-copy="copy2">Copiar 2ª mensagem</button>' + (p.handle ? '<a class="btn sm" href="https://instagram.com/' + encodeURIComponent(String(p.handle).replace(/^@/, "")) + '" target="_blank" rel="noopener">Abrir perfil</a>' : "") + (p.cliente_id && find("clientes", p.cliente_id) ? '<button class="sm" data-cli="' + p.cliente_id + '">Ver cliente</button>' : ["conversando", "proposta", "fechou"].indexOf(p.etapa) >= 0 ? '<button class="sm p" data-virou="' + p.id + '">Virou cliente</button>' : "") + "</div>") +
-    '<form id="f-p"><div class="f"><label for="p-nome">Nome</label><input id="p-nome" name="nome" required value="' + esc(p.nome || "") + '"></div><div class="f2"><div class="f"><label for="p-handle">Instagram</label><input id="p-handle" name="handle" placeholder="@perfil" value="' + esc(p.handle || "") + '"></div><div class="f"><label for="p-etapa">Etapa</label><select id="p-etapa" name="etapa">' + ETAPAS.map(function (e) { return '<option value="' + e[0] + '"' + (p.etapa === e[0] ? " selected" : "") + ">" + e[1] + "</option>"; }).join("") + '</select></div></div><div class="f"><label for="p-com">Ideia de comentário (aquecimento)</label><input id="p-com" name="comentario" value="' + esc(p.comentario || "") + '"></div><div class="f"><label for="p-gan">Gancho da DM</label><input id="p-gan" name="gancho" value="' + esc(p.gancho || "") + '"></div><div class="f2"><div class="f"><label for="p-dm">DM enviada em</label><input id="p-dm" name="dm_em" type="date" value="' + esc(p.dm_em || (isNew && etapa === "abordado" ? tI() : "")) + '"></div><div class="f"><label for="p-rt">Retomar em</label><input id="p-rt" name="retomar_em" type="date" value="' + esc(p.retomar_em || "") + '"></div></div><div class="f"><label for="p-notas">Anotações</label><textarea id="p-notas" name="notas">' + esc(p.notas || "") + '</textarea></div><button class="p" type="submit">' + (isNew ? "Adicionar" : "Salvar") + "</button>" + (isNew ? "" : '<button type="button" class="danger" data-del="' + p.id + '">Excluir contato</button>') + "</form></div>";
+    '<form id="f-p"><div class="fotobox"><div class="pv" id="p-fpv">' + (p.foto ? '<img src="' + p.foto + '" alt="">' : '<span>' + esc(iniciais(p.nome)) + "</span>") + '</div><div><label class="btn sm" for="p-foto">' + (p.foto ? "Trocar foto" : "Escolher foto") + '</label><input id="p-foto" type="file" accept="image/*" hidden><button type="button" class="sm ghost" id="p-frem"' + (p.foto ? "" : " hidden") + '>Remover foto</button><p class="sub" style="margin-top:4px">Um print da foto do perfil serve. Fica guardada só no seu app.</p></div></div><div class="f"><label for="p-nome">Nome</label><input id="p-nome" name="nome" required value="' + esc(p.nome || "") + '"></div><div class="f2"><div class="f"><label for="p-handle">Instagram</label><input id="p-handle" name="handle" placeholder="@perfil" value="' + esc(p.handle || "") + '"></div><div class="f"><label for="p-etapa">Etapa</label><select id="p-etapa" name="etapa">' + ETAPAS.map(function (e) { return '<option value="' + e[0] + '"' + (p.etapa === e[0] ? " selected" : "") + ">" + e[1] + "</option>"; }).join("") + '</select></div></div><div class="f"><label for="p-com">Ideia de comentário (aquecimento)</label><input id="p-com" name="comentario" value="' + esc(p.comentario || "") + '"></div><div class="f"><label for="p-gan">Gancho da DM</label><input id="p-gan" name="gancho" value="' + esc(p.gancho || "") + '"></div><div class="f2"><div class="f"><label for="p-dm">DM enviada em</label><input id="p-dm" name="dm_em" type="date" value="' + esc(p.dm_em || (isNew && etapa === "abordado" ? tI() : "")) + '"></div><div class="f"><label for="p-rt">Retomar em</label><input id="p-rt" name="retomar_em" type="date" value="' + esc(p.retomar_em || "") + '"></div></div><div class="f"><label for="p-notas">Anotações</label><textarea id="p-notas" name="notas">' + esc(p.notas || "") + '</textarea></div><button class="p" type="submit">' + (isNew ? "Adicionar" : "Salvar") + "</button>" + (isNew ? "" : '<button type="button" class="danger" data-del="' + p.id + '">Excluir contato</button>') + "</form></div>";
   document.body.appendChild(sh);
   sh.addEventListener("click", function (e) { if (e.target === sh) sh.remove(); var c = e.target.closest("[data-copy]"); if (c) copy(m[c.dataset.copy], "Mensagem copiada"); });
+  var fotoNova;
+  $("p-foto").addEventListener("change", function (e) {
+    var fl = e.target.files && e.target.files[0]; if (!fl) return;
+    reduzFoto(fl).then(function (url) { fotoNova = url; $("p-fpv").innerHTML = '<img src="' + url + '" alt="">'; $("p-frem").hidden = false; }).catch(function () { toast("Não consegui ler essa imagem"); });
+  });
+  $("p-frem").addEventListener("click", function () { fotoNova = null; $("p-fpv").innerHTML = "<span>" + esc(iniciais(p.nome)) + "</span>"; $("p-frem").hidden = true; });
   $("f-p").addEventListener("submit", function (e) {
     e.preventDefault(); var f = e.target, data = {};
+    if (fotoNova !== undefined) data.foto = fotoNova;
     ["nome", "handle", "etapa", "comentario", "gancho", "dm_em", "retomar_em", "notas"].forEach(function (k) { var v = f.elements[k].value.trim(); data[k] = v === "" ? null : v; });
     var t = tI(), old = isNew ? "" : p.etapa;
     if (POS_DM.indexOf(data.etapa) >= 0 && !data.dm_em && (isNew || ["indicado", "aquecendo"].indexOf(old) >= 0)) data.dm_em = t;
@@ -1148,6 +1207,7 @@ function ckToggle(k) {
 document.addEventListener("click", function (e) {
   var el = e.target.closest("button,[data-open],[data-cli],[data-vedit],[data-kedit],[data-eedit],[data-gs]"); if (!el) return;
   if (el.dataset.gs) { abreBusca(el.dataset.gs, el.dataset.gid); return; }
+  if (el.tagName === "BUTTON" && el.dataset.open) { var po = find("prospects", el.dataset.open); if (po) openProspect(po); return; }
   var ds = el.dataset;
   if (ds.cli && !(el.tagName !== "BUTTON" && e.target.closest("button"))) { openDetalhe(ds.cli); return; }
   if (ds.cnew) { openCliente(null, "novo"); return; }
@@ -1158,6 +1218,7 @@ document.addEventListener("click", function (e) {
   if (ds.ss) { var se = find("sessoes", ds.id); upd("sessoes", ds.id, { status: ds.ss }, ds.ss === "feita" ? "Sessão registrada" : "Falta registrada (conta como feita)"); if (ds.ss === "feita" && se) openResumo(se); return; }
   if (ds.sres) { var sr = find("sessoes", ds.sres); if (sr) openResumo(sr); return; }
   if (ds.tk) { tarefaToggle(ds.tk, Number(ds.ti)); return; }
+  if (ds.pview) { ui.pview = ds.pview; try { localStorage.setItem("gbo-pview", ds.pview); } catch (e) {} render(); return; }
   if (ds.lvisto) { marcaLeadVisto(ds.lvisto); return; }
   if (ds.lnew) { leadParaContato(ds.lnew); return; }
   if (ds.sedit) { var s2 = find("sessoes", ds.sedit); if (s2) openSessao(null, s2); return; }
