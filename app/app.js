@@ -252,16 +252,17 @@ var ORD_ET = ["indicado", "aquecendo", "abordado", "conversando", "proposta", "f
 var COR_ET = { indicado: ["#3b82f6", "#0b1a3a"], aquecendo: ["#f08c0e", "#2a1505"], abordado: ["#6366f1", "#14123a"], conversando: ["#14b8a6", "#062823"], proposta: ["#e4c443", "#2a2306"], fechou: ["#22c55e", "#062a14"], nao: ["#6b6a62", "#1a1a17"] };
 function iniciais(n) { return String(n || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(function (x) { return x.charAt(0); }).join("").toUpperCase() || "?"; }
 function ultMov(p) { return [p.atualizado_em, p.ultimo_contato, p.dm_em, p.respondeu_em, p.proposta_em, p.aq_ult, p.criado_em].filter(Boolean).map(function (x) { return String(x).slice(0, 10); }).sort().pop() || tI(); }
-function capa(p, grande) {
+var ACAO = { aq1: "Comentar", aq2: "Story", dm: "Mandar DM", lb: "Lembrete", sr: "Encerrar", rt: "Retomar" };
+function capa(p, grande, acao) {
   var c = COR_ET[p.etapa] || COR_ET.indicado, novo = ["indicado", "aquecendo"].indexOf(p.etapa) >= 0 && p.criado_em && diff(String(p.criado_em).slice(0, 10), tI()) <= 2;
   var ret = p.retomar_em && p.retomar_em <= tI() && ["conversando", "proposta", "fechou"].indexOf(p.etapa) >= 0;
   var prog = p.etapa === "nao" ? 0 : (ORD_ET.indexOf(p.etapa) + 1) / ORD_ET.length * 100;
   var arte = p.foto ? '<img src="' + p.foto + '" alt="" loading="lazy">' : '<div class="ini" style="background:radial-gradient(circle at 30% 20%,' + c[0] + "66," + c[1] + ' 70%),' + c[1] + '"><span style="color:' + c[0] + '">' + esc(iniciais(p.nome)) + "</span></div>";
   return '<button class="pc' + (grande ? " big" : "") + '" data-open="' + p.id + '" aria-label="' + esc(p.nome + " · " + ETN[p.etapa]) + '">' + arte + '<span class="sh"></span>' +
-    (ret ? '<span class="tp">RETOMAR<b>HOJE</b></span>' : "") + '<span class="nm">' + esc(p.nome) + (p.handle ? "<small>" + esc(p.handle) + "</small>" : "") + "</span>" +
+    (acao ? '<span class="ac">' + esc(acao) + "</span>" : ret ? '<span class="tp">RETOMAR<b>HOJE</b></span>' : "") + '<span class="nm">' + esc(p.nome) + (p.handle ? "<small>" + esc(p.handle) + "</small>" : "") + "</span>" +
     (novo ? '<span class="nv">Novidade</span>' : "") + (prog ? '<span class="pg"><i style="width:' + prog + '%"></i></span>' : "") + "</button>";
 }
-function fileira(t, lista, sub) { if (!lista.length) return ""; return '<section class="fl"><h3>' + esc(t) + (sub ? " <small>" + esc(sub) + "</small>" : "") + '</h3><div class="fr">' + lista.map(function (p) { return capa(p); }).join("") + "</div></section>"; }
+function fileira(t, lista, sub, comAcao) { if (!lista.length) return ""; return '<section class="fl"><h3>' + esc(t) + (sub ? " <small>" + esc(sub) + "</small>" : "") + '</h3><div class="fr">' + lista.map(function (p) { var x = comAcao ? passo(p) : null; return capa(p, false, x ? (ACAO[x.k] || x.tag) : ""); }).join("") + "</div></section>"; }
 function catalogo() {
   var P = D.prospects, t = tI(), hj = hoje().map(function (o) { return o.p; }), vistos = {};
   var semana = P.filter(function (p) { return p.retomar_em && p.retomar_em > t && diff(t, p.retomar_em) <= 7 && ["conversando", "proposta", "fechou"].indexOf(p.etapa) >= 0; }).sort(function (a, b) { return a.retomar_em < b.retomar_em ? -1 : 1; });
@@ -270,9 +271,9 @@ function catalogo() {
   var dest = hj[0] || P.filter(function (p) { return p.etapa === "proposta"; })[0] || P[0], h = "";
   if (dest) {
     var c = COR_ET[dest.etapa] || COR_ET.indicado, x = hj.length ? passo(dest) : null;
-    h += '<section class="hero" style="--c1:' + c[0] + ";--c2:" + c[1] + '">' + capa(dest, true) + '<div class="ht"><span class="hk">' + (hj.length ? "Em destaque hoje" : "Em destaque") + '</span><h2>' + esc(dest.nome) + '</h2><p>' + esc([dest.handle, ETN[dest.etapa], x ? x.tag : ""].filter(Boolean).join(" · ")) + '</p><button class="p" data-open="' + dest.id + '">Abrir contato</button></div></section>';
+    h += '<section class="hero" style="--c1:' + c[0] + ";--c2:" + c[1] + '">' + capa(dest, true) + '<div class="ht"><span class="hk">' + (hj.length ? "Em destaque hoje" : "Em destaque") + '</span><h2>' + esc(dest.nome) + '</h2><p>' + esc([dest.handle, ETN[dest.etapa], x ? x.tag : ""].filter(Boolean).join(" · ")) + '</p>' + (x ? '<p class="hx">' + esc(x.txt) + "</p>" : "") + '<div class="hb">' + (x ? x.bt.filter(function (b) { return b[0] !== "descartar"; }).map(function (b, j) { return '<button class="sm' + (j === 0 ? " p" : "") + '" data-pp="' + b[0] + '" data-id="' + dest.id + '">' + esc(b[1]) + "</button>"; }).join("") : "") + (dest.handle ? '<a class="btn sm" href="https://instagram.com/' + encodeURIComponent(String(dest.handle).replace(/^@/, "")) + '" target="_blank" rel="noopener">Abrir Instagram</a>' : "") + '<button class="sm ghost" data-open="' + dest.id + '">Abrir contato</button></div></div></section>';
   }
-  h += fileira("Para fazer hoje", hj, hj.length ? plural(hj.length, "passo", "passos") : "");
+  h += fileira("Para fazer hoje", hj, hj.length ? plural(hj.length, "passo", "passos") : "", true);
   h += fileira("Retomar esta semana", semana);
   h += fileira("Parados há mais de 7 dias", parados);
   h += fileira("Do site", site);

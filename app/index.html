@@ -363,7 +363,15 @@ main.anim .mm .fech div{animation:mmv .45s cubic-bezier(.2,.9,.3,1.2) both;anima
 .hero h2::before{display:none}
 .hero h2{display:block;margin:8px 0 4px;font:800 italic 1.7rem/1 var(--cond);text-transform:uppercase;color:#fff;letter-spacing:.01em}
 .hero p{margin:0 0 10px;color:#d8d6cc;font-size:.85rem}
-.hero button.p{width:auto;padding:0 18px}
+.hero .hx{font-size:.8rem;color:#bdbbb0;margin:-4px 0 10px}
+.hero{align-items:flex-start}
+.hero .pc.big{width:100px}
+.hero .hb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 -0px}
+.hero .hb>*:first-child{grid-column:1/-1}
+.hero .hb button,.hero .hb .btn{width:100%;padding:0 8px;font-size:.8rem;justify-content:center;text-align:center}
+.hero h2{font-size:1.45rem}
+@media (min-width:900px){.hero{align-items:flex-end}.hero .hb{display:flex;flex-wrap:wrap}.hero .hb button,.hero .hb .btn{width:auto;padding:0 14px}}
+.pc .ac{position:absolute;top:6px;left:6px;right:6px;text-align:center;background:#f08c0e;color:#0e0e0c;font:800 italic .72rem/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;padding:5px 4px 4px;transform:skewX(-10deg);box-shadow:0 4px 10px rgba(0,0,0,.4)}
 @media (min-width:900px){.cat{margin:0}.cat .fr{padding:2px 0 8px}.cat .fl h3{margin:0 0 8px}.pc{width:150px}.hero{margin:0 0 22px}.hero .pc.big{width:170px}.hero h2{font-size:2.3rem}}
 .fotobox{display:flex;gap:12px;align-items:center;margin-bottom:10px}
 .fotobox .pv{width:64px;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#232320;display:grid;place-items:center;flex:0 0 auto}
@@ -378,6 +386,6 @@ main.anim .mm .fech div{animation:mmv .45s cubic-bezier(.2,.9,.3,1.2) both;anima
 <div id="app"><div class="login"><img src="icons/icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
