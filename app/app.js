@@ -230,20 +230,15 @@ function marcos() {
   var a = iso(addDays(t, -30)), b = iso(addDays(t, 60));
   return out.filter(function (m) { return m.d >= a && m.d <= b; }).sort(function (x, y) { return x.d < y.d ? -1 : 1; });
 }
-/* busca a foto de perfil pelo serviço externo unavatar.io (pode falhar; o @ é enviado a ele) */
-function buscaFotoIG(handle) {
-  var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
-  return fetch("https://unavatar.io/instagram/" + encodeURIComponent(handle) + "?fallback=false", { signal: ctl ? ctl.signal : undefined, referrerPolicy: "no-referrer", credentials: "omit" })
-    .then(function (r) { clearTimeout(tm); if (r.status === 429) throw new Error("limite"); if (!r.ok) throw new Error("nao"); var ct = r.headers.get("content-type") || ""; if (ct.indexOf("image") !== 0) throw new Error("nao"); return r.blob(); })
-    .then(function (bl) { if (bl.size < 600) throw new Error("nao"); return reduzFoto(bl); });
-}
 function reduzFoto(file) {
   return new Promise(function (ok, erro) {
     var img = new Image(), url = URL.createObjectURL(file);
     img.onload = function () {
       var W = 240, H = 360, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-      var r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r, ctx = cv.getContext("2d");
-      ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); URL.revokeObjectURL(url);
+      var sx = 0, sy = 0, sw = img.width, sh = img.height, ctx = cv.getContext("2d");
+      if (sh / sw > 1.7) { sw = sh = img.width * .82; sx = (img.width - sw) / 2; sy = (img.height - sh) / 2; } // print do celular: pega a foto ampliada no meio
+      var r = Math.max(W / sw, H / sh), w = sw * r, h = sh * r;
+      ctx.drawImage(img, sx, sy, sw, sh, (W - w) / 2, (H - h) / 2, w, h); URL.revokeObjectURL(url);
       var q = .72, out = cv.toDataURL("image/webp", q); if (out.indexOf("data:image/webp") !== 0) out = cv.toDataURL("image/jpeg", q);
       while (out.length > 55000 && q > .3) { q -= .12; out = cv.toDataURL(out.indexOf("webp") > 0 ? "image/webp" : "image/jpeg", q); }
       ok(out);
@@ -1080,22 +1075,13 @@ function openProspect(p, etapa) {
   var sh = document.createElement("div"); sh.className = "sheet"; sh.id = "sheet";
   sh.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="sh-t"><h2 id="sh-t">' + (isNew ? "Novo contato" : esc(p.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' +
     (isNew ? "" : '<div class="seg"><button class="sm" data-copy="copy1">Copiar 1ª DM</button><button class="sm" data-copy="copylb">Copiar lembrete</button><button class="sm" data-copy="copy2">Copiar 2ª mensagem</button>' + (p.handle ? '<a class="btn sm" href="https://instagram.com/' + encodeURIComponent(String(p.handle).replace(/^@/, "")) + '" target="_blank" rel="noopener">Abrir perfil</a>' : "") + (p.cliente_id && find("clientes", p.cliente_id) ? '<button class="sm" data-cli="' + p.cliente_id + '">Ver cliente</button>' : ["conversando", "proposta", "fechou"].indexOf(p.etapa) >= 0 ? '<button class="sm p" data-virou="' + p.id + '">Virou cliente</button>' : "") + "</div>") +
-    '<form id="f-p"><div class="fotobox"><div class="pv" id="p-fpv">' + (p.foto ? '<img src="' + p.foto + '" alt="">' : '<span>' + esc(iniciais(p.nome)) + "</span>") + '</div><div><label class="btn sm" for="p-foto">' + (p.foto ? "Trocar foto" : "Escolher foto") + '</label><input id="p-foto" type="file" accept="image/*" hidden><button type="button" class="sm" id="p-fbusca">Buscar pelo @</button><button type="button" class="sm ghost" id="p-frem"' + (p.foto ? "" : " hidden") + '>Remover foto</button><p class="sub" style="margin-top:4px">Use um print do perfil ou Buscar pelo @ (usa o serviço unavatar.io e pode falhar). A foto fica guardada só no seu app.</p></div></div><div class="f"><label for="p-nome">Nome</label><input id="p-nome" name="nome" required value="' + esc(p.nome || "") + '"></div><div class="f2"><div class="f"><label for="p-handle">Instagram</label><input id="p-handle" name="handle" placeholder="@perfil" value="' + esc(p.handle || "") + '"></div><div class="f"><label for="p-etapa">Etapa</label><select id="p-etapa" name="etapa">' + ETAPAS.map(function (e) { return '<option value="' + e[0] + '"' + (p.etapa === e[0] ? " selected" : "") + ">" + e[1] + "</option>"; }).join("") + '</select></div></div><div class="f"><label for="p-com">Ideia de comentário (aquecimento)</label><input id="p-com" name="comentario" value="' + esc(p.comentario || "") + '"></div><div class="f"><label for="p-gan">Gancho da DM</label><input id="p-gan" name="gancho" value="' + esc(p.gancho || "") + '"></div><div class="f2"><div class="f"><label for="p-dm">DM enviada em</label><input id="p-dm" name="dm_em" type="date" value="' + esc(p.dm_em || (isNew && etapa === "abordado" ? tI() : "")) + '"></div><div class="f"><label for="p-rt">Retomar em</label><input id="p-rt" name="retomar_em" type="date" value="' + esc(p.retomar_em || "") + '"></div></div><div class="f"><label for="p-notas">Anotações</label><textarea id="p-notas" name="notas">' + esc(p.notas || "") + '</textarea></div><button class="p" type="submit">' + (isNew ? "Adicionar" : "Salvar") + "</button>" + (isNew ? "" : '<button type="button" class="danger" data-del="' + p.id + '">Excluir contato</button>') + "</form></div>";
+    '<form id="f-p"><div class="fotobox"><div class="pv" id="p-fpv">' + (p.foto ? '<img src="' + p.foto + '" alt="">' : '<span>' + esc(iniciais(p.nome)) + "</span>") + '</div><div><label class="btn sm" for="p-foto">' + (p.foto ? "Trocar foto" : "Escolher foto") + '</label><input id="p-foto" type="file" accept="image/*" hidden><button type="button" class="sm ghost" id="p-frem"' + (p.foto ? "" : " hidden") + '>Remover foto</button><p class="sub" style="margin-top:4px">No Instagram, toque na foto do perfil para ampliar, tire um print e escolha aqui: o app recorta no meio. Fica guardada só no seu app.</p></div></div><div class="f"><label for="p-nome">Nome</label><input id="p-nome" name="nome" required value="' + esc(p.nome || "") + '"></div><div class="f2"><div class="f"><label for="p-handle">Instagram</label><input id="p-handle" name="handle" placeholder="@perfil" value="' + esc(p.handle || "") + '"></div><div class="f"><label for="p-etapa">Etapa</label><select id="p-etapa" name="etapa">' + ETAPAS.map(function (e) { return '<option value="' + e[0] + '"' + (p.etapa === e[0] ? " selected" : "") + ">" + e[1] + "</option>"; }).join("") + '</select></div></div><div class="f"><label for="p-com">Ideia de comentário (aquecimento)</label><input id="p-com" name="comentario" value="' + esc(p.comentario || "") + '"></div><div class="f"><label for="p-gan">Gancho da DM</label><input id="p-gan" name="gancho" value="' + esc(p.gancho || "") + '"></div><div class="f2"><div class="f"><label for="p-dm">DM enviada em</label><input id="p-dm" name="dm_em" type="date" value="' + esc(p.dm_em || (isNew && etapa === "abordado" ? tI() : "")) + '"></div><div class="f"><label for="p-rt">Retomar em</label><input id="p-rt" name="retomar_em" type="date" value="' + esc(p.retomar_em || "") + '"></div></div><div class="f"><label for="p-notas">Anotações</label><textarea id="p-notas" name="notas">' + esc(p.notas || "") + '</textarea></div><button class="p" type="submit">' + (isNew ? "Adicionar" : "Salvar") + "</button>" + (isNew ? "" : '<button type="button" class="danger" data-del="' + p.id + '">Excluir contato</button>') + "</form></div>";
   document.body.appendChild(sh);
   sh.addEventListener("click", function (e) { if (e.target === sh) sh.remove(); var c = e.target.closest("[data-copy]"); if (c) copy(m[c.dataset.copy], "Mensagem copiada"); });
   var fotoNova;
   $("p-foto").addEventListener("change", function (e) {
     var fl = e.target.files && e.target.files[0]; if (!fl) return;
     reduzFoto(fl).then(function (url) { fotoNova = url; $("p-fpv").innerHTML = '<img src="' + url + '" alt="">'; $("p-frem").hidden = false; }).catch(function () { toast("Não consegui ler essa imagem"); });
-  });
-  $("p-fbusca").addEventListener("click", function () {
-    var b = $("p-fbusca"), hd = String($("p-handle").value || "").trim().replace(/^@/, "").replace(/.*instagram\.com\//i, "").replace(/[/?#].*$/, "");
-    if (!hd) { toast("Preencha o Instagram do contato primeiro"); return; }
-    if (!navigator.onLine) { toast("Precisa de internet para buscar a foto"); return; }
-    b.disabled = true; b.textContent = "Buscando…";
-    buscaFotoIG(hd).then(function (url) { fotoNova = url; $("p-fpv").innerHTML = '<img src="' + url + '" alt="">'; $("p-frem").hidden = false; toast("Foto encontrada. Toque em Salvar"); })
-      .catch(function (er) { toast(er && er.message === "limite" ? "Limite de buscas do dia atingido. Use um print" : "Não achei a foto desse perfil. Use um print"); })
-      .then(function () { b.disabled = false; b.textContent = "Buscar pelo @"; });
   });
   $("p-frem").addEventListener("click", function () { fotoNova = null; $("p-fpv").innerHTML = "<span>" + esc(iniciais(p.nome)) + "</span>"; $("p-frem").hidden = true; });
   $("f-p").addEventListener("submit", function (e) {
