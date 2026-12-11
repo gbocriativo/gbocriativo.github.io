@@ -368,6 +368,61 @@ main.anim .mm .fech div{animation:mmv .45s cubic-bezier(.2,.9,.3,1.2) both;anima
 @keyframes lk-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes lk-pulso{0%{box-shadow:0 0 0 0 rgba(59,130,246,.35)}70%{box-shadow:0 0 0 18px rgba(59,130,246,0)}100%{box-shadow:0 0 0 0 rgba(59,130,246,0)}}
 @media (prefers-reduced-motion:reduce){#lock *{animation:none!important}}
+/* ================= refino minimalista (10/12/2026): combina com a abertura ================= */
+body::before{background:radial-gradient(900px 420px at 15% -10%,rgba(59,130,246,.12),transparent 60%)}
+h1{font-style:normal;font-weight:700;text-transform:none;letter-spacing:0;font-size:2.1rem}
+h1::before{width:8px;height:8px;border-radius:50%;transform:none;background:var(--blue);box-shadow:0 0 12px var(--glow);margin-right:12px;align-self:center}
+h2{text-transform:none;letter-spacing:.01em;font-size:1.18rem;font-weight:700}
+h2::before{display:none}
+.card{background:#161614;box-shadow:none;border-radius:18px}
+.tile{background:#161614;box-shadow:none;border-radius:18px}
+.tile::before,.tile::after{display:none}
+.tile .k{font-family:var(--font);font-weight:500;font-size:.78rem;letter-spacing:0;text-transform:none;color:var(--muted)}
+.tile .v,.big{text-shadow:none}
+.bar{transform:none;border-radius:99px;height:6px}
+.bar i,.bar.b i{border-radius:99px;background-image:none;box-shadow:none}
+.bar.b i{background:var(--blue)}
+.cd{transform:none;border-radius:8px}
+.chip{font-family:var(--font);text-transform:none;letter-spacing:0;font-weight:600;font-size:.74rem;border-radius:99px;padding:3px 9px}
+.tag{font-family:var(--font);letter-spacing:.02em;font-weight:600;font-size:.74rem;text-transform:none}
+button.p,.btn.p{background:var(--blue);border-color:var(--blue);box-shadow:none}
+button.p:not(.ico):not(.sm),.btn.p:not(.sm){clip-path:none;border-radius:12px;letter-spacing:0}
+.seg button{font-family:var(--font);text-transform:none;letter-spacing:0;font-weight:600;font-size:.86rem}
+.seg button[aria-pressed=true]{box-shadow:none}
+nav a,nav .mais{font-family:var(--font);text-transform:none;letter-spacing:0;font-weight:500;font-size:.7rem}
+nav a[aria-current=page]::before,nav .mais[aria-current=page]::before{box-shadow:none}
+nav a[aria-current=page] svg,nav .mais[aria-current=page] svg{filter:none}
+.agora{background:#161614}
+.agora b{text-transform:none;letter-spacing:0;font-size:1.3rem}
+.agora .k{font-family:var(--font);letter-spacing:0;text-transform:none;font-weight:500;font-size:.78rem}
+.fech div{background:#1c1c19}
+.fech span{font-family:var(--font);letter-spacing:0;text-transform:none;font-weight:500;font-size:.74rem}
+.slots span{transform:none;border-radius:8px}
+.sheet>div{border-top:0;border-image:none}
+.placar{background:#161614;border-color:var(--line);box-shadow:none;border-radius:18px}
+.placar::after{display:none}
+.placar .pt span{font-family:var(--font);letter-spacing:0;text-transform:none;font-weight:500;font-size:.78rem}
+.placar .pn{background:none;text-shadow:none;font-size:3.2rem;padding:0}
+.placar .px{font-style:normal;margin-top:18px}
+.inv{transform:none;border-radius:99px;font-style:normal;text-transform:none;letter-spacing:0;font-size:.82rem;padding:5px 11px}
+.mm-tag{transform:none;border-radius:99px;font-style:normal;letter-spacing:.04em;text-transform:none;font-size:.72rem;padding:4px 9px}
+.cat .fl h3{font-style:normal;text-transform:none;letter-spacing:0;font-size:1.2rem}
+.pc .nm{font-style:normal}
+.pc .ac{transform:none;border-radius:6px;font-style:normal}
+.hero h2{font-style:normal;text-transform:none}
+.mais-dia h2{margin-bottom:4px}
+.md{border-top:1px solid var(--line)}
+.md:first-of-type{border-top:0}
+.md-h{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:14px 2px;cursor:pointer;color:var(--paper);font-weight:600;font-size:.95rem}
+.md-h span{display:flex;align-items:center;gap:8px;flex:1}
+.md-h small{color:var(--muted);font-weight:500;font-size:.8rem}
+.md-h svg{color:var(--muted);transition:transform .2s}
+.md.on .md-h svg{transform:rotate(180deg)}
+.md-h .pt{width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 3px rgba(240,140,14,.15)}
+.md-c{padding:0 0 12px}
+.md-c .card{background:none;border:0;padding:0;margin:0;box-shadow:none}
+.md-c .card>h2{display:none}
+.ftabs{margin:4px 0 12px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -377,6 +432,6 @@ main.anim .mm .fech div{animation:mmv .45s cubic-bezier(.2,.9,.3,1.2) both;anima
 <div id="app"><div class="login"><img src="icons/icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=29"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>
