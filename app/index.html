@@ -308,16 +308,6 @@ main.anim .bar i{transform-origin:left;animation:enche .9s cubic-bezier(.2,.8,.2
 main.anim .mm .fech div{animation:mmv .45s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(.25s + var(--k,0) * 90ms)}
 @keyframes mmv{0%{opacity:0;transform:rotateX(80deg) translateY(-6px)}100%{opacity:1;transform:none}}
 /* tela de bloqueio: intervalo de jogo */
-#lock{background:radial-gradient(ellipse at 50% 38%,rgba(59,130,246,.2),transparent 60%),repeating-linear-gradient(115deg,transparent 0 46px,rgba(59,130,246,.05) 46px 48px),#0e0e0c}
-#lock .lk-bug{position:absolute;top:calc(16px + env(safe-area-inset-top));right:16px;display:flex;align-items:center;gap:6px}
-#lock .lk-bug b{background:#3b82f6;color:#fff;font:800 italic .78rem/1 var(--cond);padding:5px 7px 4px;transform:skewX(-14deg)}
-#lock .lk-bug span{font:700 .66rem/1 var(--cond);letter-spacing:.18em;color:#a9a698}
-#lock .lk-clk{position:absolute;top:calc(18px + env(safe-area-inset-top));left:18px;font:700 .72rem/1 var(--cond);letter-spacing:.16em;color:#a9a698}
-#lock .lk-sc{display:flex;flex-direction:column;align-items:center;transform:skewX(-12deg);box-shadow:0 12px 30px rgba(0,0,0,.5)}
-#lock .lk-sc .a{display:flex}#lock .lk-sc .a b{background:#f08c0e;color:#0e0e0c;font:800 italic 1rem/1 var(--cond);letter-spacing:.1em;padding:9px 12px;text-transform:uppercase}#lock .lk-sc .a strong{background:#f4f2ea;color:#0e0e0c;font:800 italic 2.1rem/1 var(--cond);padding:4px 16px 2px;letter-spacing:.02em}
-#lock .lk-sc .c{align-self:stretch;background:#3b82f6;color:#fff;font:700 .78rem/1 var(--cond);letter-spacing:.2em;text-transform:uppercase;padding:7px 14px;text-align:center}
-#lock .lk-t{font:800 italic 3.2rem/1 var(--cond);font-variant-numeric:tabular-nums;color:#f4f2ea;text-shadow:0 0 18px rgba(59,130,246,.5)}
-#lock button.p{clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);border-radius:0}
 @media (prefers-reduced-motion:reduce){#gol .gb,#gol .gn .on{display:none}#gol *,#gol,#corte i,.placar .pn.flip,main.anim .mm .fech div{animation:none!important;clip-path:none!important}#gol{animation:g-bg 2.75s ease forwards!important}#corte{display:none}}
 /* catálogo da prospecção (estilo Netflix) */
 .seg.vw{margin:0 0 12px}
@@ -363,6 +353,21 @@ main.anim .mm .fech div{animation:mmv .45s cubic-bezier(.2,.9,.3,1.2) both;anima
 .fotobox .pv{width:64px;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#232320;display:grid;place-items:center;flex:0 0 auto}
 .fotobox .pv img{width:100%;height:100%;object-fit:cover}
 .fotobox .pv span{font:800 italic 1.4rem var(--cond);color:var(--blue)}
+/* tela de bloqueio no estilo da abertura (minimalista) */
+#lock{background:radial-gradient(circle at 50% 40%,rgba(59,130,246,.16),transparent 55%),#0e0e0c;gap:0;justify-content:center}
+#lock .lk-lg{position:relative;width:96px;aspect-ratio:330/345;animation:lk-in .6s cubic-bezier(.2,.8,.2,1) both}
+#lock .lk-lg svg{width:100%;height:100%;display:block;filter:drop-shadow(0 8px 30px rgba(59,130,246,.35))}
+#lock .lk-sheen{position:absolute;inset:0;-webkit-mask:url("data:image/svg+xml,%3Csvg%20viewBox%3D%2245%2040%20330%20345%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20transform%3D%22translate%28200%2C200%29%20skewX%28-11%29%20translate%28-200%2C-200%29%22%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M114%2C150%20H170%20Q214%2C150%20214%2C194%20V250%20Q214%2C294%20170%2C294%20H114%20Q70%2C294%2070%2C250%20V194%20Q70%2C150%20114%2C150%20Z%20M124%2C194%20H160%20Q170%2C194%20170%2C204%20V240%20Q170%2C250%20160%2C250%20H124%20Q114%2C250%20114%2C240%20V204%20Q114%2C194%20124%2C194%20Z%22%20%20fill-rule%3D%22evenodd%22/%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M230%2C150%20H286%20Q330%2C150%20330%2C194%20V250%20Q330%2C294%20286%2C294%20H230%20Q186%2C294%20186%2C250%20V194%20Q186%2C150%20230%2C150%20Z%20M240%2C194%20H276%20Q286%2C194%20286%2C204%20V240%20Q286%2C250%20276%2C250%20H240%20Q230%2C250%20230%2C240%20V204%20Q230%2C194%20240%2C194%20Z%22%20%20fill-rule%3D%22evenodd%22/%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M178%2C64%20L222%2C52%20V340%20Q222%2C372%20190%2C372%20H184%20L178%2C328%20Z%22%20/%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M184%2C372%20H98%20Q76%2C372%2076%2C350%20V316%20L120%2C310%20V328%20H184%20Z%22%20/%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M178%2C328%20L222%2C340%20Q222%2C372%20190%2C372%20H184%20Z%22%20/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20viewBox%3D%2245%2040%20330%20345%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%20transform%3D%22translate%28200%2C200%29%20skewX%28-11%29%20translate%28-200%2C-200%29%22%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M114%2C150%20H170%20Q214%2C150%20214%2C194%20V250%20Q214%2C294%20170%2C294%20H114%20Q70%2C294%2070%2C250%20V194%20Q70%2C150%20114%2C150%20Z%20M124%2C194%20H160%20Q170%2C194%20170%2C204%20V240%20Q170%2C250%20160%2C250%20H124%20Q114%2C250%20114%2C240%20V204%20Q114%2C194%20124%2C194%20Z%22%20%20fill-rule%3D%22evenodd%22/%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M230%2C150%20H286%20Q330%2C150%20330%2C194%20V250%20Q330%2C294%20286%2C294%20H230%20Q186%2C294%20186%2C250%20V194%20Q186%2C150%20230%2C150%20Z%20M240%2C194%20H276%20Q286%2C194%20286%2C204%20V240%20Q286%2C250%20276%2C250%20H240%20Q230%2C250%20230%2C240%20V204%20Q230%2C194%20240%2C194%20Z%22%20%20fill-rule%3D%22evenodd%22/%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M178%2C64%20L222%2C52%20V340%20Q222%2C372%20190%2C372%20H184%20L178%2C328%20Z%22%20/%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M184%2C372%20H98%20Q76%2C372%2076%2C350%20V316%20L120%2C310%20V328%20H184%20Z%22%20/%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M178%2C328%20L222%2C340%20Q222%2C372%20190%2C372%20H184%20Z%22%20/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;overflow:hidden}
+#lock .lk-sheen i{position:absolute;top:-20%;bottom:-20%;width:40%;left:-60%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);transform:skewX(-20deg);animation:sp-sheen .7s ease-in-out .35s forwards}
+#lock .lk-wm{margin-top:16px;font:800 italic 1.7rem/1 var(--cond);color:#f4f2ea;animation:lk-in .6s ease-out .12s both}#lock .lk-wm b{color:#3b82f6;font-weight:800}
+#lock .lk-msg{margin:10px 0 44px;color:#8f8d83;font-size:.85rem;animation:lk-in .6s ease-out .2s both}
+#lock .lk-fp{width:76px!important;height:76px;min-height:0;max-width:none!important;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(59,130,246,.1);border:1.5px solid rgba(59,130,246,.55);color:#3b82f6;box-shadow:0 0 0 0 rgba(59,130,246,.35);animation:lk-in .6s ease-out .28s both,lk-pulso 2.4s ease-out 1s infinite}
+#lock .lk-fp svg{width:40px!important;height:40px!important;margin:0!important}
+#lock .lk-dica{margin-top:12px;color:#a9a698;font:700 .72rem/1 var(--cond);letter-spacing:.18em;text-transform:uppercase;animation:lk-in .6s ease-out .32s both}
+#lock .lk-sair{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:auto!important;max-width:none!important;background:none;border:0;color:#6b6a62;font-size:.8rem;min-height:0;padding:8px 12px}
+@keyframes lk-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes lk-pulso{0%{box-shadow:0 0 0 0 rgba(59,130,246,.35)}70%{box-shadow:0 0 0 18px rgba(59,130,246,0)}100%{box-shadow:0 0 0 0 rgba(59,130,246,0)}}
+@media (prefers-reduced-motion:reduce){#lock *{animation:none!important}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -372,6 +377,6 @@ main.anim .mm .fech div{animation:mmv .45s cubic-bezier(.2,.9,.3,1.2) both;anima
 <div id="app"><div class="login"><img src="icons/icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>
