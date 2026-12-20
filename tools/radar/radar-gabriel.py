@@ -13,7 +13,6 @@ Formato do JSON:
        {"manchete": "...", "texto": "...", "importa": "...", "fonte": "g1", "link": "https://...", "checar": false}
     ], "vazio": "Sem mudança relevante hoje"}   # "vazio" opcional, usado quando noticias = []
   ],
-  "pauta": [{"titulo": "...", "gancho": "..."}],   # opcional
   "tipo": "Radar diário",            # opcional; no domingo use "Resumo da semana"
   "sub": "...",                      # opcional; troca o subtítulo padrão
   "dia": {"clima": [{"rotulo": "Rio", "valor": "32°", "detalhe": "chuva à tarde"}], "transporte": "Trens da SuperVia normais..."},  # opcional, vai no topo
@@ -56,11 +55,6 @@ def montar(d):
         temas += (f'<section class="tema"><p class="eb">Tema {k:02d}</p>'
                   f'<h2>{e(t.get("titulo"))}</h2>{extra}{corpo}</section>')
     resumo = "".join(f"<li>{e(x)}</li>" for x in d.get("resumo", []))
-    pauta = ""
-    if d.get("pauta"):
-        pauta = ('<section class="tema"><p class="eb">Para os mentorados</p><h2>Pauta do dia</h2>'
-                 + "".join(f'<div class="pt"><b>{e(p.get("titulo"))}</b><p>{e(p.get("gancho"))}</p></div>' for p in d["pauta"])
-                 + "</section>")
     dia = d.get("dia") or {}
     topo = ""
     if dia.get("clima") or dia.get("transporte"):
@@ -121,7 +115,7 @@ footer p+p{{margin-top:8px}}
 <header><p class="eb">{e(d.get('tipo') or 'Radar diário')}</p><h1>{e(d.get('data'))}</h1>
 <p class="sub">{e(d.get('sub') or 'Economia, investimentos, Rio, Nova Iguaçu, tecnologia, esporte, marketing e redes sociais, em cerca de 10 minutos.')}</p></header>
 <div class="res"><p class="eb">Em 30 segundos</p><h2>O que mais importa hoje</h2><ul>{resumo}</ul></div>
-{topo}{agenda}{temas}{olho}{pauta}
+{topo}{agenda}{temas}{olho}
 <footer><p><b style="color:{C['mut']}">Fontes:</b> {fontes}</p><p>gbocriativo · radar gerado pelo Claude. Confira os itens marcados com ⚠️ antes de usar.</p></footer>
 </body></html>"""
 
