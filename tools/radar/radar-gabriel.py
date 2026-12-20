@@ -14,6 +14,12 @@ Formato do JSON:
     ], "vazio": "Sem mudança relevante hoje"}   # "vazio" opcional, usado quando noticias = []
   ],
   "pauta": [{"titulo": "...", "gancho": "..."}],   # opcional
+  "tipo": "Radar diário",            # opcional; no domingo use "Resumo da semana"
+  "sub": "...",                      # opcional; troca o subtítulo padrão
+  "dia": {"clima": [{"rotulo": "Rio", "valor": "32°", "detalhe": "chuva à tarde"}], "transporte": "Trens da SuperVia normais..."},  # opcional, vai no topo
+  "agenda": [{"quando": "Qua 17/12", "evento": "Copom decide a Selic"}],   # opcional (segunda-feira)
+  "olho": {"titulo": "...", "texto": "..."},   # opcional, "Fique de olho" no fim
+  # em cada notícia, opcional: "explica": "Entenda: ..." (explicação simples de um termo)
   "fontes": [{"nome": "g1", "link": "https://..."}]
 }
 """
@@ -31,6 +37,8 @@ def noticia(n):
     chk = '<span class="chk">⚠️ checar</span>' if n.get("checar") else ""
     fonte = f'<a class="src" href="{e(n.get("link"))}">{e(n.get("fonte") or "fonte")} ↗</a>' if n.get("link") else ""
     imp = f'<p class="imp"><b>Por que importa</b>{e(n.get("importa"))}</p>' if n.get("importa") else ""
+    if n.get("explica"):
+        imp += f'<p class="exp">{e(n.get("explica"))}</p>'
     return (f'<article class="nw"><h3>{e(n.get("manchete"))}{chk}</h3>'
             f'<p>{e(n.get("texto"))}</p>{imp}{fonte}</article>')
 
@@ -53,6 +61,19 @@ def montar(d):
         pauta = ('<section class="tema"><p class="eb">Para os mentorados</p><h2>Pauta do dia</h2>'
                  + "".join(f'<div class="pt"><b>{e(p.get("titulo"))}</b><p>{e(p.get("gancho"))}</p></div>' for p in d["pauta"])
                  + "</section>")
+    dia = d.get("dia") or {}
+    topo = ""
+    if dia.get("clima") or dia.get("transporte"):
+        ch = "".join(f'<div class="ind cl"><span>{e(c.get("rotulo"))}</span><b>{e(c.get("valor"))}</b><i>{e(c.get("detalhe"))}</i></div>' for c in dia.get("clima", []))
+        tr = f'<p class="trans"><b>Transporte</b>{e(dia.get("transporte"))}</p>' if dia.get("transporte") else ""
+        topo = f'<section class="tema"><p class="eb">Antes de sair</p><h2>Clima e transporte</h2>' + (f'<div class="inds" style="margin-bottom:10px">{ch}</div>' if ch else "") + tr + "</section>"
+    agenda = ""
+    if d.get("agenda"):
+        agenda = ('<section class="tema"><p class="eb">Para a semana</p><h2>Agenda da semana</h2><div class="ag">'
+                  + "".join(f'<div><b>{e(a.get("quando"))}</b><span>{e(a.get("evento"))}</span></div>' for a in d["agenda"]) + "</div></section>")
+    olho = ""
+    if d.get("olho"):
+        o = d["olho"]; olho = f'<section class="tema"><div class="pt"><p class="eb" style="color:{C["laranja"]}">Fique de olho</p><b>{e(o.get("titulo"))}</b><p>{e(o.get("texto"))}</p></div></section>'
     fontes = ", ".join(f'<a href="{e(f.get("link"))}">{e(f.get("nome"))}</a>' for f in d.get("fontes", []))
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>
 *{{box-sizing:border-box;margin:0;padding:0}}
@@ -88,14 +109,19 @@ h1{{font-size:38px;line-height:1.1;font-weight:700;letter-spacing:-.5px}}
 .vazio{{color:{C['mut2']};font-style:italic;background:{C['card']};border-radius:12px;padding:14px 18px}}
 .pt{{background:{C['card']};border-top:3px solid {C['laranja']};border-radius:12px;padding:14px 18px;margin-bottom:10px}}
 .pt p{{color:{C['mut']};font-size:14px;margin-top:3px}}
+.exp{{margin-top:8px;font-size:13px;color:{C['mut']};background:{C['bg2']};border-radius:8px;padding:8px 10px}}
+.cl i{{display:block;margin-left:0!important}} .trans{{background:{C['card']};border-radius:12px;padding:12px 16px;font-size:14px;color:{C['txt']}}}
+.trans b{{display:block;color:{C['laranja']};font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase}}
+.ag{{background:{C['card']};border-radius:12px;padding:6px 16px}} .ag div{{display:flex;gap:14px;padding:9px 0;border-top:1px solid {C['line']};font-size:14px}}
+.ag div:first-child{{border-top:0}} .ag b{{flex:none;width:90px;color:{C['laranja']};font-weight:600}} .ag span{{color:{C['txt']}}}
 footer{{border-top:1px solid {C['line']};padding-top:16px;color:{C['mut2']};font-size:11.5px}}
 footer p+p{{margin-top:8px}}
 </style></head><body>
 <div class="logo"><span>gbo</span>criativo</div>
-<header><p class="eb">Radar diário</p><h1>{e(d.get('data'))}</h1>
-<p class="sub">Economia, Rio, Nova Iguaçu, tecnologia, esporte, marketing e redes sociais, em cerca de 10 minutos.</p></header>
+<header><p class="eb">{e(d.get('tipo') or 'Radar diário')}</p><h1>{e(d.get('data'))}</h1>
+<p class="sub">{e(d.get('sub') or 'Economia, investimentos, Rio, Nova Iguaçu, tecnologia, esporte, marketing e redes sociais, em cerca de 10 minutos.')}</p></header>
 <div class="res"><p class="eb">Em 30 segundos</p><h2>O que mais importa hoje</h2><ul>{resumo}</ul></div>
-{temas}{pauta}
+{topo}{agenda}{temas}{olho}{pauta}
 <footer><p><b style="color:{C['mut']}">Fontes:</b> {fontes}</p><p>gbocriativo · radar gerado pelo Claude. Confira os itens marcados com ⚠️ antes de usar.</p></footer>
 </body></html>"""
 
