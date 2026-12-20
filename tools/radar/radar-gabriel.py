@@ -93,7 +93,7 @@ footer p+p{{margin-top:8px}}
 </style></head><body>
 <div class="logo"><span>gbo</span>criativo</div>
 <header><p class="eb">Radar diário</p><h1>{e(d.get('data'))}</h1>
-<p class="sub">Economia, Rio, tecnologia, esporte, marketing e redes sociais, em cerca de 10 minutos.</p></header>
+<p class="sub">Economia, Rio, Nova Iguaçu, tecnologia, esporte, marketing e redes sociais, em cerca de 10 minutos.</p></header>
 <div class="res"><p class="eb">Em 30 segundos</p><h2>O que mais importa hoje</h2><ul>{resumo}</ul></div>
 {temas}{pauta}
 <footer><p><b style="color:{C['mut']}">Fontes:</b> {fontes}</p><p>gbocriativo · radar gerado pelo Claude. Confira os itens marcados com ⚠️ antes de usar.</p></footer>
