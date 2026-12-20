@@ -399,6 +399,50 @@ function sheet(html, id) {
   return sh;
 }
 function closeSheet() { var s = $("sheet"); if (s) s.remove(); det = null; }
+/* ---------- resultados do ciclo (ficha do cliente) ---------- */
+function cicloStats(c) {
+  var ini = c.inicio || "0000", fim = c.fim || "9999", sems = c.inicio && c.fim ? Math.max(1, Math.round(diff(c.inicio, c.fim) / 7)) : null;
+  var ks = D.kpis.filter(function (k) { return k.cliente_id === c.id && k.semana >= iso(addDays(parse(ini) || new Date(0), -6)) && k.semana <= fim; }).sort(function (a, b) { return a.semana < b.semana ? -1 : 1; });
+  function soma(k) { var t = 0, ok = false; ks.forEach(function (x) { if (x[k] != null) { t += Number(x[k]); ok = true; } }); return ok ? t : null; }
+  function media(arr, k) { var v = arr.filter(function (x) { return x[k] != null; }); return v.length ? v.reduce(function (a, x) { return a + Number(x[k]); }, 0) / v.length : null; }
+  var n = ks.length, q = n >= 4 ? 2 : 1, ini2 = ks.slice(0, q), fim2 = ks.slice(-q);
+  var best = ks.filter(function (k) { return k.alcance != null; }).sort(function (a, b) { return Number(b.alcance) - Number(a.alcance); })[0] || null;
+  var vids = D.videos.filter(function (v) { return v.cliente_id === c.id && v.status === "entregue" && (v.entregue_em || v.recebido || "") .slice(0, 10) >= ini && (v.entregue_em || v.recebido || "").slice(0, 10) <= fim; }).length;
+  return { ks: ks, n: n, sems: sems, best: best, vids: vids, views: soma("visualizacoes"), seg: soma("seguidores"), inter: soma("interacoes"), engM: media(ks, "engajamento"),
+    comp: n >= 2 ? { alcance: [media(ini2, "alcance"), media(fim2, "alcance")], visualizacoes: [media(ini2, "visualizacoes"), media(fim2, "visualizacoes")], engajamento: [media(ini2, "engajamento"), media(fim2, "engajamento")] } : null };
+}
+function varPct(a, b, pp) { if (a == null || b == null || (!pp && !Number(a))) return null; return pp ? b - a : (b - a) / a * 100; }
+function cardCiclo(c) {
+  var s = cicloStats(c), ment = c.servico === "mentoria", nome = esc(first(c.nome));
+  var h = '<section class="card"><h2>Resultados do ciclo <small>' + (c.inicio ? fmtD(c.inicio) + " a " + fmtD(c.fim) : "todo o período") + "</small></h2>";
+  if (!s.n) {
+    h += '<p class="sub">Ainda não há números de ' + nome + " neste ciclo. Registre as semanas (Insights do Instagram) para chegar na renovação com provas: alcance, visualizações, seguidores e o post de destaque.</p>";
+  } else {
+    h += '<p class="sub" style="margin:0 0 8px">' + plural(s.n, "semana registrada", "semanas registradas") + (s.sems ? " de " + s.sems : "") + (s.sems && s.n < s.sems - 1 ? " · faltam semanas, os totais ficam menores que o real" : "") + "</p>";
+    function tile(l, v, sub) { return '<div class="tile"><div class="k">' + l + '</div><div class="v">' + v + '</div>' + (sub ? '<p class="sub">' + sub + "</p>" : "") + "</div>"; }
+    function sv(k, pp) { if (!s.comp) return ""; var a = s.comp[k][0], b = s.comp[k][1], d = varPct(a, b, pp); if (d == null) return ""; return 'início → fim: <span style="color:' + (d >= 0 ? "var(--good)" : "var(--bad)") + '">' + (d >= 0 ? "+" : "") + nf(d, pp ? 1 : 0) + (pp ? " p.p." : "%") + "</span>"; }
+    h += '<div class="tiles">' + tile("Visualizações", kf(s.views), sv("visualizacoes")) + tile("Alcance semanal", kf(s.comp ? s.comp.alcance[1] : s.ks[0].alcance), sv("alcance")) + tile("Seguidores ganhos", s.seg != null ? (s.seg > 0 ? "+" : "") + nf(s.seg) : "—", "") + tile("Engajamento médio", s.engM != null ? nf(s.engM, 1) + "%" : "—", sv("engajamento", true)) + "</div>";
+    if (s.best) h += '<div class="row" style="margin-top:8px"><span class="chip b">melhor</span><div class="m"><b>Semana de ' + fmtD(s.best.semana) + " · " + kf(s.best.alcance) + " alcançados</b>" + (s.best.nota ? "<p>" + esc(s.best.nota) + "</p>" : "") + "</div></div>";
+  }
+  var extra = [];
+  if (ment) { var u = usoSessoes(c); extra.push(plural(u.usadas, "sessão feita", "sessões feitas") + (u.total ? " de " + u.total : "")); }
+  if (c.edicao && s.vids) extra.push(plural(s.vids, "vídeo entregue", "vídeos entregues"));
+  if (extra.length) h += '<p class="sub" style="margin:8px 0 0">' + extra.join(" · ") + "</p>";
+  h += '<div class="seg" style="margin-top:10px"><button class="sm p" data-knewc="' + c.id + '">+ Semana</button>' + (s.n ? '<button class="sm" data-ccopy="' + c.id + '">Copiar resumo</button>' : "") + '<button class="sm" data-vres="' + c.id + '">Gráficos e planilha</button><button class="sm" data-kit="' + c.id + '">Proposta de renovação</button></div></section>';
+  return h;
+}
+function textoCiclo(c, comCabecalho) {
+  var s = cicloStats(c), L = [];
+  if (comCabecalho) L.push("Oi, " + first(c.nome) + "! Fiz um resumo do nosso trimestre" + (c.inicio ? " (" + fmtD(c.inicio) + " a " + fmtD(c.fim) + ")" : "") + ":", "");
+  if (s.views != null) L.push("• " + nf(s.views) + " visualizações no período");
+  if (s.comp && s.comp.alcance[0] != null && s.comp.alcance[1] != null) { var d = varPct(s.comp.alcance[0], s.comp.alcance[1]); L.push("• Alcance semanal: de " + nf(s.comp.alcance[0]) + " para " + nf(s.comp.alcance[1]) + " contas" + (d != null ? " (" + (d >= 0 ? "+" : "") + nf(d, 0) + "%)" : "")); }
+  if (s.seg != null) L.push("• " + (s.seg > 0 ? "+" : "") + nf(s.seg) + " seguidores");
+  if (s.engM != null) L.push("• Engajamento médio de " + nf(s.engM, 1) + "%");
+  if (s.best) L.push("• Melhor semana: " + fmtD(s.best.semana) + ", com " + nf(s.best.alcance) + " contas alcançadas" + (s.best.nota ? " (" + s.best.nota + ")" : ""));
+  if (c.servico === "mentoria") { var u = usoSessoes(c); if (u.usadas) L.push("• " + plural(u.usadas, "sessão de mentoria", "sessões de mentoria")); }
+  if (c.edicao && s.vids) L.push("• " + plural(s.vids, "vídeo editado e entregue", "vídeos editados e entregues"));
+  return L;
+}
 function openDetalhe(id, keepScroll) {
   if (!keepScroll) ui.fTab = null;
   var c = find("clientes", id); if (!c) { closeSheet(); return; }
@@ -423,8 +467,8 @@ function openDetalhe(id, keepScroll) {
   if (c.asana_projeto && AS.ok !== false) { asanaProjeto(c.asana_projeto); var ap = AS.proj[c.asana_projeto] || {}; hM += '<section class="card"><h2>Asana <small>' + (ap.carregando ? "carregando…" : plural((ap.tarefas || []).length, "tarefa aberta", "tarefas abertas")) + "</small></h2>" + ((ap.tarefas || []).length ? ap.tarefas.slice(0, 10).map(rowTarefa).join("") : ap.carregando ? "" : '<p class="sub">Nenhuma tarefa aberta.</p>') + "</section>"; }
   hM += '<section class="card"><h2>Mensagens prontas</h2><div style="display:grid;gap:8px"><button data-kit="' + c.id + '">Proposta de renovação (com resultados)</button>' + (ment ? '<button data-cmsg="depo" data-id="' + c.id + '">Copiar pedido de depoimento' + (c.depoimento_pedido ? " (pedido " + fmtD(c.depoimento_pedido) + ")" : "") + '</button><button data-cmsg="boas" data-id="' + c.id + '">Copiar boas-vindas</button>' : "") + "</div></section>";
   if (c.notas) hM += '<section class="card"><h2>Anotações</h2><p class="msg">' + esc(c.notas) + "</p></section>";
-  hM = '<section class="card"><h2>Resultados</h2><p class="sub" style="margin:0 0 8px">KPIs semanais e evolução de ' + esc(first(c.nome)) + '.</p><button style="width:100%" data-vres="' + c.id + '">Ver resultados</button></section>' + hM;
-  var abas = [["ses", "Sessões", hS], ["fin", "Financeiro", hF], ["mais", "Mais", hM]].filter(function (x) { return x[2]; });
+  var hR = cardCiclo(c);
+  var abas = [["ses", "Sessões", hS], ["res", "Resultados", hR], ["fin", "Financeiro", hF], ["mais", "Mais", hM]].filter(function (x) { return x[2]; });
   if (!ui.fTab || !abas.some(function (x) { return x[0] === ui.fTab; })) ui.fTab = abas[0][0];
   h += '<div class="seg ftabs" role="tablist">' + abas.map(function (x) { return '<button role="tab" data-ftab="' + x[0] + '" aria-pressed="' + (ui.fTab === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" + abas.filter(function (x) { return x[0] === ui.fTab; })[0][2];
   det = id; var sh = sheet(h, id); if (top) sh.firstChild.scrollTop = top;
@@ -949,9 +993,8 @@ function textoRenovacao(c) {
   } else {
     var vids = D.videos.filter(function (v) { return v.cliente_id === c.id && v.status === "entregue"; }).length;
     if (c.edicao) L.push(vids ? "• " + plural(vids, "vídeo editado e entregue", "vídeos editados e entregues") : "• [quantidade de vídeos editados no período]");
-    var ks = D.kpis.filter(function (k) { return k.cliente_id === c.id; });
-    if (ks.length) { var best = ks.slice().sort(function (a, b) { return (Number(b.alcance) || 0) - (Number(a.alcance) || 0); })[0], tv = ks.reduce(function (a, k) { return a + (Number(k.visualizacoes) || 0); }, 0); L.push("• Melhor semana: " + nf(best.alcance) + " contas alcançadas (semana de " + fmtD(best.semana) + ")"); if (tv) L.push("• " + nf(tv) + " visualizações nas semanas registradas"); }
-    else L.push("• [resultados do período: alcance, visualizações e o post de destaque]");
+    var lc = textoCiclo(c).filter(function (x) { return !/vídeo/.test(x); });
+    if (lc.length) L.push.apply(L, lc); else L.push("• [resultados do período: alcance, visualizações e o post de destaque]");
   }
   L.push("", "Para continuar, as opções são:");
   if (ment) L.push("• Intensiva Trimestral: mais 3 meses, 12 sessões (R$ 450 + 600 + 600, ou R$ 1.535 à vista no Pix)", "• Pacote Mensal: R$ 660 por mês, 4 sessões");
@@ -1256,6 +1299,8 @@ document.addEventListener("click", function (e) {
   if (ds.vdel || ds.kdel || ds.edel) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; } var tb = ds.vdel ? "videos" : ds.kdel ? "kpis" : "evolucao", rid = ds.vdel || ds.kdel || ds.edel; grava({ t: "delete", col: tb, id: rid }).then(function (r) { if (!r.ok) { toast("Não apagou"); return; } D[tb] = D[tb].filter(function (x) { return x.id !== rid; }); saveCache(); closeSheet(); render(); toast("Apagado"); }); return; }
   if (ds.res) { ui.res = ds.res; render(); return; }
   if (ds.knew) { openKpi(null); return; }
+  if (ds.knewc) { openKpi(null, ds.knewc); return; }
+  if (ds.ccopy) { var cc3 = find("clientes", ds.ccopy); if (cc3) copy(textoCiclo(cc3, true).join("\n"), "Resumo copiado"); return; }
   if (ds.kedit) { openKpi(find("kpis", ds.kedit)); return; }
   if (ds.kcopy) { var kc = find("clientes", ds.kcopy); if (kc) copy(resumoSemana(kc), "Resumo copiado"); return; }
   if (ds.enew) { openEvo(null, ds.enew); return; }
