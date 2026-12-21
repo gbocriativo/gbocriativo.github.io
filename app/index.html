@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b0b0a">
+<script>try{if(localStorage.getItem("gbo-tema")==="claro"){document.documentElement.dataset.tema="claro";document.querySelector('meta[name="theme-color"]').content="#f4f3ee"}}catch(e){}</script>
 <title>gbocriativo</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
@@ -438,6 +439,64 @@ main>input,main>.f{width:100%;max-width:440px}
 .row .e{max-width:none}
 }
 @media (min-width:1500px){main{column-count:3}}
+/* ================= painel (21/12/2026): visual de painel limpo + modo claro ================= */
+:root{--surface:#161614;--surface2:#1d1d1a;--hover:#22221e;--shadow:none}
+:root[data-tema=claro]{--ink:#f4f3ee;--panel:#ffffff;--side:#efeee8;--line:#e2e0d7;--paper:#18180f;--muted:#6a695e;--blue:#2f6fe4;--blue2:#1d4fb8;--blue-soft:rgba(47,111,228,.11);--orange:#d9770a;--good:#1e9b4b;--warn:#b7791f;--bad:#d63848;--glow:rgba(47,111,228,.22);--surface:#ffffff;--surface2:#f6f5f0;--hover:#efeee8;--shadow:0 1px 2px rgba(24,24,15,.05),0 4px 14px -10px rgba(24,24,15,.18);color-scheme:light}
+:root{color-scheme:dark}
+html,body{background:var(--ink);color:var(--paper)}
+body::before{display:none}
+/* rótulo acima do título, como num painel */
+.eyb{font:700 .74rem/1 var(--cond);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:6px 0 -6px;display:flex;align-items:center;gap:8px}
+.eyb b{color:var(--blue);font-weight:700}
+.eyb i{width:18px;height:2px;background:var(--blue);display:inline-block;border-radius:2px}
+h1{font-family:var(--font);font-style:normal;font-weight:750;text-transform:none;letter-spacing:-.025em;font-size:2rem;line-height:1.1}
+h1::before{display:none}
+h2{font-family:var(--font);text-transform:none;letter-spacing:-.01em;font-size:1.02rem;font-weight:650}
+h2 small{font-weight:500}
+/* superfícies */
+.card,.tile,.agora,.placar{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px}
+.card{padding:16px 16px}
+.fech div{background:var(--surface2);border-color:var(--line)}
+.cd{background:var(--side)}
+.msg,input,select,textarea{background:var(--surface2);border-color:var(--line);color:var(--paper)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue-soft);border-color:var(--blue)}
+/* números no estilo placar: condensados e alinhados */
+.tile{padding:14px 15px}
+.tile .k{font:700 .7rem/1.2 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tile .v{font:700 2.3rem/1.05 var(--cond);font-variant-numeric:tabular-nums;letter-spacing:0;margin-top:6px;color:var(--paper)}
+.tile .v small{font:600 1rem var(--cond);color:var(--muted)}
+.tile .sub{margin-top:4px}
+.big{font-family:var(--cond);font-variant-numeric:tabular-nums}
+/* botões */
+button,.btn{background:var(--surface2);border-color:var(--line);color:var(--paper);border-radius:10px}
+button.ghost{background:transparent}
+@media (hover:hover){button:not(.p):not(.pc):not(.md-h):not(.ck):hover,.btn:not(.p):hover{background:var(--hover)}}
+button.p,.btn.p{background:var(--blue);border-color:var(--blue);color:#fff;background-image:none}
+.seg button[aria-pressed=true]{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+/* etiquetas de status: fundo suave e texto na cor */
+.chip{background:var(--side);color:var(--paper)}
+.chip.b{background:var(--blue-soft);color:var(--blue)}
+.chip.g{background:rgba(30,155,75,.15);color:var(--good)}
+.chip.w{background:rgba(183,121,31,.16);color:var(--warn)}
+.chip.r{background:rgba(214,56,72,.15);color:var(--bad)}
+.inv.zero{background:var(--side);color:var(--muted)}
+.fotobox .pv{background:var(--side)}
+.placar .pt span,.placar .px{color:var(--muted)}
+/* menu */
+nav{background:color-mix(in srgb,var(--ink) 94%,transparent);border-top:1px solid var(--line)}
+nav a[aria-current=page],nav .mais[aria-current=page]{background:var(--blue-soft);color:var(--paper)}
+@media (min-width:900px){
+nav{background:var(--surface);border-right:1px solid var(--line);box-shadow:var(--shadow)}
+nav a{border-radius:10px;color:var(--muted)}
+nav a[aria-current=page]{background:var(--blue-soft);color:var(--paper);box-shadow:inset 3px 0 0 var(--blue)}
+nav a[aria-current=page]::before{display:none}
+.card:hover{border-color:var(--line)}
+main{padding-top:22px}
+}
+.toast{background:var(--paper);color:var(--ink)}
+main>.eyb{margin:4px 0 10px!important;display:flex!important;column-span:all}
+:root[data-tema=claro] .placar .pn{text-shadow:none}
+:root[data-tema=claro] .hero{box-shadow:var(--shadow)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -447,6 +506,6 @@ main>input,main>.f{width:100%;max-width:440px}
 <div id="app"><div class="login"><img src="icons/icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>
