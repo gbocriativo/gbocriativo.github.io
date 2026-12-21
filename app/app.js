@@ -286,31 +286,74 @@ function catalogo() {
   });
   return h || '<p class="empty">Nenhum contato ainda. Toque em + Indicado para começar.</p>';
 }
-V.prosp = function () {
-  if (ui.pview == null) { try { ui.pview = localStorage.getItem("gbo-pview") || "cat"; } catch (e) { ui.pview = "cat"; } }
-  var md = cfg("meta_dms", 25), ds = dmsSemana(), mc = cfg("meta_conversas", 8), cm = conversasMes(), fz = funil(ui.funil), hj = hoje();
-  var aq = D.prospects.filter(function (p) { return p.etapa === "indicado" || p.etapa === "aquecendo"; }).length;
-  var h = '<h1>Prospecção <span style="display:flex;gap:6px"><button class="sm" data-new="indicado">+ Indicado</button><button class="sm p" data-new="abordado">+ DM</button></span></h1>';
-  var subiu = ui.dsAnt != null && ds > ui.dsAnt; ui.dsAnt = ds;
-  h += '<div class="placar full" aria-label="' + ds + " DMs na semana, meta " + md + '"><div class="pt"><span>DMs na semana</span><b class="pn' + (subiu ? " flip" : "") + '">' + ds + '</b></div><div class="px">×</div><div class="pt"><span>Meta</span><b class="pn me">' + md + "</b></div></div>";
-  var abertas = D.prospects.filter(function (p) { return p.etapa === "proposta"; }).length;
-  h += '<div class="tiles"><div class="tile"><div class="k">Propostas abertas</div><div class="v">' + abertas + '</div><p class="sub">esperando resposta</p></div><div class="tile"><div class="k">Conversas no mês</div><div class="v">' + cm + "<small> / " + mc + '</small></div><div class="bar"><i style="width:' + (mc ? Math.min(100, cm / mc * 100) : 0) + '%"></i></div></div><div class="tile"><div class="k">Taxa de resposta</div><div class="v">' + (fz.n ? fz.taxa + "%" : "—") + '</div><p class="sub">' + fz.r + " de " + plural(fz.n, "DM", "DMs") + '</p></div><div class="tile"><div class="k">Aquecendo</div><div class="v">' + aq + '</div><p class="sub">indicados + aquecimento</p></div></div>';
-  h += '<div class="seg full vw"><button data-pview="cat" aria-pressed="' + (ui.pview === "cat") + '">Catálogo</button><button data-pview="lista" aria-pressed="' + (ui.pview !== "cat") + '">Lista</button></div>';
-  if (ui.pview === "cat") return h + '<div class="cat full">' + catalogo() + "</div>";
-  if (hj.length) h += '<section class="card"><h2>Hoje <small>' + plural(hj.length, "passo", "passos") + "</small></h2>" + hj.map(rowPasso).join("") + "</section>";
-  h += cardLeads(false);
-  h += '<section class="card"><h2>Funil <div class="seg"><button data-funil="30" aria-pressed="' + (ui.funil === "30") + '">30 dias</button><button data-funil="tudo" aria-pressed="' + (ui.funil === "tudo") + '">Tudo</button></div></h2>' + (fz.n ? '<div class="fun">' + fz.rows.map(function (r, i) { return '<div class="fr"><span>' + r[0] + '</span><span class="bar' + (i === 3 ? "" : " b") + '"><i style="width:' + Math.max(r[1] ? 3 : 0, r[2]) + '%"></i></span><span class="v"><b>' + r[1] + "</b>" + (i ? " · " + r[2] + "%" : "") + "</span></div>"; }).join("") + "</div>" : '<p class="empty">Nenhuma DM registrada nesse período.</p>') + "</section>";
+/* ---------- prospecção em painel (21/12/2026): resumo, ações, tabela, funil da prévia e galeria ---------- */
+var ICO = {
+  dm: '<path d="M4 5h16v11H8l-4 4z"/>', prop: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>', taxa: '<path d="M4 19 10 12l4 4 6-8M14 8h6v6"/>', prev: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  add: '<path d="M12 5v14M5 12h14"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', seta: '<path d="M7 17 17 7M9 7h8v8"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
+};
+function ico(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[k] + "</svg>"; }
+function stat(k, rot, val, sub, extra) { return '<div class="stat"><div class="st-h"><span>' + rot + "</span>" + ico(k) + '</div><div class="st-v">' + val + "</div>" + (extra || "") + '<p class="sub">' + sub + "</p></div>"; }
+function temPrevia(p) { return !!(p.previa && p.previa.pontos && p.previa.pontos.length); }
+function statusPrevia(p) {
+  if (p.etapa === "fechou") return ["g", "Fechou"];
+  if (p.etapa === "proposta") return ["b", "Proposta"];
+  if (p.etapa === "conversando") return ["b", "Respondeu"];
+  if (p.etapa === "nao") return ["r", "Não fechou"];
+  return ["", "Aguardando resposta"];
+}
+function funilPrevia() {
+  var com = D.prospects.filter(temPrevia), sem = D.prospects.filter(function (p) { return !temPrevia(p) && dmDate(p); });
+  function resp(l) { return l.filter(respondeu).length; }
+  var n = com.length, r = resp(com), pr = com.filter(propostaFeita).length, f = com.filter(function (p) { return p.etapa === "fechou"; }).length;
+  return { n: n, r: r, pr: pr, f: f, taxa: n ? Math.round(r / n * 100) : 0, semN: sem.length, semTaxa: sem.length ? Math.round(resp(sem) / sem.length * 100) : 0 };
+}
+var PV_MINI = {};
+function miniPrevias() {
+  [].forEach.call(document.querySelectorAll("img[data-pvmini]"), function (im) {
+    var p = find("prospects", im.dataset.pvmini); if (!p || !temPrevia(p)) return;
+    var k = p.id + (p.previa.gerada_em || "");
+    if (PV_MINI[k]) { im.src = PV_MINI[k]; return; }
+    desenhaPrevia(p, p.previa.pontos).then(function (c) { var s = document.createElement("canvas"); s.width = 360; s.height = 450; s.getContext("2d").drawImage(c, 0, 0, 360, 450); PV_MINI[k] = s.toDataURL("image/jpeg", .8); im.src = PV_MINI[k]; });
+  });
+}
+function tabelaContatos() {
+  var q = ui.busca.toLowerCase(), so = ui.tsort || "mov", t = tI();
+  var list = D.prospects.filter(function (p) { return (ui.etapa === "todas" || p.etapa === ui.etapa) && (!q || (String(p.nome) + " " + (p.handle || "")).toLowerCase().indexOf(q) >= 0); });
+  list.sort(function (a, b) {
+    if (so === "nome") return String(a.nome).localeCompare(String(b.nome), "pt-BR");
+    if (so === "etapa") return ORD_ET.indexOf(b.etapa) - ORD_ET.indexOf(a.etapa);
+    return ultMov(a) < ultMov(b) ? 1 : -1;
+  });
   var counts = {}; D.prospects.forEach(function (p) { counts[p.etapa] = (counts[p.etapa] || 0) + 1; });
-  h += '<div class="seg"><button data-etapa="todas" aria-pressed="' + (ui.etapa === "todas") + '">Todos · ' + D.prospects.length + "</button>" + ETAPAS.map(function (e) { return '<button data-etapa="' + e[0] + '" aria-pressed="' + (ui.etapa === e[0]) + '">' + e[1] + " · " + (counts[e[0]] || 0) + "</button>"; }).join("") + "</div>";
-  h += '<input id="busca" type="search" placeholder="Buscar nome ou @" value="' + esc(ui.busca) + '" aria-label="Buscar contato">';
-  var q = ui.busca.toLowerCase(), list = D.prospects.filter(function (p) { return (ui.etapa === "todas" || p.etapa === ui.etapa) && (!q || (String(p.nome) + " " + (p.handle || "")).toLowerCase().indexOf(q) >= 0); });
-  h += '<section class="card full">' + (list.length ? list.map(function (p) {
-    var chip = p.etapa === "fechou" ? "g" : p.etapa === "nao" ? "r" : p.etapa === "abordado" ? "w" : "b", info = [];
-    if (dmDate(p) && POS_DM.indexOf(p.etapa) >= 0) info.push("DM " + fmtD(dmDate(p)));
-    if (p.retomar_em && ["conversando", "proposta"].indexOf(p.etapa) >= 0) info.push("retomar " + fmtD(p.retomar_em));
-    if (p.etapa === "nao") info.push(p.descartado ? "descartado" : p.sem_resposta ? "sem resposta" : "não fechou");
-    return '<div class="row" data-open="' + p.id + '" style="cursor:pointer"><div class="m"><b>' + esc(p.nome) + "</b><p>" + esc([p.handle, info.join(" · ")].filter(Boolean).join(" · ")) + '</p></div><span class="chip ' + chip + '">' + ETN[p.etapa] + "</span></div>";
-  }).join("") : '<p class="empty">Ninguém por aqui.</p>') + "</section>";
+  var h = '<section class="card full tb"><div class="tb-h"><h2>Quem foi <em>contatado</em> <small>' + plural(list.length, "contato", "contatos") + '</small></h2><input id="busca" type="search" placeholder="Buscar nome ou @" value="' + esc(ui.busca) + '" aria-label="Buscar contato"></div>';
+  h += '<div class="seg pills"><button data-etapa="todas" aria-pressed="' + (ui.etapa === "todas") + '">Todos · ' + D.prospects.length + "</button>" + ETAPAS.filter(function (e) { return counts[e[0]]; }).map(function (e) { return '<button data-etapa="' + e[0] + '" aria-pressed="' + (ui.etapa === e[0]) + '">' + e[1] + " · " + counts[e[0]] + "</button>"; }).join("") + "</div>";
+  if (!list.length) return h + '<p class="empty">Ninguém por aqui.</p></section>';
+  function th(k, t2) { return '<th><button class="th" data-tsort="' + k + '" aria-pressed="' + (so === k) + '">' + t2 + "</button></th>"; }
+  h += '<div class="tb-w"><table><thead><tr>' + th("nome", "Contato") + '<th class="c-or">Origem</th>' + th("etapa", "Etapa") + th("mov", "Último movimento") + '<th class="c-pv">Prévia</th></tr></thead><tbody>';
+  h += list.map(function (p) {
+    var c = COR_ET[p.etapa] || COR_ET.indicado, um = ultMov(p), dd = diff(um, t);
+    return '<tr data-open="' + p.id + '"><td><span class="tb-n"><i style="background:' + c[0] + '"></i><span><b>' + esc(p.nome) + (temPrevia(p) ? ' <span class="pv-ic" title="Tem prévia">' + ico("prev") + "</span>" : "") + "</b>" + (p.handle ? "<small>" + esc(p.handle) + "</small>" : "") + '</span></span></td><td class="c-or">' + esc(p.lead_id ? "Site" : p.origem || "—") + '</td><td><span class="pill" style="--pc:' + c[0] + '">' + ETN[p.etapa] + '</span></td><td class="c-mv">' + fmtD(um) + "<small>" + (dd <= 0 ? "hoje" : "há " + dd + " d") + "</small></td><td class=\"c-pv\">" + (temPrevia(p) ? '<button class="lnk" data-prev="' + p.id + '">Abrir prévia</button>' : '<button class="lnk mu" data-prev="' + p.id + '">Criar</button>') + "</td></tr>";
+  }).join("");
+  return h + "</tbody></table></div></section>";
+}
+V.prosp = function () {
+  var md = cfg("meta_dms", 25), ds = dmsSemana(), mc = cfg("meta_conversas", 8), cm = conversasMes(), fz = funil(ui.funil), hj = hoje(), fp = funilPrevia(), lds = leadsNovos().length;
+  var abertas = D.prospects.filter(function (p) { return p.etapa === "proposta"; }).length;
+  var h = '<h1>Prospecção</h1><p class="lead">Acompanhe o funil e prepare as próximas abordagens.</p>';
+  h += '<p class="strip full">' + ico("info") + "<span><b>Hoje:</b> " + (hj.length ? plural(hj.length, "passo", "passos") + " na fila" : "nenhum passo pendente") + " · " + ds + " de " + md + " DMs na semana · " + cm + " de " + mc + " conversas no mês" + (lds ? " · " + plural(lds, "lead novo do site", "leads novos do site") : "") + "</span></p>";
+  h += '<div class="stats full">' +
+    stat("dm", "DMs na semana", ds + "<small> / " + md + "</small>", ds >= md ? "meta batida" : "faltam " + (md - ds) + " para a meta", '<div class="bar b"><i style="width:' + Math.min(100, md ? ds / md * 100 : 0) + '%"></i></div>') +
+    stat("prop", "Propostas abertas", abertas, "esperando resposta") +
+    stat("taxa", "Taxa de resposta", fz.n ? fz.taxa + "%" : "—", fz.r + " de " + plural(fz.n, "DM", "DMs") + (ui.funil === "30" ? " em 30 dias" : "")) +
+    stat("prev", "Prévias enviadas", fp.n, fp.n ? fp.taxa + "% responderam" : "gere no contato") + "</div>";
+  h += '<div class="acoes full"><button class="acao" data-new="abordado"><span class="ai">' + ico("dm") + '</span><span><b>Registrar DM</b><small>Anote uma DM enviada hoje.</small></span>' + ico("seta") + '</button><button class="acao" data-new="indicado"><span class="ai">' + ico("user") + '</span><span><b>Novo indicado</b><small>Alguém para aquecer antes da DM.</small></span>' + ico("seta") + "</button></div>";
+  if (hj.length) h += '<section class="card"><h2>Para fazer <em>hoje</em> <small>' + plural(hj.length, "passo", "passos") + "</small></h2>" + hj.map(rowPasso).join("") + "</section>";
+  h += cardLeads(false);
+  h += '<section class="card"><h2>Funil <em>geral</em> <div class="seg"><button data-funil="30" aria-pressed="' + (ui.funil === "30") + '">30 dias</button><button data-funil="tudo" aria-pressed="' + (ui.funil === "tudo") + '">Tudo</button></div></h2>' + (fz.n ? '<div class="fun">' + fz.rows.map(function (r, i) { return '<div class="fr"><span>' + r[0] + '</span><span class="bar' + (i === 3 ? "" : " b") + '"><i style="width:' + Math.max(r[1] ? 3 : 0, r[2]) + '%"></i></span><span class="v"><b>' + r[1] + "</b>" + (i ? " · " + r[2] + "%" : "") + "</span></div>"; }).join("") + "</div>" : '<p class="empty">Nenhuma DM registrada nesse período.</p>') + "</section>";
+  h += '<section class="card"><h2>Funil da <em>prévia</em></h2>' + (fp.n ? '<div class="fp"><div><b>' + fp.n + "</b><span>enviadas</span></div><div><b>" + fp.r + "</b><span>responderam</span></div><div><b>" + fp.pr + "</b><span>proposta</span></div><div><b>" + fp.f + '</b><span>fecharam</span></div></div><p class="sub" style="margin-top:12px">Com prévia, <b style="color:var(--paper)">' + fp.taxa + "%</b> responderam" + (fp.semN ? ". Sem prévia, " + fp.semTaxa + "% (" + plural(fp.semN, "DM", "DMs") + ")." : ".") + "</p>" : '<p class="empty">Nenhuma prévia ainda. Abra um contato e toque em Gerar prévia.</p>') + "</section>";
+  h += tabelaContatos();
+  var pvs = D.prospects.filter(temPrevia).sort(function (a, b) { return (a.previa.gerada_em || "") < (b.previa.gerada_em || "") ? 1 : -1; });
+  if (pvs.length) h += '<section class="card full"><h2>Prévias <em>enviadas</em> <small>' + pvs.length + '</small></h2><div class="gal">' + pvs.map(function (p) { var s = statusPrevia(p); return '<button class="gi" data-prev="' + p.id + '"><img data-pvmini="' + p.id + '" alt=""><span class="gi-t"><b>' + esc(p.nome) + "</b><small>" + esc(p.handle || ETN[p.etapa]) + '</small><span class="pill' + (s[0] ? " " + s[0] : "") + '">' + s[1] + "</span></span></button>"; }).join("") + "</div></section>";
   return h;
 };
 V.clientes = function () {
@@ -1207,6 +1250,7 @@ function render() {
   var keep = document.activeElement && document.activeElement.id === "busca";
   $("app").innerHTML = '<header><img src="icons/icon-192.png" alt=""><div><div class="t">gbo<span>criativo</span></div><div class="d">' + esc(user.email || "") + '</div></div><div class="acts"><button class="ghost ico" data-act="tema" aria-label="' + (temaClaro() ? "Usar modo escuro" : "Usar modo claro") + '">' + '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>' + '</button><button class="ghost ico" data-act="busca" aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="ghost ico" data-act="refresh" aria-label="Atualizar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button><button class="ghost ico" data-act="settings" aria-label="Ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></div></header>' + (function () { var n = filaGet().length; if (!online) return '<p class="offline">Sem internet. Pode continuar usando: ' + (n ? plural(n, "alteração guardada", "alterações guardadas") + " no aparelho, enviadas" : "o que você marcar fica guardado no aparelho e é enviado") + " quando a conexão voltar.</p>"; return n ? '<p class="offline" style="border-color:var(--blue);color:var(--paper)">Enviando ' + plural(n, "alteração feita sem internet", "alterações feitas sem internet") + "…</p>" : ""; })() + '<main id="view">' + (loaded ? eyebrow(v) + V[v]() : '<p class="empty">Carregando seus dados…</p>') + '</main><nav aria-label="Seções">' + NAV.map(function (n) { return '<a href="#' + n[0] + '"' + (n[3] ? ' class="x"' : "") + (n[0] === v ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' + n[2] + "</svg>" + n[1] + (n[0] === "prosp" && (hj || leadsNovos().length) ? '<span class="badge">' + (hj + leadsNovos().length) + "</span>" : "") + (n[0] === "edicao" && videosAbertos().length ? '<span class="badge">' + videosAbertos().length + "</span>" : "") + "</a>"; }).join("") + '<button type="button" class="mais" data-act="mais"' + (["edicao", "res", "semana", "msgs"].indexOf(v) >= 0 ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mais' + (videosAbertos().length ? '<span class="badge">' + videosAbertos().length + "</span>" : "") + "</button></nav>";
   if (keep) { var b = $("busca"); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
+  if (loaded && v === "prosp") miniPrevias();
   if (loaded && v !== render.ultima) { render.ultima = v; animaEntrada(); }
 }
 function renderLogin() {
@@ -1359,6 +1403,7 @@ document.addEventListener("click", function (e) {
   var ds = el.dataset;
   if (ds.cli && !(el.tagName !== "BUTTON" && e.target.closest("button"))) { openDetalhe(ds.cli); return; }
   if (ds.cnew) { openCliente(null, "novo"); return; }
+  if (ds.tsort) { ui.tsort = ds.tsort; render(); return; }
   if (ds.prev) { openPrevia(find("prospects", ds.prev)); return; }
   if (ds.virou) { var pp = find("prospects", ds.virou); openCliente(null, "novo", pp); return; }
   if (ds.cedit) { openCliente(find("clientes", ds.cedit), "editar"); return; }
