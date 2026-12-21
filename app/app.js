@@ -336,7 +336,7 @@ function tabelaContatos() {
   h += '<div class="tb-w"><table><thead><tr>' + th("nome", "Contato") + '<th class="c-or">Origem</th>' + th("pot", "Potencial").replace("<th>", '<th class="c-or">') + th("etapa", "Etapa") + th("mov", "Último movimento") + '<th class="c-pv">Prévia</th></tr></thead><tbody>';
   h += list.map(function (p) {
     var c = COR_ET[p.etapa] || COR_ET.indicado, um = ultMov(p), dd = diff(um, t);
-    return '<tr data-open="' + p.id + '"><td><span class="tb-n"><i style="background:' + c[0] + '"></i><span><b>' + esc(p.nome) + (temPrevia(p) ? ' <span class="pv-ic" title="Tem prévia">' + ico("prev") + "</span>" : "") + "</b>" + (p.handle || p.potencial ? "<small>" + esc(p.handle || "") + (p.potencial ? ' <span class="pot-m ' + p.potencial + '">' + POT[p.potencial] + "</span>" : "") + "</small>" : "") + '</span></span></td><td class="c-or">' + esc(p.lead_id ? "Site" : p.origem || "—") + (p.modalidade ? "<small>" + esc(p.modalidade) + "</small>" : "") + '</td><td class="c-or">' + potPill(p) + '</td><td><span class="pill" style="--pc:' + c[0] + '">' + ETN[p.etapa] + '</span></td><td class="c-mv">' + fmtD(um) + "<small>" + (dd <= 0 ? "hoje" : "há " + dd + " d") + "</small></td><td class=\"c-pv\">" + (temPrevia(p) ? '<button class="lnk" data-prev="' + p.id + '">Abrir prévia</button>' : '<button class="lnk mu" data-prev="' + p.id + '">Criar</button>') + "</td></tr>";
+    return '<tr data-open="' + p.id + '"><td><span class="tb-n"><i style="background:' + c[0] + '"></i><span><b>' + esc(p.nome) + (temPrevia(p) ? ' <span class="pv-ic" title="Tem prévia">' + ico("prev") + "</span>" : "") + "</b>" + (p.handle || p.potencial ? "<small>" + esc(p.handle || "") + (p.potencial ? ' <span class="pot-m ' + p.potencial + '">' + POT[p.potencial] + "</span>" : "") + "</small>" : "") + '</span></span></td><td class="c-or">' + esc(p.lead_id ? "Site" : p.indicado_por && find("clientes", p.indicado_por) ? "Indicação · " + first(find("clientes", p.indicado_por).nome) : p.origem || "—") + (p.modalidade ? "<small>" + esc(p.modalidade) + "</small>" : "") + '</td><td class="c-or">' + potPill(p) + '</td><td><span class="pill" style="--pc:' + c[0] + '">' + ETN[p.etapa] + '</span></td><td class="c-mv">' + fmtD(um) + "<small>" + (dd <= 0 ? "hoje" : "há " + dd + " d") + "</small></td><td class=\"c-pv\">" + (temPrevia(p) ? '<button class="lnk" data-prev="' + p.id + '">Abrir prévia</button>' : '<button class="lnk mu" data-prev="' + p.id + '">Criar</button>') + "</td></tr>";
   }).join("");
   return h + "</tbody></table></div></section>";
 }
@@ -533,6 +533,75 @@ function desenhaPrevia(p, pts) {
     return c;
   });
 }
+/* ---------- card de resultado (case) para mandar depois que o contato responde (21/12/2026) ---------- */
+function openCase(c) {
+  closeSheet();
+  var sh = document.createElement("div"); sh.className = "sheet"; sh.id = "sheet";
+  sh.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="sh-t"><h2 id="sh-t">Card de resultado <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub">Uma imagem com os números do ciclo de ' + esc(first(c.nome)) + ' para mandar a quem respondeu a DM. <b style="color:var(--paper)">Use só com a autorização do cliente</b>, ou escondendo o nome.</p><form id="f-cs"><div class="f"><label for="cs-n">Nome no card</label><input id="cs-n" value="' + esc(c.nome || "") + '"></div><div class="f"><label for="cs-d">Quem é (aparece embaixo do nome)</label><input id="cs-d" maxlength="60" placeholder="Ex.: Repórter esportivo · TV"></div><label class="ck" style="border:0;padding:4px 0"><input type="checkbox" id="cs-a" style="width:auto;min-height:0"> Esconder o nome (mostra só a descrição)</label><button class="p" type="submit">Gerar imagem</button></form><div id="cs-out" hidden><img id="cs-img" alt="Card gerado" style="width:100%;border-radius:12px;border:1px solid var(--line)"><div class="seg" style="margin-top:10px"><button class="p sm" id="cs-share">Compartilhar</button><button class="sm" id="cs-down">Baixar</button></div></div></div>';
+  document.body.appendChild(sh);
+  var blob = null;
+  sh.addEventListener("click", function (e) { if (e.target === sh) sh.remove(); });
+  $("f-cs").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var anon = $("cs-a").checked, desc = $("cs-d").value.trim(), nome = anon ? (desc || "Cliente da mentoria") : ($("cs-n").value.trim() || c.nome);
+    desenhaCase(c, nome, anon ? "" : desc).then(function (cv) { cv.toBlob(function (b) { blob = b; $("cs-img").src = URL.createObjectURL(b); $("cs-out").hidden = false; $("cs-out").scrollIntoView({ behavior: "smooth", block: "start" }); }, "image/png"); });
+  });
+  function arq() { return "resultado-" + String(first(c.nome)).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "") + ".png"; }
+  function baixa() { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = arq(); document.body.appendChild(a); a.click(); a.remove(); }
+  $("cs-down").addEventListener("click", function () { if (blob) baixa(); });
+  $("cs-share").addEventListener("click", function () { if (!blob) return; var f = new File([blob], arq(), { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(function () {}); else { baixa(); toast("Imagem baixada"); } });
+}
+function desenhaCase(c, nome, desc) {
+  var s = cicloStats(c), W = 1080, H = 1350, F = '"Barlow Condensed","Arial Narrow",sans-serif', S = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif', SR = '"Instrument Serif",Georgia,serif';
+  var fontes = document.fonts ? Promise.all(['700 40px "Barlow Condensed"', 'italic 800 40px "Barlow Condensed"', 'italic 400 40px "Instrument Serif"'].map(function (f) { return document.fonts.load(f); })).catch(function () {}) : Promise.resolve();
+  var box = [];
+  if (s.views != null) box.push([kf(s.views), "visualizações no ciclo"]);
+  if (s.comp && s.comp.alcance[0] != null && s.comp.alcance[1] != null) { var d = varPct(s.comp.alcance[0], s.comp.alcance[1]); if (d != null) box.push([(d >= 0 ? "+" : "") + nf(d, 0) + "%", "de alcance semanal (início × fim)"]); }
+  if (s.seg != null) box.push([(s.seg > 0 ? "+" : "") + nf(s.seg), "seguidores ganhos"]);
+  if (s.engM != null) box.push([nf(s.engM, 1) + "%", "de engajamento médio"]);
+  if (box.length < 4 && s.best) box.push([kf(s.best.alcance), "contas na melhor semana"]);
+  box = box.slice(0, 4);
+  var sem = s.sems || s.n, tipo = c.servico === "mentoria" ? "de mentoria" : "de gestão";
+  return Promise.all([fontes, carregaImg("icons/icon-192.png")]).then(function (r) {
+    var logo = r[1], cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var x = cv.getContext("2d"), M = 80;
+    x.fillStyle = "#0e0e0c"; x.fillRect(0, 0, W, H);
+    var g = x.createRadialGradient(W - 120, -40, 0, W - 120, -40, 820); g.addColorStop(0, "rgba(59,130,246,.30)"); g.addColorStop(1, "rgba(59,130,246,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#3b82f6"; x.fillRect(M, 92, 44, 5);
+    if ("letterSpacing" in x) x.letterSpacing = "5px";
+    x.font = "700 30px " + F; x.textBaseline = "middle"; x.fillStyle = "#3b82f6"; x.fillText("GBOCRIATIVO", M + 62, 95);
+    var lw = x.measureText("GBOCRIATIVO").width; x.fillStyle = "#a9a698"; x.fillText("  /  RESULTADO REAL", M + 62 + lw, 95);
+    if ("letterSpacing" in x) x.letterSpacing = "0px";
+    x.textBaseline = "alphabetic";
+    x.fillStyle = "#f4f2ea"; x.font = "800 60px " + S; var ln = quebra(x, nome, W - 2 * M).slice(0, 2), y = 210;
+    ln.forEach(function (l) { x.fillText(l, M, y); y += 68; });
+    if (desc) { x.fillStyle = "#a9a698"; x.font = "400 34px " + S; x.fillText(quebra(x, desc, W - 2 * M)[0], M, y - 14); y += 40; }
+    y += 40;
+    x.fillStyle = "#f4f2ea"; x.font = "700 84px " + F; var t1 = sem + " SEMANAS ";
+    x.fillText(t1, M, y); var w1 = x.measureText(t1).width; x.fillStyle = "#3b82f6"; x.font = "italic 400 92px " + SR; x.fillText(tipo, M + w1, y);
+    y += 60;
+    y += 20; var cw = (W - 2 * M - 24) / 2, ch = 280, gy = y;
+    box.forEach(function (b, i) {
+      var bx = M + (i % 2) * (cw + 24), by = gy + Math.floor(i / 2) * (ch + 24);
+      rr(x, bx, by, cw, ch, 28); x.fillStyle = "#181815"; x.fill(); x.strokeStyle = "#2e2d27"; x.lineWidth = 2; x.stroke();
+      x.fillStyle = i === 0 ? "#f08c0e" : "#3b82f6"; x.font = "700 116px " + F; x.fillText(b[0], bx + 34, by + 150);
+      x.fillStyle = "#c9c7bb"; x.font = "400 30px " + S; quebra(x, b[1], cw - 68).slice(0, 2).forEach(function (l, j) { x.fillText(l, bx + 34, by + 206 + j * 38); });
+    });
+    var by2 = gy + Math.ceil(box.length / 2) * (ch + 24);
+    if (s.best && by2 < H - 260) {
+      rr(x, M, by2, W - 2 * M, 120, 28); x.fillStyle = "rgba(59,130,246,.12)"; x.fill(); x.strokeStyle = "rgba(59,130,246,.45)"; x.lineWidth = 2; x.stroke();
+      x.fillStyle = "#3b82f6"; x.font = "700 30px " + F; if ("letterSpacing" in x) x.letterSpacing = "3px"; x.fillText("MELHOR SEMANA", M + 34, by2 + 50); if ("letterSpacing" in x) x.letterSpacing = "0px";
+      x.fillStyle = "#f4f2ea"; x.font = "600 32px " + S; x.fillText(quebra(x, kf(s.best.alcance) + " contas alcançadas" + (s.best.nota ? " · " + s.best.nota : ""), W - 2 * M - 68)[0], M + 34, by2 + 92);
+    }
+    var fy = H - 90;
+    x.textBaseline = "middle";
+    x.strokeStyle = "#2e2d27"; x.lineWidth = 2; x.beginPath(); x.moveTo(M, fy - 50); x.lineTo(W - M, fy - 50); x.stroke();
+    if (logo) { rr(x, M, fy - 30, 60, 60, 14); x.save(); x.clip(); x.drawImage(logo, M, fy - 30, 60, 60); x.restore(); }
+    x.font = "800 italic 40px " + F; x.fillStyle = "#f4f2ea"; x.fillText("gbo", M + 78, fy); var w2 = x.measureText("gbo").width; x.fillStyle = "#3b82f6"; x.fillText("criativo", M + 78 + w2, fy);
+    x.textAlign = "right"; x.fillStyle = "#f08c0e"; x.font = "600 28px " + S; x.fillText("Quer isso no seu perfil? Me responde.", W - M, fy); x.textAlign = "left";
+    return cv;
+  });
+}
 function closeSheet() { var s = $("sheet"); if (s) s.remove(); det = null; }
 /* ---------- resultados do ciclo (ficha do cliente) ---------- */
 function cicloStats(c) {
@@ -562,8 +631,10 @@ function cardCiclo(c) {
   var extra = [];
   if (ment) { var u = usoSessoes(c); extra.push(plural(u.usadas, "sessão feita", "sessões feitas") + (u.total ? " de " + u.total : "")); }
   if (c.edicao && s.vids) extra.push(plural(s.vids, "vídeo entregue", "vídeos entregues"));
+  var ind = D.prospects.filter(function (p) { return p.indicado_por === c.id; });
+  if (ind.length) extra.push(plural(ind.length, "indicação", "indicações") + " (" + ind.filter(function (p) { return p.etapa === "fechou" || (p.cliente_id && find("clientes", p.cliente_id)); }).length + " fecharam)");
   if (extra.length) h += '<p class="sub" style="margin:8px 0 0">' + extra.join(" · ") + "</p>";
-  h += '<div class="seg" style="margin-top:10px"><button class="sm p" data-knewc="' + c.id + '">+ Semana</button>' + (s.n ? '<button class="sm" data-ccopy="' + c.id + '">Copiar resumo</button>' : "") + '<button class="sm" data-vres="' + c.id + '">Gráficos e planilha</button><button class="sm" data-kit="' + c.id + '">Proposta de renovação</button></div></section>';
+  h += '<div class="seg" style="margin-top:10px"><button class="sm p" data-knewc="' + c.id + '">+ Semana</button>' + (s.n ? '<button class="sm" data-ccopy="' + c.id + '">Copiar resumo</button><button class="sm" data-case="' + c.id + '">Gerar case</button>' : "") + '<button class="sm" data-vres="' + c.id + '">Gráficos e planilha</button><button class="sm" data-kit="' + c.id + '">Proposta de renovação</button></div></section>';
   return h;
 }
 function textoCiclo(c, comCabecalho) {
@@ -1056,6 +1127,7 @@ function lkMsgs(nome) {
       ["contrato", "Envio do contrato", oi2 + " Que bom que vamos começar!\n\nSegue o contrato da mentoria. Dá uma lida com calma: ele tem o plano, as datas, os valores e as regras das sessões (remarcação com 24 h de antecedência e o resumo com tarefas depois de cada sessão).\n\nSe tiver dúvida em alguma cláusula, me chama por aqui. Depois de assinado, te mando os dados do Pix para o 1º pagamento e a gente já marca a primeira sessão."],
       ["boasvindas", "Boas-vindas", oi2 + " Que bom ter você na mentoria gbocriativo.\n\nComo vamos trabalhar:\n• Sessões de 1 h por videochamada, no dia e horário que combinamos.\n• Depois de cada sessão, te mando um resumo com as tarefas da semana.\n• Dúvidas entre as sessões: pode mandar por aqui, respondo em até 1 dia útil.\n• Para remarcar, me avise com pelo menos 24 h de antecedência.\n\nAntes da primeira sessão, me responde as perguntas abaixo (por texto ou áudio) e me manda os prints dos insights dos últimos 30 dias. Assim a gente já começa direto no que importa."],
       ["formulario", "Perguntas antes da 1ª sessão", "Perguntas antes da 1ª sessão\n\n1. Qual é o seu @ e em quais redes você está ativo(a)?\n2. O que você faz hoje (veículo, editoria, função)?\n3. Qual é o seu principal objetivo com o perfil nos próximos 3 meses?\n4. Com que frequência você posta hoje e em quais formatos?\n5. Qual conteúdo seu teve o melhor resultado? Por que acha que funcionou?\n6. O que mais te trava hoje: tempo, ideias, câmera, edição ou constância?\n7. Quanto tempo por semana você consegue dedicar ao perfil?\n8. Seu veículo tem alguma regra sobre o que você pode postar (publi, temas, marcas)?\n\nPrints: alcance, contas alcançadas, visualizações e seguidores dos últimos 30 dias, e os 3 posts com melhor resultado."],
+      ["indicacao", "Pedir indicação", oi2 + " Queria te pedir uma ajuda: você conhece algum colega (repórter, narrador, comentarista ou apresentador) que queira crescer no Instagram com método, como a gente está fazendo?\n\nSe você indicar alguém e a pessoa fechar a mentoria, você ganha 1 sessão extra (ou um bônus equivalente no seu plano), como agradecimento.\n\nPode me passar o @ da pessoa ou mandar o meu contato pra ela. Eu sigo com todo o cuidado e aviso que foi indicação sua."],
       ["depoimento", "Pedido de depoimento", oi2 + " Completamos o primeiro mês da mentoria e queria te pedir uma ajuda: você toparia escrever 2 ou 3 frases sobre como está sendo?\n\nPode ser o que mudou na sua forma de pensar o perfil, ou algum resultado que você percebeu. Vou usar na página da mentoria, com seu nome, se você autorizar. Se preferir sem o nome, também funciona.\n\nE se tiver algum print de resultado que eu possa mostrar, ajuda muito. Valeu demais!"]
     ]]
   ];
@@ -1272,7 +1344,7 @@ function openProspect(p, etapa) {
   var sh = document.createElement("div"); sh.className = "sheet"; sh.id = "sheet";
   sh.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="sh-t"><h2 id="sh-t">' + (isNew ? "Novo contato" : esc(p.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' +
     (isNew ? "" : '<div class="seg"><button class="sm" data-copy="copy1">Copiar 1ª DM</button><button class="sm" data-copy="copylb">Copiar lembrete</button><button class="sm" data-copy="copy2">Copiar 2ª mensagem</button><button class="sm" data-prev="' + p.id + '">Gerar prévia</button>' + (p.handle ? '<a class="btn sm" href="https://instagram.com/' + encodeURIComponent(String(p.handle).replace(/^@/, "")) + '" target="_blank" rel="noopener">Abrir perfil</a>' : "") + (p.cliente_id && find("clientes", p.cliente_id) ? '<button class="sm" data-cli="' + p.cliente_id + '">Ver cliente</button>' : ["conversando", "proposta", "fechou"].indexOf(p.etapa) >= 0 ? '<button class="sm p" data-virou="' + p.id + '">Virou cliente</button>' : "") + "</div>") +
-    '<form id="f-p"><div class="fotobox"><div class="pv" id="p-fpv">' + (p.foto ? '<img src="' + p.foto + '" alt="">' : '<span>' + esc(iniciais(p.nome)) + "</span>") + '</div><div><label class="btn sm" for="p-foto">' + (p.foto ? "Trocar foto" : "Escolher foto") + '</label><input id="p-foto" type="file" accept="image/*" hidden><button type="button" class="sm ghost" id="p-frem"' + (p.foto ? "" : " hidden") + '>Remover foto</button><p class="sub" style="margin-top:4px">No Instagram, toque na foto do perfil para ampliar, tire um print e escolha aqui: o app recorta no meio. Fica guardada só no seu app.</p></div></div><div class="f"><label for="p-nome">Nome</label><input id="p-nome" name="nome" required value="' + esc(p.nome || "") + '"></div><div class="f2"><div class="f"><label for="p-handle">Instagram</label><input id="p-handle" name="handle" placeholder="@perfil" value="' + esc(p.handle || "") + '"></div><div class="f"><label for="p-etapa">Etapa</label><select id="p-etapa" name="etapa">' + ETAPAS.map(function (e) { return '<option value="' + e[0] + '"' + (p.etapa === e[0] ? " selected" : "") + ">" + e[1] + "</option>"; }).join("") + '</select></div></div><div class="f2"><div class="f"><label for="p-pot">Potencial de fechar</label><select id="p-pot" name="potencial"><option value="">—</option>' + [["alto", "Alto"], ["medio", "Médio"], ["baixo", "Baixo"]].map(function (o) { return '<option value="' + o[0] + '"' + (p.potencial === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select></div><div class="f"><label for="p-mod">Modalidade</label><input id="p-mod" name="modalidade" list="l-mod" placeholder="futebol, tênis…" value="' + esc(p.modalidade || "") + '"><datalist id="l-mod">' + ["futebol", "tênis", "basquete", "futebol americano", "surf", "luta"].map(function (m) { return '<option value="' + m + '">'; }).join("") + '</datalist></div></div><div class="f"><label for="p-com">Ideia de comentário (aquecimento)</label><input id="p-com" name="comentario" value="' + esc(p.comentario || "") + '"></div><div class="f"><label for="p-gan">Gancho da DM</label><input id="p-gan" name="gancho" value="' + esc(p.gancho || "") + '"></div><div class="f2"><div class="f"><label for="p-dm">DM enviada em</label><input id="p-dm" name="dm_em" type="date" value="' + esc(p.dm_em || (isNew && etapa === "abordado" ? tI() : "")) + '"></div><div class="f"><label for="p-rt">Retomar em</label><input id="p-rt" name="retomar_em" type="date" value="' + esc(p.retomar_em || "") + '"></div></div><div class="f"><label for="p-notas">Anotações</label><textarea id="p-notas" name="notas">' + esc(p.notas || "") + '</textarea></div><button class="p" type="submit">' + (isNew ? "Adicionar" : "Salvar") + "</button>" + (isNew ? "" : '<button type="button" class="danger" data-del="' + p.id + '">Excluir contato</button>') + "</form></div>";
+    '<form id="f-p"><div class="fotobox"><div class="pv" id="p-fpv">' + (p.foto ? '<img src="' + p.foto + '" alt="">' : '<span>' + esc(iniciais(p.nome)) + "</span>") + '</div><div><label class="btn sm" for="p-foto">' + (p.foto ? "Trocar foto" : "Escolher foto") + '</label><input id="p-foto" type="file" accept="image/*" hidden><button type="button" class="sm ghost" id="p-frem"' + (p.foto ? "" : " hidden") + '>Remover foto</button><p class="sub" style="margin-top:4px">No Instagram, toque na foto do perfil para ampliar, tire um print e escolha aqui: o app recorta no meio. Fica guardada só no seu app.</p></div></div><div class="f"><label for="p-nome">Nome</label><input id="p-nome" name="nome" required value="' + esc(p.nome || "") + '"></div><div class="f2"><div class="f"><label for="p-handle">Instagram</label><input id="p-handle" name="handle" placeholder="@perfil" value="' + esc(p.handle || "") + '"></div><div class="f"><label for="p-etapa">Etapa</label><select id="p-etapa" name="etapa">' + ETAPAS.map(function (e) { return '<option value="' + e[0] + '"' + (p.etapa === e[0] ? " selected" : "") + ">" + e[1] + "</option>"; }).join("") + '</select></div></div><div class="f2"><div class="f"><label for="p-pot">Potencial de fechar</label><select id="p-pot" name="potencial"><option value="">—</option>' + [["alto", "Alto"], ["medio", "Médio"], ["baixo", "Baixo"]].map(function (o) { return '<option value="' + o[0] + '"' + (p.potencial === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select></div><div class="f"><label for="p-mod">Modalidade</label><input id="p-mod" name="modalidade" list="l-mod" placeholder="futebol, tênis…" value="' + esc(p.modalidade || "") + '"><datalist id="l-mod">' + ["futebol", "tênis", "basquete", "futebol americano", "surf", "luta"].map(function (m) { return '<option value="' + m + '">'; }).join("") + '</datalist></div></div><div class="f"><label for="p-ind">Indicado por (cliente)</label><select id="p-ind" name="indicado_por"><option value="">Ninguém</option>' + D.clientes.map(function (c) { return '<option value="' + c.id + '"' + (p.indicado_por === c.id ? " selected" : "") + ">" + esc(c.nome) + "</option>"; }).join("") + '</select></div><div class="f"><label for="p-com">Ideia de comentário (aquecimento)</label><input id="p-com" name="comentario" value="' + esc(p.comentario || "") + '"></div><div class="f"><label for="p-gan">Gancho da DM</label><input id="p-gan" name="gancho" value="' + esc(p.gancho || "") + '"></div><div class="f2"><div class="f"><label for="p-dm">DM enviada em</label><input id="p-dm" name="dm_em" type="date" value="' + esc(p.dm_em || (isNew && etapa === "abordado" ? tI() : "")) + '"></div><div class="f"><label for="p-rt">Retomar em</label><input id="p-rt" name="retomar_em" type="date" value="' + esc(p.retomar_em || "") + '"></div></div><div class="f"><label for="p-notas">Anotações</label><textarea id="p-notas" name="notas">' + esc(p.notas || "") + '</textarea></div><button class="p" type="submit">' + (isNew ? "Adicionar" : "Salvar") + "</button>" + (isNew ? "" : '<button type="button" class="danger" data-del="' + p.id + '">Excluir contato</button>') + "</form></div>";
   document.body.appendChild(sh);
   sh.addEventListener("click", function (e) { if (e.target === sh) sh.remove(); var c = e.target.closest("[data-copy]"); if (c) copy(m[c.dataset.copy], "Mensagem copiada"); });
   var fotoNova;
@@ -1284,8 +1356,9 @@ function openProspect(p, etapa) {
   $("f-p").addEventListener("submit", function (e) {
     e.preventDefault(); var f = e.target, data = {};
     if (fotoNova !== undefined) data.foto = fotoNova;
-    ["nome", "handle", "etapa", "potencial", "modalidade", "comentario", "gancho", "dm_em", "retomar_em", "notas"].forEach(function (k) { var v = f.elements[k].value.trim(); data[k] = v === "" ? null : v; });
+    ["nome", "handle", "etapa", "potencial", "modalidade", "indicado_por", "comentario", "gancho", "dm_em", "retomar_em", "notas"].forEach(function (k) { var v = f.elements[k].value.trim(); data[k] = v === "" ? null : v; });
     var t = tI(), old = isNew ? "" : p.etapa;
+    if (data.indicado_por && (isNew || !p.indicado_por)) data.origem = "Indicação de cliente";
     if (POS_DM.indexOf(data.etapa) >= 0 && !data.dm_em && (isNew || ["indicado", "aquecendo"].indexOf(old) >= 0)) data.dm_em = t;
     if (RESP.indexOf(data.etapa) >= 0 && !p.respondeu_em && (isNew || ["indicado", "aquecendo", "abordado"].indexOf(old) >= 0)) data.respondeu_em = t;
     if (["proposta", "fechou"].indexOf(data.etapa) >= 0 && !p.proposta_em && ["proposta", "fechou"].indexOf(old) < 0) data.proposta_em = t;
@@ -1409,6 +1482,7 @@ document.addEventListener("click", function (e) {
   var ds = el.dataset;
   if (ds.cli && !(el.tagName !== "BUTTON" && e.target.closest("button"))) { openDetalhe(ds.cli); return; }
   if (ds.cnew) { openCliente(null, "novo"); return; }
+  if (ds.case) { openCase(find("clientes", ds.case)); return; }
   if (ds.tsort) { ui.tsort = ds.tsort; render(); return; }
   if (ds.prev) { openPrevia(find("prospects", ds.prev)); return; }
   if (ds.virou) { var pp = find("prospects", ds.virou); openCliente(null, "novo", pp); return; }
