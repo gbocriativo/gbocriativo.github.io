@@ -398,6 +398,94 @@ function sheet(html, id) {
   sh.addEventListener("click", function (e) { if (e.target === sh) closeSheet(); });
   return sh;
 }
+/* ---------- prévia do perfil para a DM (21/12/2026) ---------- */
+function openPrevia(p) {
+  closeSheet();
+  var pv = (p.previa && p.previa.pontos) || [], pn = String(p.nome || "").trim().split(/\s+/)[0] || "";
+  var sh = document.createElement("div"); sh.className = "sheet"; sh.id = "sheet";
+  var campos = [0, 1, 2].map(function (i) { var x = pv[i] || {}; return '<div class="f"><label for="pv-t' + i + '">Ponto ' + (i + 1) + ': o que eu vi</label><input id="pv-t' + i + '" maxlength="70" placeholder="' + ["Ex.: Bio não diz o que você cobre", "Ex.: Reels sem gancho nos 2 primeiros segundos", "Ex.: Destaques desatualizados"][i] + '" value="' + esc(x.t || "") + '"></div><div class="f"><label for="pv-m' + i + '">Como eu melhoraria</label><textarea id="pv-m' + i + '" maxlength="150" style="min-height:64px">' + esc(x.m || "") + "</textarea></div>"; }).join("");
+  sh.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="sh-t"><h2 id="sh-t">Prévia para ' + esc(pn || "o contato") + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub">Escreva 3 pontos do perfil. O app monta uma imagem com a sua marca para mandar junto com a DM. Fica guardada só no app.</p><form id="f-pv">' + campos + '<button class="p" type="submit">Gerar imagem</button></form><div id="pv-out" hidden><img id="pv-img" alt="Prévia gerada" style="width:100%;border-radius:12px;border:1px solid var(--line)"><div class="seg" style="margin-top:10px"><button class="p sm" id="pv-share">Compartilhar</button><button class="sm" id="pv-down">Baixar</button><button class="sm" id="pv-dm">Copiar DM</button></div></div></div>';
+  document.body.appendChild(sh);
+  var blob = null;
+  sh.addEventListener("click", function (e) { if (e.target === sh) sh.remove(); });
+  $("f-pv").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var pts = [0, 1, 2].map(function (i) { return { t: $("pv-t" + i).value.trim(), m: $("pv-m" + i).value.trim() }; }).filter(function (x) { return x.t; });
+    if (!pts.length) { toast("Escreva pelo menos 1 ponto"); return; }
+    desenhaPrevia(p, pts).then(function (c) {
+      c.toBlob(function (b) { blob = b; $("pv-img").src = URL.createObjectURL(b); $("pv-out").hidden = false; $("pv-out").scrollIntoView({ behavior: "smooth", block: "start" }); }, "image/png");
+      upd("prospects", p.id, { previa: { pontos: pts, gerada_em: new Date().toISOString() } });
+    });
+  });
+  function nomeArq() { return "previa-" + String(p.handle || p.nome || "perfil").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() + ".png"; }
+  function baixa() { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nomeArq(); document.body.appendChild(a); a.click(); a.remove(); }
+  $("pv-down").addEventListener("click", function () { if (blob) baixa(); });
+  $("pv-share").addEventListener("click", function () {
+    if (!blob) return;
+    var f = new File([blob], nomeArq(), { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(function () {}); else { baixa(); toast("Imagem baixada"); }
+  });
+  $("pv-dm").addEventListener("click", function () { copy("Oi" + (pn ? ", " + pn : "") + "! Dei uma olhada no seu perfil e separei 3 pontos que eu ajustaria. Mandei aí na imagem. Se fizer sentido, te explico com calma como aplicar.", "DM copiada"); });
+}
+function quebra(ctx, txt, w) {
+  var ws = String(txt).split(/\s+/), ls = [], l = "";
+  ws.forEach(function (x) { var t = l ? l + " " + x : x; if (ctx.measureText(t).width > w && l) { ls.push(l); l = x; } else l = t; });
+  if (l) ls.push(l); return ls;
+}
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function carregaImg(src) { return new Promise(function (ok) { if (!src) return ok(null); var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); }
+function desenhaPrevia(p, pts) {
+  var W = 1080, H = 1350, F = '"Barlow Condensed","Arial Narrow",sans-serif', S = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  var fontes = document.fonts ? Promise.all(['700 40px "Barlow Condensed"', '600 40px "Barlow Condensed"', 'italic 800 40px "Barlow Condensed"'].map(function (f) { return document.fonts.load(f); })).catch(function () {}) : Promise.resolve();
+  return Promise.all([fontes, carregaImg(p.foto), carregaImg("icons/icon-192.png")]).then(function (r) {
+    var foto = r[1], logo = r[2], c = document.createElement("canvas"); c.width = W; c.height = H;
+    var x = c.getContext("2d"), M = 80;
+    x.fillStyle = "#0e0e0c"; x.fillRect(0, 0, W, H);
+    var g = x.createRadialGradient(140, -60, 0, 140, -60, 760); g.addColorStop(0, "rgba(59,130,246,.28)"); g.addColorStop(1, "rgba(59,130,246,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    // etiqueta
+    x.fillStyle = "#3b82f6"; x.fillRect(M, 92, 44, 5);
+    if ("letterSpacing" in x) x.letterSpacing = "5px";
+    x.font = "700 30px " + F; x.textBaseline = "middle"; x.fillStyle = "#3b82f6"; x.fillText("GBOCRIATIVO", M + 62, 95);
+    var lw = x.measureText("GBOCRIATIVO").width; x.fillStyle = "#a9a698"; x.fillText("  /  PRÉVIA DO PERFIL", M + 62 + lw, 95);
+    if ("letterSpacing" in x) x.letterSpacing = "0px";
+    // pessoa
+    var cy = 220, R = 62;
+    x.save(); x.beginPath(); x.arc(M + R, cy, R, 0, Math.PI * 2); x.closePath(); x.clip();
+    if (foto) { var s = Math.max(2 * R / foto.width, 2 * R / foto.height); x.drawImage(foto, M + R - foto.width * s / 2, cy - foto.height * s / 2, foto.width * s, foto.height * s); }
+    else { x.fillStyle = "#1d2a44"; x.fillRect(M, cy - R, 2 * R, 2 * R); x.fillStyle = "#3b82f6"; x.font = "700 56px " + F; x.textAlign = "center"; x.fillText(iniciais(p.nome), M + R, cy + 2); x.textAlign = "left"; }
+    x.restore(); x.strokeStyle = "#3b82f6"; x.lineWidth = 4; x.beginPath(); x.arc(M + R, cy, R + 5, 0, Math.PI * 2); x.stroke();
+    var tx = M + 2 * R + 34;
+    x.fillStyle = "#f4f2ea"; x.font = "800 50px " + S; x.fillText(quebra(x, p.nome || "", W - tx - M)[0] || "", tx, cy - 22);
+    if (p.handle) { x.fillStyle = "#a9a698"; x.font = "500 32px " + S; x.fillText("@" + String(p.handle).replace(/^@/, ""), tx, cy + 30); }
+    // título
+    x.fillStyle = "#f4f2ea"; x.font = "700 76px " + F; x.textBaseline = "alphabetic";
+    var tit = pts.length === 1 ? "1 ponto que eu ajustaria" : pts.length + " pontos que eu ajustaria";
+    x.fillText(tit.toUpperCase(), M, 410);
+    x.fillStyle = "#a9a698"; x.font = "400 32px " + S; x.fillText("no seu Instagram, olhando de fora.", M, 458);
+    // cards
+    var y = 512, cw = W - 2 * M, gap = 22, disp = H - 160 - y - gap * (pts.length - 1);
+    var blocos = pts.map(function (pt) { x.font = "700 36px " + S; var a = quebra(x, pt.t, cw - 170).slice(0, 2); x.font = "400 30px " + S; var b = pt.m ? quebra(x, pt.m, cw - 170).slice(0, 4) : []; return { a: a, b: b, h: 56 + a.length * 46 + (b.length ? 12 + b.length * 40 : 0) }; });
+    var tot = blocos.reduce(function (s, b) { return s + b.h; }, 0), esc2 = tot > disp ? disp / tot : 1, extra = tot < disp ? Math.min(40, (disp - tot) / pts.length) : 0;
+    blocos.forEach(function (b, i) {
+      var h = b.h * esc2 + extra;
+      rr(x, M, y, cw, h, 26); x.fillStyle = "#181815"; x.fill(); x.strokeStyle = "#2e2d27"; x.lineWidth = 2; x.stroke();
+      x.fillStyle = i === 0 ? "#f08c0e" : "#3b82f6"; x.fillRect(M, y + 26, 5, h - 52);
+      x.font = "700 84px " + F; x.fillStyle = i === 0 ? "#f08c0e" : "#3b82f6"; x.textBaseline = "top"; x.fillText("0" + (i + 1), M + 38, y + 24 + extra / 2);
+      var ly = y + 30 + extra / 2;
+      x.fillStyle = "#f4f2ea"; x.font = "700 36px " + S; b.a.forEach(function (l) { x.fillText(l, M + 150, ly); ly += 46; });
+      if (b.b.length) { ly += 12; x.fillStyle = "#c9c7bb"; x.font = "400 30px " + S; b.b.forEach(function (l) { x.fillText(l, M + 150, ly); ly += 40; }); }
+      y += h + gap;
+    });
+    // rodapé
+    x.textBaseline = "middle";
+    var fy = H - 90;
+    x.strokeStyle = "#2e2d27"; x.lineWidth = 2; x.beginPath(); x.moveTo(M, fy - 50); x.lineTo(W - M, fy - 50); x.stroke();
+    if (logo) { rr(x, M, fy - 30, 60, 60, 14); x.save(); x.clip(); x.drawImage(logo, M, fy - 30, 60, 60); x.restore(); }
+    x.font = "800 italic 40px " + F; x.fillStyle = "#f4f2ea"; x.fillText("gbo", M + 78, fy); var w1 = x.measureText("gbo").width; x.fillStyle = "#3b82f6"; x.fillText("criativo", M + 78 + w1, fy);
+    x.textAlign = "right"; x.fillStyle = "#f08c0e"; x.font = "600 28px " + S; x.fillText("Quer o resto do diagnóstico? Me responde.", W - M, fy); x.textAlign = "left";
+    return c;
+  });
+}
 function closeSheet() { var s = $("sheet"); if (s) s.remove(); det = null; }
 /* ---------- resultados do ciclo (ficha do cliente) ---------- */
 function cicloStats(c) {
@@ -1133,7 +1221,7 @@ function openProspect(p, etapa) {
   var m = msgs(p);
   var sh = document.createElement("div"); sh.className = "sheet"; sh.id = "sheet";
   sh.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="sh-t"><h2 id="sh-t">' + (isNew ? "Novo contato" : esc(p.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' +
-    (isNew ? "" : '<div class="seg"><button class="sm" data-copy="copy1">Copiar 1ª DM</button><button class="sm" data-copy="copylb">Copiar lembrete</button><button class="sm" data-copy="copy2">Copiar 2ª mensagem</button>' + (p.handle ? '<a class="btn sm" href="https://instagram.com/' + encodeURIComponent(String(p.handle).replace(/^@/, "")) + '" target="_blank" rel="noopener">Abrir perfil</a>' : "") + (p.cliente_id && find("clientes", p.cliente_id) ? '<button class="sm" data-cli="' + p.cliente_id + '">Ver cliente</button>' : ["conversando", "proposta", "fechou"].indexOf(p.etapa) >= 0 ? '<button class="sm p" data-virou="' + p.id + '">Virou cliente</button>' : "") + "</div>") +
+    (isNew ? "" : '<div class="seg"><button class="sm" data-copy="copy1">Copiar 1ª DM</button><button class="sm" data-copy="copylb">Copiar lembrete</button><button class="sm" data-copy="copy2">Copiar 2ª mensagem</button><button class="sm" data-prev="' + p.id + '">Gerar prévia</button>' + (p.handle ? '<a class="btn sm" href="https://instagram.com/' + encodeURIComponent(String(p.handle).replace(/^@/, "")) + '" target="_blank" rel="noopener">Abrir perfil</a>' : "") + (p.cliente_id && find("clientes", p.cliente_id) ? '<button class="sm" data-cli="' + p.cliente_id + '">Ver cliente</button>' : ["conversando", "proposta", "fechou"].indexOf(p.etapa) >= 0 ? '<button class="sm p" data-virou="' + p.id + '">Virou cliente</button>' : "") + "</div>") +
     '<form id="f-p"><div class="fotobox"><div class="pv" id="p-fpv">' + (p.foto ? '<img src="' + p.foto + '" alt="">' : '<span>' + esc(iniciais(p.nome)) + "</span>") + '</div><div><label class="btn sm" for="p-foto">' + (p.foto ? "Trocar foto" : "Escolher foto") + '</label><input id="p-foto" type="file" accept="image/*" hidden><button type="button" class="sm ghost" id="p-frem"' + (p.foto ? "" : " hidden") + '>Remover foto</button><p class="sub" style="margin-top:4px">No Instagram, toque na foto do perfil para ampliar, tire um print e escolha aqui: o app recorta no meio. Fica guardada só no seu app.</p></div></div><div class="f"><label for="p-nome">Nome</label><input id="p-nome" name="nome" required value="' + esc(p.nome || "") + '"></div><div class="f2"><div class="f"><label for="p-handle">Instagram</label><input id="p-handle" name="handle" placeholder="@perfil" value="' + esc(p.handle || "") + '"></div><div class="f"><label for="p-etapa">Etapa</label><select id="p-etapa" name="etapa">' + ETAPAS.map(function (e) { return '<option value="' + e[0] + '"' + (p.etapa === e[0] ? " selected" : "") + ">" + e[1] + "</option>"; }).join("") + '</select></div></div><div class="f"><label for="p-com">Ideia de comentário (aquecimento)</label><input id="p-com" name="comentario" value="' + esc(p.comentario || "") + '"></div><div class="f"><label for="p-gan">Gancho da DM</label><input id="p-gan" name="gancho" value="' + esc(p.gancho || "") + '"></div><div class="f2"><div class="f"><label for="p-dm">DM enviada em</label><input id="p-dm" name="dm_em" type="date" value="' + esc(p.dm_em || (isNew && etapa === "abordado" ? tI() : "")) + '"></div><div class="f"><label for="p-rt">Retomar em</label><input id="p-rt" name="retomar_em" type="date" value="' + esc(p.retomar_em || "") + '"></div></div><div class="f"><label for="p-notas">Anotações</label><textarea id="p-notas" name="notas">' + esc(p.notas || "") + '</textarea></div><button class="p" type="submit">' + (isNew ? "Adicionar" : "Salvar") + "</button>" + (isNew ? "" : '<button type="button" class="danger" data-del="' + p.id + '">Excluir contato</button>') + "</form></div>";
   document.body.appendChild(sh);
   sh.addEventListener("click", function (e) { if (e.target === sh) sh.remove(); var c = e.target.closest("[data-copy]"); if (c) copy(m[c.dataset.copy], "Mensagem copiada"); });
@@ -1271,6 +1359,7 @@ document.addEventListener("click", function (e) {
   var ds = el.dataset;
   if (ds.cli && !(el.tagName !== "BUTTON" && e.target.closest("button"))) { openDetalhe(ds.cli); return; }
   if (ds.cnew) { openCliente(null, "novo"); return; }
+  if (ds.prev) { openPrevia(find("prospects", ds.prev)); return; }
   if (ds.virou) { var pp = find("prospects", ds.virou); openCliente(null, "novo", pp); return; }
   if (ds.cedit) { openCliente(find("clientes", ds.cedit), "editar"); return; }
   if (ds.crenovar) { openCliente(find("clientes", ds.crenovar), "renovar"); return; }
