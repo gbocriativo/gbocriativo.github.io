@@ -1,7 +1,7 @@
 <!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Mentoria de Instagram para jornalistas | gbocriativo</title><meta name="description" content="Mentoria de Instagram para jornalistas, comentaristas, apresentadores e criadores de esporte e notícias. Faça o diagnóstico grátis do seu perfil em 2 minutos."><meta property="og:type" content="website"><meta property="og:url" content="https://gbocriativo.github.io/"><meta property="og:title" content="Mentoria de Instagram para jornalistas | gbocriativo"><meta property="og:description" content="Diagnóstico grátis do seu perfil em 2 minutos, planos da mentoria e resultados."><meta property="og:locale" content="pt_BR"><meta name="theme-color" content="#0b0f14"><link rel="canonical" href="https://gbocriativo.github.io/"><meta name="google-site-verification" content="LfIjCISU0buKBECPN4cVNKT95AVnZr9ch5Rr1dnB5Vg"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:image" content="https://gbocriativo.github.io/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Mentoria de Instagram para jornalistas · gbocriativo"><meta name="twitter:card" content="summary_large_image"></head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
 /* Layout: uma coluna de leitura no estilo transmissão esportiva — tarja "ao vivo", placar no diagnóstico, faixa de nomes em lower third. Identidade gbocriativo: escuro, halftone, granulado, amarelo e branco. Tema único (escuro) por escolha de marca. */
 :root {
@@ -256,6 +256,21 @@ details.cond ul { margin: 12px 0 0; padding-left: 20px; color: var(--muted); dis
 footer { border-top: 1px solid var(--line); padding-block: 28px 40px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: .85rem; }
 footer .slogan { font-family: var(--display); font-weight: 700; color: var(--paper); }
 footer .slogan span { color: var(--yellow); }
+
+/* ---------- estilo painel (21/12/2026): títulos com palavra em itálico serifado, superfícies lisas ---------- */
+body::after { display: none; }
+.hero::before { opacity: .14; }
+h1 em, h2 em { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -.01em; }
+.hero h1 em { color: var(--yellow); font-size: 1.12em; line-height: .9; }
+h2 em { color: var(--paper); font-size: 1.14em; line-height: .9; }
+.quiz, .case, .plan, .faq details, .preview { background: #141412; border-color: #2a2924; border-radius: 18px; box-shadow: none; }
+.preview { box-shadow: 0 20px 50px -30px rgba(0,0,0,.6); }
+.step { border-top: 0; padding: 18px 18px 20px; background: #141412; border: 1px solid #2a2924; border-radius: 18px; }
+.step .n { display: inline-block; font-size: .72rem; padding: 3px 9px; border-radius: 99px; border: 1px solid rgba(59,130,246,.45); background: rgba(59,130,246,.1); }
+.plan .badge { border-radius: 99px; padding: 4px 10px; }
+.plan ul li::before { border-radius: 50%; width: 6px; height: 6px; top: .7em; }
+.faq details { border-radius: 14px; }
+.case header span { font-size: .7rem; padding: 3px 9px; border: 1px solid #2a2924; border-radius: 99px; }
 </style>
 
 <div class="wrap">
@@ -313,7 +328,7 @@ footer .slogan span { color: var(--yellow); }
   <!-- DIAGNÓSTICO -->
   <section id="diagnostico" aria-labelledby="t-diag">
     <p class="eyebrow">Diagnóstico grátis · 2 minutos</p>
-    <h2 id="t-diag">Qual é o placar do seu perfil hoje?</h2>
+    <h2 id="t-diag">Qual é o placar do <em>seu perfil</em> hoje?</h2>
     <p class="sub">Responda 8 perguntas rápidas. No fim você recebe uma nota, os pontos que mais seguram o seu crescimento e o plano que eu recomendo para o seu perfil.</p>
 
     <div class="quiz" id="quiz" aria-live="polite">
@@ -361,7 +376,7 @@ footer .slogan span { color: var(--yellow); }
   <!-- ENTREGA -->
   <section id="entrega" aria-labelledby="t-entrega">
     <p class="eyebrow">O que a mentoria entrega</p>
-    <h2 id="t-entrega">O mesmo processo dos perfis que eu gerencio, agora nas suas mãos</h2>
+    <h2 id="t-entrega">O mesmo processo dos perfis que eu gerencio, agora nas <em>suas mãos</em></h2>
     <p class="sub">A ordem importa: primeiro entender o perfil, depois planejar, produzir e medir. Cada sessão avança uma dessas etapas com o seu conteúdo real.</p>
     <div class="grid4">
       <div class="step"><span class="n">ETAPA 1</span><h3>Diagnóstico do perfil</h3><p>Bio, nome, destaques e posicionamento, comparados com perfis de referência do seu nicho. O que já funciona e o que está escondendo a sua autoridade.</p></div>
@@ -380,7 +395,7 @@ footer .slogan span { color: var(--yellow); }
   <!-- RESULTADOS -->
   <section id="resultados" aria-labelledby="t-res">
     <p class="eyebrow">Resultados</p>
-    <h2 id="t-res">Números de perfis em que eu trabalhei</h2>
+    <h2 id="t-res">Números de perfis em que eu <em>trabalhei</em></h2>
     <p class="sub">Dados tirados dos insights do Instagram, dos relatórios semanais que entrego aos clientes e dos materiais de diagnóstico.</p>
     <div class="cases">
       <article class="case">
@@ -425,7 +440,7 @@ footer .slogan span { color: var(--yellow); }
   <!-- PLANOS -->
   <section id="planos" aria-labelledby="t-planos">
     <p class="eyebrow">Planos e valores</p>
-    <h2 id="t-planos">Escolha o ritmo da sua mentoria</h2>
+    <h2 id="t-planos">Escolha o ritmo da sua <em>mentoria</em></h2>
     <p class="sub">Quanto mais sessões, menor o valor por hora. No trimestral, a economia chega a 31% em relação às sessões avulsas.</p>
     <div class="plans" id="plans"></div>
     <details class="cond">
@@ -441,7 +456,7 @@ footer .slogan span { color: var(--yellow); }
   <!-- FAQ -->
   <section id="faq" aria-labelledby="t-faq">
     <p class="eyebrow">Perguntas frequentes</p>
-    <h2 id="t-faq">Antes de começar</h2>
+    <h2 id="t-faq">Antes de <em>começar</em></h2>
     <div class="faq">
       <details><summary>A mentoria é só para quem cobre esporte?</summary><p>Não. Minha experiência mais forte é no jornalismo esportivo, mas o método (diagnóstico, planejamento, formatos e métricas) funciona para jornalistas e repórteres de qualquer editoria e para criadores de conteúdo de esporte e notícias.</p></details>
       <details><summary>Preciso ter muitos seguidores para fazer a mentoria?</summary><p>Não. O diagnóstico parte de onde o seu perfil está hoje, seja com 2 mil ou com 200 mil seguidores. O que muda é o foco das primeiras sessões.</p></details>
@@ -457,7 +472,7 @@ footer .slogan span { color: var(--yellow); }
     <div class="contact">
       <div>
         <p class="eyebrow">Vamos conversar</p>
-        <h2 id="t-contato">Me chame no WhatsApp e conte qual é o seu perfil</h2>
+        <h2 id="t-contato">Me chame no WhatsApp e conte qual é o <em>seu perfil</em></h2>
         <p class="sub" style="margin-bottom:0">Respondo pessoalmente. Se você fez o diagnóstico, mande a sua nota: ela já me diz por onde começar.</p>
       </div>
       <div class="phone">
