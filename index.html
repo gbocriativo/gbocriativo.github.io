@@ -233,6 +233,12 @@ details.cond summary { cursor: pointer; font-weight: 600; }
 .addon .pr b small { font-size: .85rem; font-weight: 500; color: var(--muted); }
 .addon .pr span { display: block; font-size: .88rem; color: var(--muted); }
 .addon .pr.best { outline: 2px solid var(--yellow); }
+.kit { margin-top: 16px; background: transparent; border: 1px dashed var(--line); border-radius: 14px; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 22px; align-items: center; }
+@media (max-width: 760px) { .kit { grid-template-columns: minmax(0, 1fr); } }
+.kit h3 { font-family: var(--display); font-size: 1.05rem; margin: 0 0 4px; }
+.kit h3 b { color: var(--orange); }
+.kit p { margin: 0; font-size: .9rem; color: var(--muted); }
+.kit .btn { white-space: nowrap; justify-self: start; }
 .addon .total { font-family: var(--mono); font-size: .8rem; color: var(--good); margin: 0; }
 details.cond ul { margin: 12px 0 0; padding-left: 20px; color: var(--muted); display: grid; gap: 6px; font-size: .92rem; }
 
@@ -428,6 +434,13 @@ footer .slogan span { color: var(--yellow); }
     <h2 id="t-planos">Escolha o ritmo da sua mentoria</h2>
     <p class="sub">Quanto mais sessões, menor o valor por hora. No trimestral, a economia chega a 31% em relação às sessões avulsas.</p>
     <div class="plans" id="plans"></div>
+    <div class="kit" id="kit">
+      <div>
+        <h3>Ainda não é a hora da mentoria? Comece pelo Kit de Largada · <b>R$&nbsp;300</b></h3>
+        <p>Os materiais que eu monto no começo da mentoria, personalizados para o seu perfil: proposta de bio e de destaques, configurações do Instagram, de câmera e vídeo, identidade visual, segurança da conta e formatos de conteúdo. Sem sessões, com 1 revisão da bio por escrito. Se você fechar a mentoria em até 30 dias, os R$ 300 são descontados.</p>
+      </div>
+      <a class="btn btn-ghost" id="kwhats" href="https://wa.me/5521972399262?text=Oi%2C%20Gabriel!%20Quero%20saber%20mais%20sobre%20o%20Kit%20de%20Largada." target="_blank" rel="noopener noreferrer">Quero o kit</a>
+    </div>
     <details class="cond">
       <summary>Condições do plano trimestral</summary>
       <ul>
@@ -447,7 +460,7 @@ footer .slogan span { color: var(--yellow); }
       <details><summary>Preciso ter muitos seguidores para fazer a mentoria?</summary><p>Não. O diagnóstico parte de onde o seu perfil está hoje, seja com 2 mil ou com 200 mil seguidores. O que muda é o foco das primeiras sessões.</p></details>
       <details><summary>Você posta por mim?</summary><p>Não. A mentoria é para você ganhar autonomia: a publicação fica com você, e eu ensino, reviso e acompanho cada etapa.</p></details>
       <details><summary>Como são as sessões?</summary><p>Online, com 1 hora de duração, em horário combinado. Entre uma sessão e outra você pode tirar dúvidas por mensagem.</p></details>
-      <details><summary>Qual plano devo escolher?</summary><p>A Sessão Avulsa resolve uma dúvida pontual. O Pacote Mensal mantém um acompanhamento semanal. A Intensiva Trimestral é para quem quer reestruturar o perfil do zero, com tempo para testar e medir. Para a maioria dos perfis, eu recomendo começar pela Intensiva Trimestral: 3 meses é o tempo que leva para testar formatos e medir resultado.</p></details>
+      <details><summary>Qual plano devo escolher?</summary><p>O Kit de Largada entrega os materiais do começo da mentoria, sem sessões. A Sessão Avulsa resolve uma dúvida pontual. O Pacote Mensal mantém um acompanhamento semanal. A Intensiva Trimestral é para quem quer reestruturar o perfil do zero, com tempo para testar e medir. Para a maioria dos perfis, eu recomendo começar pela Intensiva Trimestral: 3 meses é o tempo que leva para testar formatos e medir resultado.</p></details>
       <details><summary>Como funciona o pagamento?</summary><p>Via Pix, combinado pelo WhatsApp depois da nossa conversa e da assinatura do contrato. No trimestral, você pode pagar mês a mês (R$ 450, depois R$ 600 e R$ 600) ou tudo à vista por R$ 1.535.</p></details>
     </div>
   </section>
@@ -610,7 +623,7 @@ footer .slogan span { color: var(--yellow); }
     $("rverdict").textContent = verdict;
     $("rrec").innerHTML = "<strong></strong>. ";
     $("rrec").firstChild.textContent = plan;
-    $("rrec").appendChild(document.createTextNode(why + " Se preferir começar menor, o Pacote Mensal e a Sessão Avulsa também estão disponíveis."));
+    $("rrec").appendChild(document.createTextNode(why + (nota <= 4 ? " Se ainda não for a hora da mentoria, dá para começar pelo Kit de Largada (R$ 300): bio, destaques, configurações e identidade visual prontos para o seu perfil." : " Se preferir começar menor, o Pacote Mensal, a Sessão Avulsa e o Kit de Largada (R$ 300) também estão disponíveis.")));
 
     var ar = $("rareas"); ar.innerHTML = "";
     Object.keys(areas).forEach(function (k) {
@@ -673,7 +686,7 @@ footer .slogan span { color: var(--yellow); }
   /* seções surgindo ao rolar */
   var groups = [
     "section .eyebrow", "section h2", "section > .sub", ".quiz", ".lower", ".also",
-    ".grid4 .step", ".cases .case", ".plans .plan", ".addon", "details.cond", ".faq details",
+    ".grid4 .step", ".cases .case", ".plans .plan", ".addon", ".kit", "details.cond", ".faq details",
     ".note", ".who", ".disclaimer", ".contact > *"
   ];
   var els = [];
@@ -730,7 +743,7 @@ function enviaLead(body) {
   } catch (e) {}
 }
 function gcEvent(ev) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: ev, title: ev, event: true }); } catch (e) {} }
-document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('a[href*="wa.me"]'); if (a) { gcEvent(a.id === "rwhats" ? "whatsapp-apos-diagnostico" : "whatsapp-contato"); if (a.id === "rwhats" && leadAtual) { enviaLead({ tipo: "whatsapp", ref: leadAtual.id, nota: leadAtual.nota }); leadAtual = null; } } });
+document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('a[href*="wa.me"]'); if (a) { gcEvent(a.id === "rwhats" ? "whatsapp-apos-diagnostico" : a.id === "kwhats" ? "whatsapp-kit" : "whatsapp-contato"); if (a.id === "rwhats" && leadAtual) { enviaLead({ tipo: "whatsapp", ref: leadAtual.id, nota: leadAtual.nota }); leadAtual = null; } } });
 </script>
 <script data-goatcounter="https://gbocriativo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body></html>
