@@ -14,7 +14,7 @@ var user = null, online = navigator.onLine, loaded = false, det = null;
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
 var PLANOS = { mensal: 660, trimestral: 550 };
-var PLANO_OPC = [["mensal", "Pacote Mensal · R$ 660 (4 sessões)"], ["trimestral", "Intensiva Trimestral · R$ 450 + 600 + 600 (12 sessões)"], ["avulsa", "Sessão Avulsa · R$ 200"], ["kit", "Kit de Largada · R$ 300 (PDFs, sem sessões)"], ["gestao", "Gestão de Instagram (valor livre)"]];
+var PLANO_OPC = [["mensal", "Pacote Mensal · R$ 660 (4 sessões)"], ["trimestral", "Intensiva Trimestral · R$ 450 + 600 + 600 (12 sessões)"], ["avulsa", "Sessão Avulsa · R$ 200"], ["kit", "Kit de Largada · R$ 300 (PDFs, sem sessões)"], ["radar", "Radar de Pauta · R$ 79 ou R$ 197/mês (3 meses)"], ["gestao", "Gestão de Instagram (valor livre)"]];
 
 /* ---------- utilidades ---------- */
 function $(id) { return document.getElementById(id); }
@@ -428,6 +428,7 @@ function calcPlano(f) {
   var k = f.plano, ed = !!f.edicao && (k === "mensal" || k === "trimestral"), ini = f.inicio || tI(), v1 = f.venc || ini, P = [], r = { plano: k, edicao: ed, inicio: ini };
   if (k === "avulsa") { r.plano_nome = "Sessão Avulsa"; r.servico = "mentoria"; r.fim = ini; r.sessoes = 1; r.valor_mensal = 0; P.push([200, v1, "Sessão avulsa"]); }
   else if (k === "kit") { r.plano_nome = "Kit de Largada"; r.servico = "mentoria"; r.fim = iso(addDays(parse(ini), 30)); r.sessoes = 0; r.valor_mensal = 0; P.push([300, v1, "Kit de Largada"]); }
+  else if (k === "radar") { var comp = f.radar !== "semanal", vr = comp ? 197 : 79, nr = "Radar de Pauta " + (comp ? "Completo" : "Semanal"); r.plano_nome = nr; r.servico = "gestao"; r.fim = addMonths(ini, 3); r.sessoes = 0; r.valor_mensal = vr; for (var q = 0; q < 3; q++) P.push([vr, addMonths(v1, q), nr + " · mês " + (q + 1)]); }
   else if (k === "mensal") { r.plano_nome = "Pacote Mensal" + (ed ? " + edição" : ""); r.servico = "mentoria"; r.fim = addMonths(ini, 1); r.sessoes = 4; r.valor_mensal = 660 + (ed ? 600 : 0); P.push([660 + (ed ? 600 : 0), v1, "Pacote Mensal" + (ed ? " + edição de Reels" : "")]); }
   else if (k === "trimestral") {
     r.plano_nome = "Intensiva Trimestral" + (ed ? " + edição" : ""); r.servico = "mentoria"; r.fim = addMonths(ini, 3); r.sessoes = 12;
@@ -691,6 +692,7 @@ function openCliente(c, modo, prosp) {
     h += '<div class="f"><label for="c-plano">Plano</label><select id="c-plano" name="plano">' + PLANO_OPC.map(function (o) { return '<option value="' + o[0] + '"' + ((c && c.plano === o[0]) || (!c && o[0] === "trimestral") ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
       '<div class="f" data-only="trimestral"><label for="c-pg">Pagamento</label><select id="c-pg" name="pagamento"><option value="parcelado">Mês a mês (R$ 450 + 600 + 600)</option><option value="avista">À vista no Pix (R$ 1.535)</option></select></div>' +
       '<label data-only="mensal trimestral" style="display:flex;gap:10px;align-items:center;color:var(--paper);font-size:.9rem"><input type="checkbox" name="edicao" style="width:22px;min-height:22px"' + (c && c.edicao ? " checked" : "") + "> <span>Com edição de Reels (<span data-ed>R$ 540/mês</span>)</span></label>" + (ed1 ? '<p class="sub" data-only="mensal trimestral">Atenção: a edição tem só 1 vaga e já tem mentorado usando.</p>' : "") +
+      '<div class="f" data-only="radar"><label for="c-rd">Versão</label><select id="c-rd" name="radar"><option value="completo">Completo · diário + semanal · R$ 197/mês</option><option value="semanal">Semanal · 1 PDF por semana · R$ 79/mês</option></select></div>' +
       '<div class="f2" data-only="gestao"><div class="f"><label for="c-v">Valor por mês (R$)</label><input id="c-v" name="valor" type="number" min="0" inputmode="numeric" value="' + esc(c && c.servico === "gestao" ? c.valor_mensal : "") + '"></div><div class="f"><label for="c-m">Meses</label><input id="c-m" name="meses" type="number" min="1" inputmode="numeric" value="3"></div></div>' +
       '<div class="f" data-only="gestao"><label for="c-pn">Nome do plano</label><input id="c-pn" name="plano_nome" value="' + esc(c && c.servico === "gestao" ? c.plano_nome : "Gestão de Instagram") + '"></div>' +
       '<div class="f2"><div class="f"><label for="c-ini">Início</label><input id="c-ini" name="inicio" type="date" required value="' + ini + '"></div><div class="f"><label for="c-venc">1º vencimento</label><input id="c-venc" name="venc" type="date" value="' + ini + '"></div></div>' +
@@ -705,7 +707,7 @@ function openCliente(c, modo, prosp) {
   if (!ren) h += '<div class="f"><label for="c-n">Anotações</label><textarea id="c-n" name="notas">' + esc(base.notas || "") + "</textarea></div>";
   h += '<button class="p" type="submit">' + (novo ? "Cadastrar e gerar parcelas" : ren ? "Renovar e gerar parcelas" : "Salvar") + "</button></form>";
   var sh = sheet(h), f = $("f-c"); if ($("c-as")) asanaProjetosSelect($("c-as"), c && c.asana_projeto);
-  function val() { var o = {}; ["plano", "pagamento", "valor", "meses", "plano_nome", "inicio", "venc"].forEach(function (k) { if (f.elements[k]) o[k] = f.elements[k].value; }); o.edicao = f.elements.edicao && f.elements.edicao.checked; return o; }
+  function val() { var o = {}; ["plano", "pagamento", "radar", "valor", "meses", "plano_nome", "inicio", "venc"].forEach(function (k) { if (f.elements[k]) o[k] = f.elements[k].value; }); o.edicao = f.elements.edicao && f.elements.edicao.checked; return o; }
   function prev() {
     if (!f.elements.plano) return; var k = f.elements.plano.value, r = calcPlano(val());
     [].forEach.call(f.querySelectorAll("[data-only]"), function (el) { el.hidden = el.dataset.only.split(" ").indexOf(k) < 0; });
@@ -1115,13 +1117,14 @@ function lkMsgs(nome) {
       ["ret1a", "Retomar · fez o diagnóstico?", oi + "\nConseguiu fazer o diagnóstico? Se quiser, me manda a sua nota que eu te digo o primeiro ajuste que eu faria no seu perfil, sem compromisso."],
       ["ret1b", "Retomar · última tentativa", oi2 + " Não quero ficar te enchendo de mensagem, então essa é a última por agora 🙂\nSe o momento não for agora, tudo bem. Se quiser começar menor, também tenho a sessão avulsa (1 h, R$ 200) pra atacar um ponto específico do perfil. Fico à disposição!"],
       ["kitof", "Oferecer o Kit de Largada", oi2 + " Entendo que a mentoria agora não cabe. Uma opção pra começar: o Kit de Largada.\n\nSão os mesmos materiais que eu monto para os mentorados no começo, personalizados para o seu perfil:\n• Proposta de bio\n• Proposta de destaques\n• Configurações do Instagram\n• Configuração da câmera do celular para foto e vídeo com a melhor qualidade\n• Identidade visual\n• Segurança da conta\n• Formatos de conteúdo para Reels, carrossel, post estático e Stories\n\nValor: R$ 300, por Pix. Entrego em até 5 dias úteis e, depois que você aplicar, reviso a sua bio por escrito.\n\nE se você fechar a mentoria em até 30 dias, os R$ 300 são descontados. Quer que eu monte o seu?"],
+      ["radarof", "Oferecer o Radar de Pauta (1 semana grátis)", oi2 + " Uma ideia pra você, sem compromisso: o Radar de Pauta.\n\nÉ um PDF pensado pro seu nicho, com as notícias que importam e, principalmente, ideias de post prontas a partir delas: formato (Reels, carrossel ou Stories) e o gancho de abertura. Toda notícia vem com a fonte e o link.\n\n• Radar Semanal: 1 PDF por semana, toda segunda · R$ 79/mês\n• Radar Completo: diário (antes das 8h) + semanal · R$ 197/mês\nMínimo de 3 meses. Quem faz a mentoria recebe o Radar Completo incluso.\n\nQuer testar 1 semana grátis? Me diz o seu foco (clube, modalidade ou região) que eu começo na segunda."],
       ["ret2a", "Retomar · ia ver com calma", oi + "\nVocê tinha comentado que ia ver com calma a mentoria. Ficou alguma dúvida sobre os planos ou sobre como funciona? Posso te explicar por aqui mesmo."],
       ["ret2b", "Retomar · encerrar com gentileza", oi2 + " Imagino que a rotina esteja corrida. Vou deixar a conversa aqui pra não te incomodar. Quando fizer sentido pra você, é só me chamar que a gente retoma de onde parou!"]
     ]],
     ["Links", [
       ["mentoria", "Página da mentoria", oi + "\n\nAqui está a página da minha mentoria: " + L.mentoria + "\n\nLá tem um diagnóstico grátis de 2 minutos que mostra a nota do seu perfil hoje e os pontos que mais seguram o seu crescimento. Depois me conta o resultado que a gente conversa!"],
       ["portfolio", "Portfólio", oi + "\n\nSegue o meu portfólio com os cases de perfis em que eu trabalhei: " + L.portfolio + "\n\nQualquer dúvida, é só me chamar por aqui."],
-      ["tabela", "Tabela de valores", "Mentoria gbocriativo · valores\n\n• Sessão Avulsa: R$ 200 (1 h)\n• Kit de Largada: R$ 300 (PDFs personalizados, sem sessões)\n• Pacote Mensal: R$ 660 (4 sessões, R$ 165 cada)\n• Intensiva Trimestral: R$ 450 no 1º mês e R$ 600 nos meses 2 e 3 (total R$ 1.650, ou R$ 1.535 à vista no Pix)\n\nPagamento via Pix, combinado depois da nossa conversa e da assinatura do contrato."],
+      ["tabela", "Tabela de valores", "Mentoria gbocriativo · valores\n\n• Sessão Avulsa: R$ 200 (1 h)\n• Radar de Pauta: R$ 79/mês (semanal) ou R$ 197/mês (diário + semanal), mínimo de 3 meses\n• Kit de Largada: R$ 300 (PDFs personalizados, sem sessões)\n• Pacote Mensal: R$ 660 (4 sessões, R$ 165 cada)\n• Intensiva Trimestral: R$ 450 no 1º mês e R$ 600 nos meses 2 e 3 (total R$ 1.650, ou R$ 1.535 à vista no Pix)\n\nPagamento via Pix, combinado depois da nossa conversa e da assinatura do contrato."],
       ["horarios", "Horários livres", textoHorarios() || "Sem horários livres nas próximas 4 semanas."]
     ]],
     ["Clientes", [
