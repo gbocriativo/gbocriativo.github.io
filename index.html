@@ -256,6 +256,9 @@ details.cond summary { cursor: pointer; font-weight: 600; }
 .vg::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 99px; background: var(--orange); margin-right: 6px; vertical-align: 1px; animation: vgp 1.6s ease-in-out infinite; }
 @keyframes vgp { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .vg::before { animation: none; } }
+.vg.esg { color: var(--muted); border-color: var(--line); background: transparent; }
+.vg.esg::before { background: var(--muted); animation: none; }
+.plan.esg .price, .plan.esg ul, .plan.esg .save { opacity: .55; }
 .rd-note { margin: 16px 0 0; font-size: .88rem; color: var(--muted); }
 .rd-note b { color: var(--good); font-weight: 600; }
 .rd-shot { margin: 0; position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 10px; }
@@ -607,35 +610,45 @@ footer .slogan span { color: var(--yellow); }
       items: ["Depois R$ 600/mês", "Total: R$ 1.650 (R$ 137,50 por sessão)", "Ou R$ 1.535 à vista no Pix (-7%)", "Reestruturação completa do perfil"] }
   ];
   function brl(v) { return "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  /* vagas: sem o campo, não mostra selo; 0 = esgotado, e o botão vira lista de espera */
+  function selo(v) { return v == null ? "" : v <= 0 ? ' <span class="vg esg">Esgotado</span>' : ' <span class="vg">' + v + (v === 1 ? " vaga" : " vagas") + "</span>"; }
+  function esgotado(v) { return v != null && v <= 0; }
+  function botao(cls, ev, txt, msg, nome, vagas) {
+    var esp = esgotado(vagas);
+    return '<a class="btn ' + cls + '" data-ev="' + (esp ? "whatsapp-espera" : ev) + '" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + PHONE + "?text=" + encodeURIComponent(esp ? "Oi, Gabriel! Quero entrar na lista de espera do " + nome + "." : msg) + '">' + (esp ? "Entrar na lista de espera" : txt) + "</a>";
+  }
   var plansEl = document.getElementById("plans");
   plans.forEach(function (p) {
     var full = AVULSA * p.sessions;
     var save = full - p.total;
     var el = document.createElement("article");
-    el.className = "plan" + (p.best ? " best" : "");
+    el.className = "plan" + (p.best ? " best" : "") + (esgotado(p.vagas) ? " esg" : "");
     el.innerHTML =
       (p.best ? '<span class="badge">Mais completo · economize até 31%</span>' : "") +
-      "<h3>" + p.name + (p.vagas ? ' <span class="vg">' + p.vagas + (p.vagas === 1 ? " vaga" : " vagas") + "</span>" : "") + "</h3>" +
+      "<h3>" + p.name + selo(p.vagas) + "</h3>" +
       '<span class="meta">' + p.meta + "</span>" +
       '<div class="price">' + brl(p.price) + " <small>" + p.unit + "</small></div>" +
       "<ul>" + p.items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + "</ul>" +
       (save > 0 ? '<div class="save">Economia de ' + brl(save) + " (" + Math.round(save / full * 100) + "%) frente a " + p.sessions + " sessões avulsas</div>" : "") +
       '<button type="button" class="exl" data-ex="exemplo-' + p.ex + '.webp" data-ext="Exemplo do plano ' + p.name + '">Ver exemplo</button>' +
-      '<a class="btn ' + (p.best ? "btn-primary" : "btn-ghost") + '" data-ev="whatsapp-plano" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + PHONE + "?text=" + encodeURIComponent("Oi, Gabriel! Quero saber mais sobre o plano " + p.name + " da mentoria.") + '">Quero este plano</a>';
+      botao(p.best ? "btn-primary" : "btn-ghost", "whatsapp-plano", "Quero este plano", "Oi, Gabriel! Quero saber mais sobre o plano " + p.name + " da mentoria.", "plano " + p.name, p.vagas);
     plansEl.appendChild(el);
   });
 
   /* ---------- radar de pauta ---------- */
+  /* Kit de Largada: KIT_VAGAS = null (sem limite) ou 0 (esgotado: botão vira lista de espera) */
+  var KIT_VAGAS = null, kb = document.getElementById("kwhats");
+  if (kb && esgotado(KIT_VAGAS)) { kb.textContent = "Entrar na lista de espera"; kb.dataset.ev = "whatsapp-espera"; kb.removeAttribute("id"); kb.href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent("Oi, Gabriel! Quero entrar na lista de espera do Kit de Largada."); }
   var rdEl = document.getElementById("rdplans");
   if (rdEl) [
     { name: "Radar Completo", meta: "Diário (antes das 8h) + semanal", price: 160, best: true, vagas: 5 },
     { name: "Radar Semanal", meta: "1 PDF por semana, toda segunda", price: 100, vagas: 10 }
   ].forEach(function (p) {
     var el = document.createElement("article");
-    el.className = "plan" + (p.best ? " best" : "");
-    el.innerHTML = (p.best ? '<span class="badge">Mais vantajoso</span>' : "") + "<h3>" + p.name + ' <span class="vg">' + p.vagas + " vagas</span></h3>" + '<span class="meta">' + p.meta + "</span>" +
+    el.className = "plan" + (p.best ? " best" : "") + (esgotado(p.vagas) ? " esg" : "");
+    el.innerHTML = (p.best ? '<span class="badge">Mais vantajoso</span>' : "") + "<h3>" + p.name + selo(p.vagas) + "</h3>" + '<span class="meta">' + p.meta + "</span>" +
       '<div class="price">' + brl(p.price) + " <small>/mês</small></div>" +
-      '<a class="btn ' + (p.best ? "btn-primary" : "btn-ghost") + '" data-ev="whatsapp-radar" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + PHONE + "?text=" + encodeURIComponent("Oi, Gabriel! Quero saber mais sobre o " + p.name + " (Radar de Pauta).") + '">Quero este radar</a>';
+      botao(p.best ? "btn-primary" : "btn-ghost", "whatsapp-radar", "Quero este radar", "Oi, Gabriel! Quero saber mais sobre o " + p.name + " (Radar de Pauta).", p.name + " (Radar de Pauta)", p.vagas);
     rdEl.appendChild(el);
   });
 
