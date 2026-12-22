@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Mentoria de Instagram para jornalistas | gbocriativo</title><meta name="description" content="Mentoria de Instagram para jornalistas, comentaristas, apresentadores e criadores de esporte e notícias. Faça o diagnóstico grátis do seu perfil em 2 minutos."><meta property="og:type" content="website"><meta property="og:url" content="https://gbocriativo.github.io/"><meta property="og:title" content="Mentoria de Instagram para jornalistas | gbocriativo"><meta property="og:description" content="Diagnóstico grátis do seu perfil em 2 minutos, planos da mentoria e resultados."><meta property="og:locale" content="pt_BR"><meta name="theme-color" content="#0b0f14"><link rel="canonical" href="https://gbocriativo.github.io/"><meta name="google-site-verification" content="LfIjCISU0buKBECPN4cVNKT95AVnZr9ch5Rr1dnB5Vg"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:image" content="https://gbocriativo.github.io/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Mentoria de Instagram para jornalistas · gbocriativo"><meta name="twitter:card" content="summary_large_image"></head><body>
+<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Mentoria de Instagram no esporte | gbocriativo</title><meta name="description" content="Mentoria de Instagram para quem trabalha com esporte: jornalistas, narradores, comentaristas, apresentadores, assessorias de corrida e atletas. Faça o diagnóstico grátis do seu perfil em 2 minutos."><meta property="og:type" content="website"><meta property="og:url" content="https://gbocriativo.github.io/"><meta property="og:title" content="Mentoria de Instagram no esporte | gbocriativo"><meta property="og:description" content="Diagnóstico grátis do seu perfil em 2 minutos, planos da mentoria e resultados."><meta property="og:locale" content="pt_BR"><meta name="theme-color" content="#0b0f14"><link rel="canonical" href="https://gbocriativo.github.io/"><meta name="google-site-verification" content="LfIjCISU0buKBECPN4cVNKT95AVnZr9ch5Rr1dnB5Vg"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:image" content="https://gbocriativo.github.io/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Mentoria de Instagram para jornalistas · gbocriativo"><meta name="twitter:card" content="summary_large_image"></head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -276,19 +276,17 @@ dialog.exd::backdrop { background: rgba(0,0,0,.78); }
 .exd .exbox { position: relative; max-height: 92vh; overflow: auto; border-radius: 16px; border: 1px solid var(--line); background: #0e0e0c; }
 .exd img { display: block; width: 100%; height: auto; }
 .exd .exx { position: absolute; top: -14px; right: -10px; width: 40px; height: 40px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--paper); font-size: 1.1rem; cursor: pointer; z-index: 2; }
-/* lado A (padrão), B (jornalismo) e C (corrida e atletas): .so-x mostra só no lado x; dá para juntar, ex.: "so-a so-c" */
-html:not([data-lado="b"]):not([data-lado="c"]) .so-b:not(.so-a), html:not([data-lado="b"]):not([data-lado="c"]) .so-c:not(.so-a),
-html[data-lado="b"] .so-a:not(.so-b), html[data-lado="b"] .so-c:not(.so-b),
-html[data-lado="c"] .so-a:not(.so-c), html[data-lado="c"] .so-b:not(.so-c) { display: none !important; }
+/* lado A (jornalismo esportivo, padrão) e C (corrida e atletas): .so-x mostra só no lado x; "so-a so-c" mostra nos dois */
+html[data-lado="c"] .so-a:not(.so-c), html:not([data-lado="c"]) .so-c:not(.so-a) { display: none !important; }
 .lado { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: 18px 0 0; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
 .lado > span { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding-left: 6px; }
-.lado .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: 1 1 420px; }
+.lado .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1 1 420px; }
 .lado button { font: inherit; font-weight: 600; font-size: .95rem; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; text-align: left; line-height: 1.25; transition: border-color .15s, background .15s, color .15s; }
 .lado button small { display: block; font-weight: 400; font-size: .78rem; color: var(--muted); margin-top: 2px; }
 .lado button b { display: block; font-family: var(--mono); font-size: .68rem; letter-spacing: .12em; color: var(--yellow); margin-bottom: 4px; }
 .lado button:hover { border-color: var(--paper); color: var(--paper); }
 .lado button[aria-pressed="true"] { background: rgba(59,130,246,.14); border-color: var(--yellow); color: var(--paper); box-shadow: inset 0 0 0 1px var(--yellow); }
-@media (max-width: 560px) { .lado { padding: 8px; gap: 8px; } .lado > span { display: none; } .lado .opts { flex-basis: 100%; } .lado button { padding: 10px 12px; font-size: .88rem; } .lado button small { display: none; } .lado .opts { grid-template-columns: 1fr 1fr; } .lado button[data-lado="c"] { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .lado { padding: 8px; gap: 8px; } .lado > span { display: none; } .lado .opts { flex-basis: 100%; } .lado button { padding: 10px 12px; font-size: .88rem; } .lado button small { display: none; } }
 .kit { margin-top: 16px; background: transparent; border: 1px dashed var(--line); border-radius: 14px; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 22px; align-items: center; }
 @media (max-width: 760px) { .kit { grid-template-columns: minmax(0, 1fr); } }
 .kit h3 { font-family: var(--display); font-size: 1.05rem; margin: 0 0 4px; }
@@ -320,7 +318,7 @@ footer .slogan { font-family: var(--display); font-weight: 700; color: var(--pap
 footer .slogan span { color: var(--yellow); }
 </style>
 
-<script>(function(){try{var q=new URLSearchParams(location.search).get("area"),l=q?(/^(b|jornal|tv|reporta)/i.test(q)?"b":/^(c|corr|assess|atlet|perform|trein)/i.test(q)?"c":"a"):localStorage.getItem("gbo-lado");if(l==="b"||l==="c")document.documentElement.dataset.lado=l;}catch(e){}})();</script>
+<script>(function(){try{var q=new URLSearchParams(location.search).get("area"),l=q?(/^(c|corr|assess|atlet|perform|trein)/i.test(q)?"c":"a"):localStorage.getItem("gbo-lado");if(l==="c")document.documentElement.dataset.lado="c";}catch(e){}})();</script>
 <div class="wrap">
   <header class="top">
     <div class="logo">gbo<span>criativo</span></div>
@@ -338,8 +336,7 @@ footer .slogan span { color: var(--yellow); }
     <span>Você trabalha com</span>
     <div class="opts">
       <button type="button" data-lado="a" aria-pressed="true"><b>LADO A</b>Jornalismo esportivo<small>Repórter, narrador, comentarista, apresentador</small></button>
-      <button type="button" data-lado="b" aria-pressed="false"><b>LADO B</b>Jornalismo, reportagem e TV<small>Cidade, política, economia, cultura, apresentação</small></button>
-      <button type="button" data-lado="c" aria-pressed="false"><b>LADO C</b>Corrida e atletas<small>Assessorias, treinadores e atletas que buscam patrocínio</small></button>
+      <button type="button" data-lado="c" aria-pressed="false"><b>LADO B</b>Corrida e atletas<small>Assessorias, treinadores e atletas que buscam patrocínio</small></button>
     </div>
   </div>
 
@@ -347,11 +344,9 @@ footer .slogan span { color: var(--yellow); }
     <div class="hero-grid">
     <div class="hero-copy">
     <span class="live so-a"><i aria-hidden="true"></i>Mentoria para o jornalismo esportivo</span>
-    <span class="live so-b"><i aria-hidden="true"></i>Mentoria para repórteres e apresentadores</span>
     <span class="live so-c"><i aria-hidden="true"></i>Mentoria para assessorias de corrida e atletas</span>
-    <h1><span class="so-a so-b">Você já domina a pauta.</span><span class="so-c">Você já domina o treino.</span> Agora domine o <em>seu perfil.</em></h1>
+    <h1><span class="so-a">Você já domina a pauta.</span><span class="so-c">Você já domina o treino.</span> Agora domine o <em>seu perfil.</em></h1>
     <p class="lead so-a">Mentoria online para jornalistas esportivos, repórteres, narradores, comentaristas e apresentadores do esporte. Você aprende a planejar, produzir e analisar o próprio conteúdo com o mesmo método que uso nos perfis do esporte que eu gerencio.</p>
-    <p class="lead so-b">Mentoria online para repórteres, jornalistas, apresentadores e âncoras de qualquer editoria: cidade, política, economia, cultura e entretenimento. Você aprende a planejar, produzir e analisar o próprio conteúdo com o mesmo método que uso nos perfis que eu gerencio.</p>
     <p class="lead so-c">Mentoria online para assessorias de corrida, treinadores e atletas. Você aprende a planejar, produzir e analisar o conteúdo que transforma quem visita o perfil em aluno da assessoria ou em patrocinador, com o mesmo método que uso nos perfis do esporte que eu gerencio.</p>
     <div class="ctas">
       <a class="btn btn-primary" href="#diagnostico">Fazer o diagnóstico grátis</a>
@@ -448,9 +443,9 @@ footer .slogan span { color: var(--yellow); }
     </div>
     <p class="note"><b>Como funciona:</b> sessões online de 1 hora, com suporte por mensagem entre as sessões. A execução é sua: eu ensino, reviso e acompanho.</p>
     <div class="who" aria-label="Para quem é">
-      <span class="chip so-a so-b">Jornalistas e repórteres de qualquer editoria</span>
-      <span class="chip so-a so-b">Comentaristas e apresentadores</span>
-      <span class="chip so-a so-b">Criadores de conteúdo de esporte e notícias</span>
+      <span class="chip so-a">Jornalistas e repórteres esportivos</span>
+      <span class="chip so-a">Narradores, comentaristas e apresentadores</span>
+      <span class="chip so-a">Criadores de conteúdo de esporte</span>
       <span class="chip so-c">Assessorias e treinadores de corrida</span>
       <span class="chip so-c">Atletas em busca de patrocínio</span>
       <span class="chip so-c">Criadores de conteúdo de corrida e esporte</span>
@@ -461,7 +456,7 @@ footer .slogan span { color: var(--yellow); }
   <section id="resultados" aria-labelledby="t-res">
     <p class="eyebrow">Resultados</p>
     <h2 id="t-res">Números de perfis em que eu trabalhei</h2>
-    <p class="sub">Dados tirados dos insights do Instagram, dos relatórios semanais que entrego aos clientes e dos materiais de diagnóstico.<span class="so-b"> Os perfis abaixo são do esporte, onde estão os meus clientes hoje. O método (diagnóstico, planejamento, formatos e métricas) é o mesmo para qualquer editoria.</span><span class="so-c"> Os perfis abaixo são de jornalistas do esporte, onde estão os meus clientes hoje. O método (diagnóstico, planejamento, formatos e métricas) é o mesmo para assessorias e atletas; o que muda é a meta: alunos e patrocínio, não só seguidores.</span></p>
+    <p class="sub">Dados tirados dos insights do Instagram, dos relatórios semanais que entrego aos clientes e dos materiais de diagnóstico.<span class="so-c"> Os perfis abaixo são de jornalistas do esporte, onde estão os meus clientes hoje. O método (diagnóstico, planejamento, formatos e métricas) é o mesmo para assessorias e atletas; o que muda é a meta: alunos e patrocínio, não só seguidores.</span></p>
     <div class="cases">
       <article class="case">
         <header><h3>Jéssica Cescon</h3><span>Comentarista · SporTV</span></header>
@@ -512,7 +507,7 @@ footer .slogan span { color: var(--yellow); }
       <div>
         <h3>Ainda não é a hora da mentoria? Comece pelo Kit de Largada · <b>R$&nbsp;300</b></h3>
         <p>Os materiais que eu monto no começo da mentoria, personalizados para o seu perfil: proposta de bio e de destaques, configurações do Instagram, configuração da câmera do seu celular para foto e vídeo com a melhor qualidade, identidade visual, segurança da conta e formatos de conteúdo para Reels, carrossel, post estático e Stories. Sem sessões, com 1 revisão da bio por escrito. Se você fechar a mentoria em até 30 dias, os R$ 300 são descontados.</p>
-        <button type="button" class="exl" style="margin-top:8px" data-ex="exemplo-kit.webp" data-ex-b="exemplo-kit-b.webp" data-ex-c="exemplo-kit-c.webp" data-ext="Exemplo do Kit de Largada">Ver exemplo</button>
+        <button type="button" class="exl" style="margin-top:8px" data-ex="exemplo-kit.webp" data-ex-c="exemplo-kit-c.webp" data-ext="Exemplo do Kit de Largada">Ver exemplo</button>
       </div>
       <a class="btn btn-ghost" id="kwhats" href="https://wa.me/5521972399262?text=Oi%2C%20Gabriel!%20Quero%20saber%20mais%20sobre%20o%20Kit%20de%20Largada." target="_blank" rel="noopener noreferrer">Quero o kit</a>
     </div>
@@ -534,18 +529,14 @@ footer .slogan span { color: var(--yellow); }
     <div class="rd-grid">
       <div>
         <ul class="rd-what">
-          <li><b>As notícias do seu nicho</b>: <span class="so-a">clube, modalidade ou região</span><span class="so-b">editoria, cidade ou tema</span><span class="so-c">modalidade, provas e mercado de corrida</span>, sempre com a fonte e o link.</li>
+          <li><b>As notícias do seu nicho</b>: <span class="so-a">clube, modalidade ou região</span><span class="so-c">modalidade, provas e mercado de corrida</span>, sempre com a fonte e o link.</li>
           <li><b>3 ideias de post por dia</b>, com o formato de cada uma: Reels, carrossel ou Stories.</li>
-          <li><b>Dica do dia</b> de formato e horário, e no semanal <span class="so-a">os jogos e datas</span><span class="so-b">a agenda da semana (votações, eventos e datas)</span><span class="so-c">o calendário de provas e datas</span> que rendem conteúdo.</li>
+          <li><b>Dica do dia</b> de formato e horário, e no semanal <span class="so-a">os jogos e datas</span><span class="so-c">o calendário de provas e datas</span> que rendem conteúdo.</li>
           <li><b>Em PDF de uma página</b>, feito para ler no celular em 2 minutos.</li>
         </ul>
         <div class="rd-plans" id="rdplans"></div>
         <p class="rd-note">Vagas limitadas. Mínimo de 3 meses. <b>Quem faz a mentoria recebe o Radar Completo incluso.</b></p>
       </div>
-      <figure class="rd-shot so-b">
-        <a href="radar-exemplo-b.webp" target="_blank" rel="noopener"><img src="radar-exemplo-b.webp" width="1080" height="2618" loading="lazy" alt="Exemplo de Radar de Pauta sobre cidade e política no Rio: resumo em 30 segundos, notícias com fonte e 3 ideias de post (carrossel, Reels e Stories)"></a>
-        <figcaption><span>Exemplo real · Rio: cidade e política, 22/12</span><a href="radar-exemplo-b.webp" target="_blank" rel="noopener">Ver o exemplo inteiro</a></figcaption>
-      </figure>
       <figure class="rd-shot so-c">
         <a href="radar-exemplo-c.webp" target="_blank" rel="noopener"><img src="radar-exemplo-c.webp" width="1080" height="2651" loading="lazy" alt="Exemplo de Radar de Pauta para assessoria de corrida: resumo em 30 segundos, notícias com fonte sobre a São Silvestre e as maratonas de 2027 e 3 ideias de post"></a>
         <figcaption><span>Exemplo real · assessoria de corrida, 22/12</span><a href="radar-exemplo-c.webp" target="_blank" rel="noopener">Ver o exemplo inteiro</a></figcaption>
@@ -562,10 +553,9 @@ footer .slogan span { color: var(--yellow); }
     <p class="eyebrow">Perguntas frequentes</p>
     <h2 id="t-faq">Antes de começar</h2>
     <div class="faq">
-      <details class="so-b"><summary>Funciona para quem cobre política, cidade ou economia?</summary><p>Sim. O que muda é a pauta, não o método: diagnóstico do perfil, grade que cabe na rotina de redação, formatos que funcionam para notícia (serviço, bastidor, explicação rápida) e leitura das métricas. A diferença é que, fora do esporte, o calendário vem da agenda da cidade e do noticiário, e não dos jogos.</p></details>
       <details class="so-c"><summary>Funciona para assessoria de corrida?</summary><p>Sim. O método é o mesmo (diagnóstico, planejamento, formatos e métricas), mas a meta é outra: o perfil precisa transformar quem chega nele em aluno. Trabalhamos bio e destaques que explicam como treinar com você, provas e resultados dos alunos como conteúdo, e o calendário de provas na grade.</p></details>
       <details class="so-c"><summary>Sou atleta. O perfil ajuda a conseguir patrocínio?</summary><p>Ajuda. Antes de fechar, a marca olha o seu Instagram: ele funciona como o seu mídia kit. Na mentoria você organiza o perfil para mostrar resultados, rotina e alcance de um jeito que a marca entenda rápido.</p></details>
-      <details class="so-a so-b"><summary>A mentoria é só para quem cobre esporte?</summary><p>Não. Minha experiência mais forte é no jornalismo esportivo, mas o método (diagnóstico, planejamento, formatos e métricas) funciona para jornalistas e repórteres de qualquer editoria e para criadores de conteúdo de esporte e notícias.</p></details>
+      <details><summary>Para quem é a mentoria?</summary><p>Para quem trabalha com esporte: jornalistas, repórteres, narradores, comentaristas e apresentadores do esporte, criadores de conteúdo esportivo, assessorias de corrida, treinadores e atletas. Se você é jornalista de outra área, me chame no WhatsApp e a gente vê se faz sentido.</p></details>
       <details><summary>Preciso ter muitos seguidores para fazer a mentoria?</summary><p>Não. O diagnóstico parte de onde o seu perfil está hoje, seja com 2 mil ou com 200 mil seguidores. O que muda é o foco das primeiras sessões.</p></details>
       <details><summary>Você posta por mim?</summary><p>Não. A mentoria é para você ganhar autonomia: a publicação fica com você, e eu ensino, reviso e acompanho cada etapa.</p></details>
       <details><summary>Como são as sessões?</summary><p>Online, com 1 hora de duração, em horário combinado. Entre uma sessão e outra você pode tirar dúvidas por mensagem.</p></details>
@@ -677,7 +667,7 @@ footer .slogan span { color: var(--yellow); }
       tip: "Reescreva a bio dizendo o que a pessoa ganha seguindo você, e não só o seu cargo.",
       c: { q: "A sua bio diz como treinar com vocês e o que o aluno ganha?", o: ["Não, só tem o nome da assessoria", "Mais ou menos", "Sim, com clareza"],
         tip: "Reescreva a bio dizendo para quem é a assessoria, o que o aluno ganha e como começar (ex.: link para a aula experimental)." } },
-    { area: "Presença", q: "O campo de nome do perfil tem uma palavra-chave da sua área (ex.: \"Jornalista esportivo\" ou \"Repórter de economia\")?",
+    { area: "Presença", q: "O campo de nome do perfil tem uma palavra-chave da sua área (ex.: \"Jornalista esportivo\" ou \"Narrador esportivo\")?",
       o: ["Não", "Não sei", "Sim"], scores: [0, 0, 2],
       tip: "Coloque sua especialidade no campo de nome. Ele é indexado na busca do Instagram.",
       c: { q: "O campo de nome do perfil tem a modalidade e a cidade (ex.: \"Assessoria de corrida BH\" ou \"Treinador de corrida SP\")?",
@@ -899,14 +889,14 @@ function enviaLead(body) {
 (function () {
   var bs = document.querySelectorAll(".lado [data-lado]");
   function marca() { var cur = document.documentElement.dataset.lado || "a"; [].forEach.call(bs, function (x) { x.setAttribute("aria-pressed", String(x.dataset.lado === cur)); }); }
-  [].forEach.call(bs, function (x) { x.addEventListener("click", function () { var l = x.dataset.lado; if (l === "b" || l === "c") document.documentElement.dataset.lado = l; else delete document.documentElement.dataset.lado; try { localStorage.setItem("gbo-lado", l); } catch (e) {} marca(); gcEvent(l === "b" ? "lado-jornalismo" : l === "c" ? "lado-corrida" : "lado-esporte"); }); });
+  [].forEach.call(bs, function (x) { x.addEventListener("click", function () { var l = x.dataset.lado; if (l === "c") document.documentElement.dataset.lado = "c"; else delete document.documentElement.dataset.lado; try { localStorage.setItem("gbo-lado", l); } catch (e) {} marca(); gcEvent(l === "c" ? "lado-corrida" : "lado-esporte"); }); });
   marca();
 })();
 (function () {
   var dl = document.getElementById("exd"), im = document.getElementById("exi");
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-ex]");
-    if (b) { var ld = document.documentElement.dataset.lado, src = ld === "b" && b.dataset.exB ? b.dataset.exB : ld === "c" && b.dataset.exC ? b.dataset.exC : b.dataset.ex; if (!dl || !dl.showModal) { window.open(src, "_blank"); return; } im.src = src; im.alt = b.dataset.ext || "Exemplo"; dl.showModal(); dl.querySelector(".exbox").scrollTop = 0; gcEvent("exemplo-" + b.dataset.ex.replace(/^exemplo-|\.webp$/g, "")); return; }
+    if (b) { var ld = document.documentElement.dataset.lado, src = ld === "c" && b.dataset.exC ? b.dataset.exC : b.dataset.ex; if (!dl || !dl.showModal) { window.open(src, "_blank"); return; } im.src = src; im.alt = b.dataset.ext || "Exemplo"; dl.showModal(); dl.querySelector(".exbox").scrollTop = 0; gcEvent("exemplo-" + b.dataset.ex.replace(/^exemplo-|\.webp$/g, "")); return; }
     if (dl && dl.open && (e.target === dl || e.target.id === "exx")) dl.close();
   });
 })();
