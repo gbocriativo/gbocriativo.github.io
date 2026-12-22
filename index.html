@@ -512,7 +512,7 @@ footer .slogan span { color: var(--yellow); }
       <div>
         <h3>Ainda não é a hora da mentoria? Comece pelo Kit de Largada · <b>R$&nbsp;300</b></h3>
         <p>Os materiais que eu monto no começo da mentoria, personalizados para o seu perfil: proposta de bio e de destaques, configurações do Instagram, configuração da câmera do seu celular para foto e vídeo com a melhor qualidade, identidade visual, segurança da conta e formatos de conteúdo para Reels, carrossel, post estático e Stories. Sem sessões, com 1 revisão da bio por escrito. Se você fechar a mentoria em até 30 dias, os R$ 300 são descontados.</p>
-        <button type="button" class="exl" style="margin-top:8px" data-ex="exemplo-kit.webp" data-ex-b="exemplo-kit-b.webp" data-ext="Exemplo do Kit de Largada">Ver exemplo</button>
+        <button type="button" class="exl" style="margin-top:8px" data-ex="exemplo-kit.webp" data-ex-b="exemplo-kit-b.webp" data-ex-c="exemplo-kit-c.webp" data-ext="Exemplo do Kit de Largada">Ver exemplo</button>
       </div>
       <a class="btn btn-ghost" id="kwhats" href="https://wa.me/5521972399262?text=Oi%2C%20Gabriel!%20Quero%20saber%20mais%20sobre%20o%20Kit%20de%20Largada." target="_blank" rel="noopener noreferrer">Quero o kit</a>
     </div>
@@ -674,16 +674,23 @@ footer .slogan span { color: var(--yellow); }
       tip: "Publique pelo menos 3 vezes por semana. Constância pesa mais do que o post perfeito." },
     { area: "Presença", q: "A sua bio diz o que a pessoa ganha seguindo você?",
       o: ["Não, só tem meu cargo ou emissora", "Mais ou menos", "Sim, com clareza"],
-      tip: "Reescreva a bio dizendo o que a pessoa ganha seguindo você, e não só o seu cargo." },
+      tip: "Reescreva a bio dizendo o que a pessoa ganha seguindo você, e não só o seu cargo.",
+      c: { q: "A sua bio diz como treinar com vocês e o que o aluno ganha?", o: ["Não, só tem o nome da assessoria", "Mais ou menos", "Sim, com clareza"],
+        tip: "Reescreva a bio dizendo para quem é a assessoria, o que o aluno ganha e como começar (ex.: link para a aula experimental)." } },
     { area: "Presença", q: "O campo de nome do perfil tem uma palavra-chave da sua área (ex.: \"Jornalista esportivo\" ou \"Repórter de economia\")?",
       o: ["Não", "Não sei", "Sim"], scores: [0, 0, 2],
-      tip: "Coloque sua especialidade no campo de nome. Ele é indexado na busca do Instagram." },
+      tip: "Coloque sua especialidade no campo de nome. Ele é indexado na busca do Instagram.",
+      c: { q: "O campo de nome do perfil tem a modalidade e a cidade (ex.: \"Assessoria de corrida BH\" ou \"Treinador de corrida SP\")?",
+        tip: "Coloque a modalidade e a cidade no campo de nome. É assim que o aluno procura assessoria na busca do Instagram." } },
     { area: "Presença", q: "Como estão os seus destaques?",
       o: ["Não tenho destaques", "Tenho, mas estão desatualizados", "Organizados por tema"],
-      tip: "Organize os destaques por tema: quem sou, bastidores, coberturas e contato." },
+      tip: "Organize os destaques por tema: quem sou, bastidores, coberturas e contato.",
+      c: { tip: "Organize os destaques por tema: planos, treinos, alunos, provas e como começar." } },
     { area: "Constância", q: "Você planeja o conteúdo com antecedência, ligado à sua agenda de pautas e coberturas?",
       o: ["Posto quando dá", "Às vezes", "Sim, tenho uma grade semanal"],
-      tip: "Monte uma grade semanal ligada às pautas e coberturas da semana. Assim você para de decidir o post em cima da hora." },
+      tip: "Monte uma grade semanal ligada às pautas e coberturas da semana. Assim você para de decidir o post em cima da hora.",
+      c: { q: "Você planeja o conteúdo com antecedência, ligado aos treinos e ao calendário de provas?",
+        tip: "Monte uma grade semanal ligada aos treinos e ao calendário de provas. Assim você para de decidir o post em cima da hora." } },
     { area: "Formatos", q: "Com que frequência você publica reels?",
       o: ["Quase nunca", "De vez em quando", "Toda semana"],
       tip: "Reels são o formato que mais leva você a quem ainda não te segue. Comece com 1 por semana." },
@@ -698,10 +705,13 @@ footer .slogan span { color: var(--yellow); }
   var cur = 0;
   var $ = function (id) { return document.getElementById(id); };
 
+  /* lado C (corrida e atletas): perguntas com "c" trocam texto, opções e dica */
+  function qv(i) { var it = Q[i], c = document.documentElement.dataset.lado === "c" && it.c; return c ? { area: it.area, q: c.q || it.q, o: c.o || it.o, tip: c.tip || it.tip } : it; }
+  [].forEach.call(document.querySelectorAll(".lado [data-lado]"), function (x) { x.addEventListener("click", function () { setTimeout(renderQ, 0); }); });
   function scoreOf(i, a) { var s = Q[i].scores || [0, 1, 2]; return s[a]; }
 
   function renderQ() {
-    var item = Q[cur];
+    var item = qv(cur);
     $("qarea").textContent = item.area;
     $("qcount").textContent = "Pergunta " + (cur + 1) + " de " + Q.length;
     $("qbar").style.width = (cur / Q.length * 100) + "%";
@@ -789,14 +799,14 @@ footer .slogan span { color: var(--yellow); }
       li.textContent = "Nenhum ponto crítico. Na sessão, o foco é escalar o que já funciona.";
       tl.appendChild(li);
     }
-    weak.forEach(function (w) { var li = document.createElement("li"); li.textContent = Q[w.i].tip; tl.appendChild(li); });
+    weak.forEach(function (w) { var li = document.createElement("li"); li.textContent = qv(w.i).tip; tl.appendChild(li); });
 
     lastText = "Oi, Gabriel! Fiz o diagnóstico do perfil e tirei " + notaTxt + "/10. O plano recomendado foi " + plan + ". Quero saber mais sobre a mentoria.";
     $("rwhats").href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(lastText);
     $("rcopymsg").hidden = true;
     var pcts = {}; Object.keys(areas).forEach(function (k) { pcts[k] = Math.round(areas[k].s / areas[k].m * 100); });
     leadAtual = { id: novoLeadId(), nota: nota };
-    enviaLead({ id: leadAtual.id, tipo: "diagnostico", nota: nota, areas: pcts, fracos: weak.map(function (w) { return Q[w.i].tip; }) });
+    enviaLead({ id: leadAtual.id, tipo: "diagnostico", nota: nota, areas: pcts, fracos: weak.map(function (w) { return qv(w.i).tip; }) });
 
     $("qview").hidden = true;
     $("rview").hidden = false;
@@ -896,7 +906,7 @@ function enviaLead(body) {
   var dl = document.getElementById("exd"), im = document.getElementById("exi");
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-ex]");
-    if (b) { var src = document.documentElement.dataset.lado === "b" && b.dataset.exB ? b.dataset.exB : b.dataset.ex; if (!dl || !dl.showModal) { window.open(src, "_blank"); return; } im.src = src; im.alt = b.dataset.ext || "Exemplo"; dl.showModal(); dl.querySelector(".exbox").scrollTop = 0; gcEvent("exemplo-" + b.dataset.ex.replace(/^exemplo-|\.webp$/g, "")); return; }
+    if (b) { var ld = document.documentElement.dataset.lado, src = ld === "b" && b.dataset.exB ? b.dataset.exB : ld === "c" && b.dataset.exC ? b.dataset.exC : b.dataset.ex; if (!dl || !dl.showModal) { window.open(src, "_blank"); return; } im.src = src; im.alt = b.dataset.ext || "Exemplo"; dl.showModal(); dl.querySelector(".exbox").scrollTop = 0; gcEvent("exemplo-" + b.dataset.ex.replace(/^exemplo-|\.webp$/g, "")); return; }
     if (dl && dl.open && (e.target === dl || e.target.id === "exx")) dl.close();
   });
 })();
