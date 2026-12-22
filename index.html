@@ -603,7 +603,7 @@ footer .slogan span { color: var(--yellow); }
       items: ["Uma dúvida pontual resolvida", "Revisão de bio, roteiro ou estratégia"] },
     { name: "Pacote Mensal", meta: "4 sessões/mês", price: 660, unit: "/mês", sessions: 4, total: 660, ex: "mensal",
       items: ["R$ 165 por sessão", "Acompanhamento semanal", "Suporte por mensagem"] },
-    { name: "Intensiva Trimestral", meta: "3 meses · 12 sessões", price: 450, unit: "no 1º mês", sessions: 12, total: 1650, best: true, ex: "trimestral",
+    { name: "Intensiva Trimestral", meta: "3 meses · 12 sessões", price: 450, unit: "no 1º mês", sessions: 12, total: 1650, best: true, ex: "trimestral", vagas: 3,
       items: ["Depois R$ 600/mês", "Total: R$ 1.650 (R$ 137,50 por sessão)", "Ou R$ 1.535 à vista no Pix (-7%)", "Reestruturação completa do perfil"] }
   ];
   function brl(v) { return "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
@@ -615,7 +615,7 @@ footer .slogan span { color: var(--yellow); }
     el.className = "plan" + (p.best ? " best" : "");
     el.innerHTML =
       (p.best ? '<span class="badge">Mais completo · economize até 31%</span>' : "") +
-      "<h3>" + p.name + "</h3>" +
+      "<h3>" + p.name + (p.vagas ? ' <span class="vg">' + p.vagas + (p.vagas === 1 ? " vaga" : " vagas") + "</span>" : "") + "</h3>" +
       '<span class="meta">' + p.meta + "</span>" +
       '<div class="price">' + brl(p.price) + " <small>" + p.unit + "</small></div>" +
       "<ul>" + p.items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + "</ul>" +
