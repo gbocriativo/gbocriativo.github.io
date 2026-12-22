@@ -251,6 +251,11 @@ details.cond summary { cursor: pointer; font-weight: 600; }
 .rd-what li { padding-left: 22px; position: relative; color: var(--muted); }
 .rd-what li b { color: var(--paper); font-weight: 600; }
 .rd-what li::before { content: ""; position: absolute; left: 0; top: .6em; width: 9px; height: 9px; background: var(--orange); border-radius: 2px; }
+.rd-plans .plan h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vg { font-family: var(--mono); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--orange); border: 1px solid rgba(240,140,14,.55); background: rgba(240,140,14,.1); border-radius: 99px; padding: 3px 9px; white-space: nowrap; }
+.vg::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 99px; background: var(--orange); margin-right: 6px; vertical-align: 1px; animation: vgp 1.6s ease-in-out infinite; }
+@keyframes vgp { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .vg::before { animation: none; } }
 .rd-note { margin: 16px 0 0; font-size: .88rem; color: var(--muted); }
 .rd-note b { color: var(--good); font-weight: 600; }
 .rd-shot { margin: 0; position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 10px; }
@@ -502,7 +507,7 @@ footer .slogan span { color: var(--yellow); }
           <li><b>Em PDF de uma página</b>, feito para ler no celular em 2 minutos.</li>
         </ul>
         <div class="rd-plans" id="rdplans"></div>
-        <p class="rd-note">Vagas limitadas: 5 no Completo e 10 no Semanal. Mínimo de 3 meses. <b>Quem faz a mentoria recebe o Radar Completo incluso.</b></p>
+        <p class="rd-note">Vagas limitadas. Mínimo de 3 meses. <b>Quem faz a mentoria recebe o Radar Completo incluso.</b></p>
       </div>
       <figure class="rd-shot">
         <a href="radar-exemplo.webp" target="_blank" rel="noopener"><img src="radar-exemplo.webp" width="1080" height="2525" loading="lazy" alt="Exemplo de Radar de Pauta sobre o mercado da bola: resumo em 30 segundos, notícias com fonte e 3 ideias de post (carrossel, Reels e Stories)"></a>
@@ -597,12 +602,12 @@ footer .slogan span { color: var(--yellow); }
   /* ---------- radar de pauta ---------- */
   var rdEl = document.getElementById("rdplans");
   if (rdEl) [
-    { name: "Radar Completo", meta: "Diário (antes das 8h) + semanal", price: 160, best: true },
-    { name: "Radar Semanal", meta: "1 PDF por semana, toda segunda", price: 100 }
+    { name: "Radar Completo", meta: "Diário (antes das 8h) + semanal", price: 160, best: true, vagas: 5 },
+    { name: "Radar Semanal", meta: "1 PDF por semana, toda segunda", price: 100, vagas: 10 }
   ].forEach(function (p) {
     var el = document.createElement("article");
     el.className = "plan" + (p.best ? " best" : "");
-    el.innerHTML = (p.best ? '<span class="badge">Mais vantajoso</span>' : "") + "<h3>" + p.name + "</h3>" + '<span class="meta">' + p.meta + "</span>" +
+    el.innerHTML = (p.best ? '<span class="badge">Mais vantajoso</span>' : "") + "<h3>" + p.name + ' <span class="vg">' + p.vagas + " vagas</span></h3>" + '<span class="meta">' + p.meta + "</span>" +
       '<div class="price">' + brl(p.price) + " <small>/mês</small></div>" +
       '<a class="btn ' + (p.best ? "btn-primary" : "btn-ghost") + '" data-ev="whatsapp-radar" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + PHONE + "?text=" + encodeURIComponent("Oi, Gabriel! Quero saber mais sobre o " + p.name + " (Radar de Pauta).") + '">Quero este radar</a>';
     rdEl.appendChild(el);
