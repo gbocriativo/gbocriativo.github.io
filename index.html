@@ -233,6 +233,16 @@ details.cond summary { cursor: pointer; font-weight: 600; }
 .addon .pr b small { font-size: .85rem; font-weight: 500; color: var(--muted); }
 .addon .pr span { display: block; font-size: .88rem; color: var(--muted); }
 .addon .pr.best { outline: 2px solid var(--yellow); }
+.plan .btn { margin-top: 8px; align-self: stretch; text-align: center; justify-content: center; }
+.wbar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: none; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 16px; background: rgba(24,24,21,.94); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transform: translateY(140%); transition: transform .28s ease; }
+.wbar span { white-space: nowrap; font-size: .8rem; color: var(--muted); line-height: 1.25; }
+.wbar span b { display: block; color: var(--paper); font-weight: 600; }
+.wbar .btn { white-space: nowrap; padding: 10px 14px; font-size: .9rem; flex: none; }
+.wbar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 340px) { .wbar span { display: none; } .wbar { justify-content: center; } }
+.wbar.on { transform: translateY(0); }
+@media (max-width: 760px) { .wbar { display: flex; } footer { padding-bottom: 96px; } }
+@media (prefers-reduced-motion: reduce) { .wbar { transition: none; } }
 .kit { margin-top: 16px; background: transparent; border: 1px dashed var(--line); border-radius: 14px; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 22px; align-items: center; }
 @media (max-width: 760px) { .kit { grid-template-columns: minmax(0, 1fr); } }
 .kit h3 { font-family: var(--display); font-size: 1.05rem; margin: 0 0 4px; }
@@ -461,6 +471,10 @@ footer .slogan span { color: var(--yellow); }
       <details><summary>Você posta por mim?</summary><p>Não. A mentoria é para você ganhar autonomia: a publicação fica com você, e eu ensino, reviso e acompanho cada etapa.</p></details>
       <details><summary>Como são as sessões?</summary><p>Online, com 1 hora de duração, em horário combinado. Entre uma sessão e outra você pode tirar dúvidas por mensagem.</p></details>
       <details><summary>Qual plano devo escolher?</summary><p>O Kit de Largada entrega os materiais do começo da mentoria, sem sessões. A Sessão Avulsa resolve uma dúvida pontual. O Pacote Mensal mantém um acompanhamento semanal. A Intensiva Trimestral é para quem quer reestruturar o perfil do zero, com tempo para testar e medir. Para a maioria dos perfis, eu recomendo começar pela Intensiva Trimestral: 3 meses é o tempo que leva para testar formatos e medir resultado.</p></details>
+      <details><summary>E se eu não tiver tempo para postar?</summary><p>A grade é montada em cima da sua rotina, e não o contrário. Se você tem pouco tempo, a gente começa com menos posts por semana e formatos rápidos de gravar (reação à notícia, bastidor, opinião em 30 segundos) e aumenta quando o ritmo estiver firme.</p></details>
+      <details><summary>Funciona para quem não está na TV ou é freelancer?</summary><p>Sim. Para quem é freelancer ou está fora de uma emissora, o Instagram costuma pesar ainda mais: é a vitrine para conseguir trabalhos, eventos e parcerias. O diagnóstico mostra o que destacar no seu caso.</p></details>
+      <details><summary>Em quanto tempo vejo resultado?</summary><p>As primeiras mudanças (bio, destaques, grade e formatos) entram já nas primeiras semanas. Os números de alcance e seguidores dependem da constância e do ponto de partida de cada perfil, por isso o trimestral tem 3 meses: é o tempo para testar, medir e repetir o que funciona. Não prometo número de seguidores.</p></details>
+      <details><summary>E se eu precisar parar no meio?</summary><p>No Pacote Mensal, basta não renovar no mês seguinte. No trimestral, as sessões já feitas passam a ser cobradas pelo valor do Pacote Mensal (R$ 165 por sessão), como está nas condições do plano. Remarcações de sessão podem ser feitas com 24 horas de antecedência.</p></details>
       <details><summary>Como funciona o pagamento?</summary><p>Via Pix, combinado pelo WhatsApp depois da nossa conversa e da assinatura do contrato. No trimestral, você pode pagar mês a mês (R$ 450, depois R$ 600 e R$ 600) ou tudo à vista por R$ 1.535.</p></details>
     </div>
   </section>
@@ -490,6 +504,10 @@ footer .slogan span { color: var(--yellow); }
     <span class="slogan">enquanto eles falam, <span>a gente age</span></span>
     <span>gbocriativo · Mentoria 2026</span>
   </footer>
+  <div class="wbar" id="wbar" aria-hidden="true">
+    <span><b>Vamos conversar?</b>Eu mesmo respondo</span>
+    <a class="btn btn-primary" id="bwhats" tabindex="-1" href="https://wa.me/5521972399262?text=Oi%2C%20Gabriel!%20Vi%20a%20p%C3%A1gina%20da%20mentoria%20e%20quero%20saber%20mais." target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a>
+  </div>
 </div>
 
 <script>
@@ -519,7 +537,8 @@ footer .slogan span { color: var(--yellow); }
       '<span class="meta">' + p.meta + "</span>" +
       '<div class="price">' + brl(p.price) + " <small>" + p.unit + "</small></div>" +
       "<ul>" + p.items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + "</ul>" +
-      (save > 0 ? '<div class="save">Economia de ' + brl(save) + " (" + Math.round(save / full * 100) + "%) frente a " + p.sessions + " sessões avulsas</div>" : "");
+      (save > 0 ? '<div class="save">Economia de ' + brl(save) + " (" + Math.round(save / full * 100) + "%) frente a " + p.sessions + " sessões avulsas</div>" : "") +
+      '<a class="btn ' + (p.best ? "btn-primary" : "btn-ghost") + '" data-ev="whatsapp-plano" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + PHONE + "?text=" + encodeURIComponent("Oi, Gabriel! Quero saber mais sobre o plano " + p.name + " da mentoria.") + '">Quero este plano</a>';
     plansEl.appendChild(el);
   });
 
@@ -742,8 +761,15 @@ function enviaLead(body) {
     fetch("https://rcpxruzawehdwrvzbpwi.supabase.co/rest/v1/leads", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", apikey: "sb_publishable_1r0xupKdxjkZPXDCaGCKEA_YvdSExjB", Prefer: "return=minimal" }, body: JSON.stringify(body) }).catch(function () {});
   } catch (e) {}
 }
+(function () {
+  var bar = document.getElementById("wbar"), hero = document.querySelector(".hero"), ct = document.getElementById("contato"), heroOut = false, ctIn = false;
+  if (!bar || !("IntersectionObserver" in window)) return;
+  function upd() { var on = heroOut && !ctIn; bar.classList.toggle("on", on); bar.setAttribute("aria-hidden", on ? "false" : "true"); document.getElementById("bwhats").tabIndex = on ? 0 : -1; }
+  if (hero) new IntersectionObserver(function (e) { heroOut = !e[0].isIntersecting; upd(); }).observe(hero);
+  if (ct) new IntersectionObserver(function (e) { ctIn = e[0].isIntersecting; upd(); }).observe(ct);
+})();
 function gcEvent(ev) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: ev, title: ev, event: true }); } catch (e) {} }
-document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('a[href*="wa.me"]'); if (a) { gcEvent(a.id === "rwhats" ? "whatsapp-apos-diagnostico" : a.id === "kwhats" ? "whatsapp-kit" : "whatsapp-contato"); if (a.id === "rwhats" && leadAtual) { enviaLead({ tipo: "whatsapp", ref: leadAtual.id, nota: leadAtual.nota }); leadAtual = null; } } });
+document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('a[href*="wa.me"]'); if (a) { gcEvent(a.id === "rwhats" ? "whatsapp-apos-diagnostico" : a.id === "kwhats" ? "whatsapp-kit" : a.id === "bwhats" ? "whatsapp-barra" : a.dataset.ev || "whatsapp-contato"); if (a.id === "rwhats" && leadAtual) { enviaLead({ tipo: "whatsapp", ref: leadAtual.id, nota: leadAtual.nota }); leadAtual = null; } } });
 </script>
 <script data-goatcounter="https://gbocriativo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body></html>
