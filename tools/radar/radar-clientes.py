@@ -90,7 +90,7 @@ tr.hl td{{color:{C['txt']};background:linear-gradient({C['acc']}24,{C['acc']}24)
 .ideias{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}}
 .idea{{background:{C['card']};border-radius:12px;padding:14px;border-top:3px solid {C['acc']}}}
 .idea span{{display:block;color:{C['acc']};font-size:10.5px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase}}
-.idea b{{display:block;font-size:14px;margin:3px 0 4px}} .idea p{{color:{C['mut']};font-size:13px;line-height:1.45}}
+.idea b{{display:block;font-size:14px;margin:3px 0 4px}} .idea p{{color:{C['mut']};font-size:13px;line-height:1.45}} .idea p:empty{{display:none}}
 .dica{{background:{C['card']};border-radius:12px;padding:16px 18px;display:flex;gap:14px;align-items:center}}
 .dica span{{flex:none;background:{C['acc']};color:{C['bg']};font-weight:700;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:6px 10px;border-radius:8px}}
 .dica p{{font-size:14px}}
