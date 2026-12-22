@@ -551,7 +551,7 @@ main>.lead{column-span:all}
 @media (max-width:600px){.c-or,.c-pv{display:none}.pv-ic{display:inline}.pot-m{display:inline}.tb table{min-width:0}.tb td,.tb th{padding-left:5px;padding-right:5px}.fp{gap:6px}.fp div{padding:8px 9px}.fp b{font-size:1.6rem}.fp span{font-size:.68rem}}
 @media (min-width:900px){
 .stats,main>.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
-.acoes,main>.acoes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.acoes,main>.acoes{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .lead{margin-top:-10px}
 }
 /* resto do app no estilo painel (21/12/2026) */
@@ -570,6 +570,6 @@ h1{flex-wrap:wrap}h1 button,h1 .btn{white-space:nowrap}
 <div id="app"><div class="login"><img src="icons/icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=45"></script>
+<script src="app.js?v=46"></script>
 </body>
 </html>

@@ -352,7 +352,7 @@ V.prosp = function () {
     stat("prop", "Propostas abertas", abertas, "esperando resposta") +
     stat("taxa", "Taxa de resposta", fz.n ? fz.taxa + "%" : "—", fz.r + " de " + plural(fz.n, "DM", "DMs") + (ui.funil === "30" ? " em 30 dias" : "")) +
     stat("prev", "Prévias enviadas", fp.n, fp.n ? fp.taxa + "% responderam" : "gere no contato") + "</div>";
-  h += '<div class="acoes full"><button class="acao" data-new="abordado"><span class="ai">' + ico("dm") + '</span><span><b>Registrar DM</b><small>Anote uma DM enviada hoje.</small></span>' + ico("seta") + '</button><button class="acao" data-new="indicado"><span class="ai">' + ico("user") + '</span><span><b>Novo indicado</b><small>Alguém para aquecer antes da DM.</small></span>' + ico("seta") + "</button></div>";
+  h += '<div class="acoes full"><button class="acao" data-new="abordado"><span class="ai">' + ico("dm") + '</span><span><b>Registrar DM</b><small>Anote uma DM enviada hoje.</small></span>' + ico("seta") + '</button><button class="acao" data-new="indicado"><span class="ai">' + ico("user") + '</span><span><b>Novo indicado</b><small>Alguém para aquecer antes da DM.</small></span>' + ico("seta") + '</button><button class="acao" data-act="muse"><span class="ai">' + ico("user") + '</span><span><b>Colar lista do Muse</b><small>Quem respondeu e quem foi abordado.</small></span>' + ico("seta") + "</button></div>";
   if (hj.length) h += '<section class="card"><h2>Para fazer <em>hoje</em> <small>' + plural(hj.length, "passo", "passos") + "</small></h2>" + hj.map(rowPasso).join("") + "</section>";
   h += cardLeads(false);
   h += '<section class="card"><h2>Funil <em>geral</em> <div class="seg"><button data-funil="30" aria-pressed="' + (ui.funil === "30") + '">30 dias</button><button data-funil="tudo" aria-pressed="' + (ui.funil === "tudo") + '">Tudo</button></div></h2>' + (fz.n ? '<div class="fun">' + fz.rows.map(function (r, i) { return '<div class="fr"><span>' + r[0] + '</span><span class="bar' + (i === 3 ? "" : " b") + '"><i style="width:' + Math.max(r[1] ? 3 : 0, r[2]) + '%"></i></span><span class="v"><b>' + r[1] + "</b>" + (i ? " · " + r[2] + "%" : "") + "</span></div>"; }).join("") + "</div>" : '<p class="empty">Nenhuma DM registrada nesse período.</p>') + "</section>";
@@ -448,6 +448,79 @@ function sheet(html, id) {
   document.body.appendChild(sh);
   sh.addEventListener("click", function (e) { if (e.target === sh) closeSheet(); });
   return sh;
+}
+/* ---------- colar a lista do Muse (22/12/2026) ---------- */
+var MOD_MUSE = [["futebol americano", "futebol americano"], ["futebol", "futebol"], ["tênis", "tênis"], ["tenis", "tênis"], ["basquete", "basquete"], ["surf", "surf"], ["mma", "luta"], ["ufc", "luta"], ["boxe", "luta"], ["jiu", "luta"], ["judô", "luta"], ["judo", "luta"], ["luta", "luta"], ["política", "política"], ["politica", "política"], ["economia", "economia"], ["cultura", "cultura"], ["entretenimento", "entretenimento"], ["cidade", "cidade"]];
+function leMuse(txt) {
+  var sec = "", out = [], cur = null;
+  String(txt || "").split(/\r?\n/).forEach(function (ln) {
+    var l = ln.trim(); if (!l) return;
+    var m = l.match(/@([A-Za-z0-9._]{2,30})/);
+    if (!m) {
+      var h = normT(l);
+      if (l.length < 70 && /respond/.test(h)) { sec = "resp"; cur = null; return; }
+      if (l.length < 70 && /(abordad|enviad|1a mensage|primeira mensage)/.test(h)) { sec = "abord"; cur = null; return; }
+      if (l.length < 70 && /(numeros|lembrete|encerrad)/.test(h) && !cur) { sec = "outro"; return; }
+      if (cur) cur.txt += " · " + l;
+      return;
+    }
+    if (sec === "outro") return;
+    cur = { handle: "@" + m[1].replace(/\.$/, ""), txt: l, sec: sec }; out.push(cur);
+  });
+  var vistos = {};
+  return out.filter(function (o) { var k = o.handle.toLowerCase(); if (vistos[k]) return false; vistos[k] = 1; return true; }).map(function (o) {
+    var t = o.txt, n = normT(t), resto = t.replace(/^[\s\d.)•*\-–—]+/, "").replace(o.handle, " ").replace(/@/g, "").replace(/respond\w*\s*:?\s*["“][^"”]*["”]?/gi, " ").replace(/["“][^"”]*["”]/g, " ");
+    var nome = "";
+    resto.split(/\s*[·|,;–—:]\s*|\s+-\s+|\(|\)/).some(function (s) { s = s.replace(/^\W+|\W+$/g, "").trim(); var ns = normT(s); if (s.length >= 3 && s.length <= 40 && /[A-Za-zÀ-ú]/.test(s) && !/^(nome|lado|potencial|alto|medio|sinais|respondeu|modalidade|editoria)\b/.test(ns) && !/\d{2,}/.test(s)) { nome = s; return true; } return false; });
+    var pot = /\balto\b/.test(n) ? "alto" : /\bmedio\b/.test(n) ? "medio" : null;
+    var mod = null; MOD_MUSE.some(function (x) { if (n.indexOf(normT(x[0])) >= 0) { mod = x[1]; return true; } return false; });
+    var lado = /lado b\b/.test(n) ? "B" : /lado a\b/.test(n) ? "A" : "";
+    var sin = t.match(/sinais?\s*:?\s*\(?([a-f](?:\s*[,e/ ]\s*[a-f])*)\)?/i);
+    var resp = t.match(/respond\w*\s*:?\s*["“]?([^"”·|]{3,120})/i);
+    var tipo = o.sec || (/respond/.test(n) ? "resp" : "abord");
+    var hN = o.handle.toLowerCase().replace(/^@/, "");
+    var ja = D.prospects.filter(function (x) { return String(x.handle || "").toLowerCase().replace(/^@/, "").trim() === hN; })[0] || null;
+    return { handle: o.handle, nome: (ja && ja.nome) || nome || o.handle.replace(/^@/, ""), potencial: pot, modalidade: mod, lado: lado, sinais: sin ? sin[1].replace(/\s+/g, "") : "", resposta: tipo === "resp" && resp ? resp[1].trim() : "", tipo: tipo, ja: ja };
+  });
+}
+function openMuse() {
+  closeSheet();
+  var lista = [];
+  var sh = sheet('<h2>Colar lista do <em>Muse</em> <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub">Cole o resumo do dia que o Muse mandou. O app acha cada @ e separa quem respondeu de quem só foi abordado. Confira antes de salvar.</p><div class="f"><label for="mu-txt">Resumo do Muse</label><textarea id="mu-txt" rows="7" placeholder="QUEM RESPONDEU&#10;@fulano · Fulano Silva · lado B · política · potencial alto · respondeu: &quot;quero saber mais&quot;&#10;&#10;ABORDADOS HOJE&#10;@ciclano · Ciclano · lado A · tênis · médio · sinais a, b"></textarea></div><button class="p" id="mu-ler" style="width:100%">Ler a lista</button><div id="mu-res"></div>');
+  function desenha() {
+    var nr = lista.filter(function (x) { return x.tipo === "resp"; }).length, na = lista.filter(function (x) { return x.tipo === "abord"; }).length;
+    $("mu-res").innerHTML = !lista.length ? '<p class="empty" style="margin-top:12px">Não achei nenhum @ no texto.</p>' :
+      '<section class="card" style="margin-top:12px"><h2>Encontrei <em>' + lista.length + '</em> <small>' + nr + " responderam · " + na + ' abordados</small></h2>' + lista.map(function (x, i) {
+        return '<div class="row"><div class="m"><b>' + esc(x.nome) + '</b><small>' + esc([x.handle, x.lado && "lado " + x.lado, x.modalidade, x.potencial && "potencial " + (x.potencial === "medio" ? "médio" : x.potencial), x.sinais && "sinais " + x.sinais].filter(Boolean).join(" · ")) + (x.resposta ? "<br>“" + esc(x.resposta) + "”" : "") + (x.ja ? '<br><span class="pill">já no app · ' + esc(x.ja.etapa) + "</span>" : "") + '</small></div><select data-mui="' + i + '" aria-label="O que fazer com ' + esc(x.nome) + '"><option value="resp"' + (x.tipo === "resp" ? " selected" : "") + '>Respondeu</option><option value="abord"' + (x.tipo === "abord" ? " selected" : "") + (x.ja ? " disabled" : "") + '>Só abordado</option><option value="nada"' + (x.tipo === "abord" && x.ja ? " selected" : "") + ">Ignorar</option></select></div>";
+      }).join("") + '<button class="p" id="mu-ok" style="width:100%;margin-top:12px">Salvar no app</button></section>';
+    lista.forEach(function (x) { if (x.tipo === "abord" && x.ja) x.tipo = "nada"; });
+  }
+  $("mu-ler").addEventListener("click", function () { lista = leMuse($("mu-txt").value); desenha(); });
+  sh.addEventListener("change", function (e) { var s = e.target.closest("[data-mui]"); if (s) lista[Number(s.dataset.mui)].tipo = s.value; });
+  sh.addEventListener("click", function (e) {
+    if (!e.target.closest("#mu-ok")) return;
+    var t = tI(), ops = [], novos = 0, atual = 0;
+    lista.forEach(function (x) {
+      if (x.tipo === "nada") return;
+      var nota = ["Muse", x.lado && "lado " + x.lado, x.sinais && "sinais " + x.sinais, x.resposta && "respondeu: " + x.resposta].filter(Boolean).join(" · ").slice(0, 300);
+      if (x.ja) {
+        if (x.tipo !== "resp" || x.ja.respondeu_em) return;
+        var up = { etapa: ["indicado", "aquecendo", "abordado"].indexOf(x.ja.etapa) >= 0 ? "conversando" : x.ja.etapa, respondeu_em: t, ultimo_contato: t, retomar_em: t, dm_em: x.ja.dm_em || t };
+        if (x.resposta) up.notas = ((x.ja.notas ? x.ja.notas + "\n" : "") + nota).slice(0, 1000);
+        ops.push([{ t: "update", col: "prospects", id: x.ja.id, data: up }, function () { Object.assign(x.ja, up); atual++; }]);
+        return;
+      }
+      var d = { id: novoId(), owner: user.id, nome: x.nome, handle: x.handle, etapa: x.tipo === "resp" ? "conversando" : "abordado", origem: "Muse", dm_em: t, ultimo_contato: t, potencial: x.potencial, modalidade: x.modalidade, notas: nota };
+      if (x.tipo === "resp") { d.respondeu_em = t; d.retomar_em = t; }
+      ops.push([{ t: "insert", col: "prospects", data: d }, function () { D.prospects.unshift(Object.assign({ criado_em: new Date().toISOString(), atualizado_em: new Date().toISOString() }, d)); novos++; }]);
+    });
+    if (!ops.length) { toast("Nada para salvar"); return; }
+    var erros = 0;
+    ops.reduce(function (pr, o) { return pr.then(function () { return grava(o[0]).then(function (r) { if (r.ok) o[1](); else erros++; }); }); }, Promise.resolve()).then(function () {
+      saveCache(); closeSheet(); render();
+      toast([novos && plural(novos, "contato novo", "contatos novos"), atual && plural(atual, "atualizado", "atualizados"), erros && erros + " com erro"].filter(Boolean).join(" · "));
+    });
+  });
 }
 /* ---------- prévia do perfil para a DM (21/12/2026) ---------- */
 function openPrevia(p) {
@@ -1546,6 +1619,7 @@ document.addEventListener("click", function (e) {
   if (el.dataset.new) { openProspect(null, el.dataset.new); return; }
   if (el.dataset.del) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para excluir"; return; } var id = el.dataset.del; grava({ t: "delete", col: "prospects", id: id }).then(function (r) { if (!r.ok) { toast("Não excluiu"); return; } D.prospects = D.prospects.filter(function (x) { return x.id !== id; }); saveCache(); var s = $("sheet"); if (s) s.remove(); render(); toast("Excluído"); }); return; }
   switch (el.dataset.act) {
+    case "muse": openMuse(); return;
     case "close": closeSheet(); break;
     case "refresh": toast("Atualizando…"); load(); break;
     case "settings": openSettings(); break;
