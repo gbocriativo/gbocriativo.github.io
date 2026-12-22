@@ -243,6 +243,31 @@ details.cond summary { cursor: pointer; font-weight: 600; }
 .wbar.on { transform: translateY(0); }
 @media (max-width: 760px) { .wbar { display: flex; } footer { padding-bottom: 96px; } }
 @media (prefers-reduced-motion: reduce) { .wbar { transition: none; } }
+.rd-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 36px; align-items: start; }
+@media (max-width: 860px) { .rd-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+.rd-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 560px) { .rd-plans { grid-template-columns: minmax(0, 1fr); } }
+.rd-what { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 10px; }
+.rd-what li { padding-left: 22px; position: relative; color: var(--muted); }
+.rd-what li b { color: var(--paper); font-weight: 600; }
+.rd-what li::before { content: ""; position: absolute; left: 0; top: .6em; width: 9px; height: 9px; background: var(--orange); border-radius: 2px; }
+.rd-note { margin: 16px 0 0; font-size: .88rem; color: var(--muted); }
+.rd-note b { color: var(--good); font-weight: 600; }
+.rd-shot { margin: 0; position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 10px; }
+.rd-shot a { display: block; max-height: 640px; overflow: hidden; border-radius: 12px; position: relative; }
+.rd-shot a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 140px; background: linear-gradient(transparent, var(--panel)); }
+.rd-shot img { display: block; width: 100%; height: auto; }
+.rd-shot figcaption { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); padding: 10px 6px 2px; }
+.rd-shot figcaption a { display: inline; max-height: none; overflow: visible; color: var(--yellow); font-weight: 600; text-decoration: none; }
+.rd-shot figcaption a::after { content: none; }
+@media (max-width: 860px) { .rd-shot a { max-height: 460px; } }
+.exl { align-self: flex-start; background: none; border: 0; padding: 4px 0; font: inherit; font-size: .88rem; font-weight: 600; color: var(--yellow); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.exl:hover { color: var(--paper); }
+dialog.exd { border: 0; padding: 0; background: transparent; max-width: min(560px, 94vw); width: 100%; max-height: 92vh; overflow: visible; }
+dialog.exd::backdrop { background: rgba(0,0,0,.78); }
+.exd .exbox { position: relative; max-height: 92vh; overflow: auto; border-radius: 16px; border: 1px solid var(--line); background: #0e0e0c; }
+.exd img { display: block; width: 100%; height: auto; }
+.exd .exx { position: absolute; top: -14px; right: -10px; width: 40px; height: 40px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--paper); font-size: 1.1rem; cursor: pointer; z-index: 2; }
 .kit { margin-top: 16px; background: transparent; border: 1px dashed var(--line); border-radius: 14px; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 22px; align-items: center; }
 @media (max-width: 760px) { .kit { grid-template-columns: minmax(0, 1fr); } }
 .kit h3 { font-family: var(--display); font-size: 1.05rem; margin: 0 0 4px; }
@@ -282,6 +307,7 @@ footer .slogan span { color: var(--yellow); }
       <a href="#entrega">Como funciona</a>
       <a href="#resultados">Resultados</a>
       <a href="#planos">Planos</a>
+      <a href="#radar">Radar</a>
       <a href="#contato">Contato</a>
     </nav>
   </header>
@@ -448,6 +474,7 @@ footer .slogan span { color: var(--yellow); }
       <div>
         <h3>Ainda não é a hora da mentoria? Comece pelo Kit de Largada · <b>R$&nbsp;300</b></h3>
         <p>Os materiais que eu monto no começo da mentoria, personalizados para o seu perfil: proposta de bio e de destaques, configurações do Instagram, configuração da câmera do seu celular para foto e vídeo com a melhor qualidade, identidade visual, segurança da conta e formatos de conteúdo para Reels, carrossel, post estático e Stories. Sem sessões, com 1 revisão da bio por escrito. Se você fechar a mentoria em até 30 dias, os R$ 300 são descontados.</p>
+        <button type="button" class="exl" style="margin-top:8px" data-ex="exemplo-kit.webp" data-ext="Exemplo do Kit de Largada">Ver exemplo</button>
       </div>
       <a class="btn btn-ghost" id="kwhats" href="https://wa.me/5521972399262?text=Oi%2C%20Gabriel!%20Quero%20saber%20mais%20sobre%20o%20Kit%20de%20Largada." target="_blank" rel="noopener noreferrer">Quero o kit</a>
     </div>
@@ -459,6 +486,29 @@ footer .slogan span { color: var(--yellow); }
         <li>Em caso de desistência antes do fim do contrato, o 1º mês deixa de ser promocional e as sessões já realizadas passam a ser cobradas pelo Pacote Mensal (R$ 165 por sessão).</li>
       </ul>
     </details>
+  </section>
+
+  <!-- RADAR DE PAUTA -->
+  <section id="radar" aria-labelledby="t-radar">
+    <p class="eyebrow">Radar de Pauta</p>
+    <h2 id="t-radar">Notícias que viram post, prontas antes das 8h</h2>
+    <p class="sub">Você já acompanha as notícias. O que falta é tempo para transformar cada uma em conteúdo. O Radar de Pauta chega no seu WhatsApp com o que importa no seu nicho e as ideias de post prontas.</p>
+    <div class="rd-grid">
+      <div>
+        <ul class="rd-what">
+          <li><b>As notícias do seu nicho</b>: clube, modalidade ou região, sempre com a fonte e o link.</li>
+          <li><b>3 ideias de post por dia</b>, com o formato (Reels, carrossel ou Stories) e o gancho de abertura.</li>
+          <li><b>Dica do dia</b> de formato e horário, e no semanal os jogos e datas que rendem conteúdo.</li>
+          <li><b>Em PDF de uma página</b>, feito para ler no celular em 2 minutos.</li>
+        </ul>
+        <div class="rd-plans" id="rdplans"></div>
+        <p class="rd-note">Vagas limitadas: 5 no Completo e 10 no Semanal. Mínimo de 3 meses. <b>Quem faz a mentoria recebe o Radar Completo incluso.</b></p>
+      </div>
+      <figure class="rd-shot">
+        <a href="radar-exemplo.webp" target="_blank" rel="noopener"><img src="radar-exemplo.webp" width="1080" height="2733" loading="lazy" alt="Exemplo de Radar de Pauta sobre o mercado da bola: resumo em 30 segundos, notícias com fonte e 3 ideias de post (carrossel, Reels e Stories)"></a>
+        <figcaption><span>Exemplo real · futebol brasileiro, 22/12</span><a href="radar-exemplo.webp" target="_blank" rel="noopener">Ver o exemplo inteiro</a></figcaption>
+      </figure>
+    </div>
   </section>
 
   <!-- FAQ -->
@@ -504,6 +554,7 @@ footer .slogan span { color: var(--yellow); }
     <span class="slogan">enquanto eles falam, <span>a gente age</span></span>
     <span>gbocriativo · Mentoria 2026</span>
   </footer>
+  <dialog class="exd" id="exd" aria-label="Exemplo"><div class="exbox"><img id="exi" alt=""></div><button type="button" class="exx" id="exx" aria-label="Fechar">✕</button></dialog>
   <div class="wbar" id="wbar" aria-hidden="true">
     <span><b>Vamos conversar?</b>Eu mesmo respondo</span>
     <a class="btn btn-primary" id="bwhats" tabindex="-1" href="https://wa.me/5521972399262?text=Oi%2C%20Gabriel!%20Vi%20a%20p%C3%A1gina%20da%20mentoria%20e%20quero%20saber%20mais." target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a>
@@ -517,11 +568,11 @@ footer .slogan span { color: var(--yellow); }
   /* ---------- planos ---------- */
   var AVULSA = 200;
   var plans = [
-    { name: "Sessão Avulsa", meta: "1 hora", price: 200, unit: "/sessão", sessions: 1, total: 200,
+    { name: "Sessão Avulsa", meta: "1 hora", price: 200, unit: "/sessão", sessions: 1, total: 200, ex: "avulsa",
       items: ["Uma dúvida pontual resolvida", "Revisão de bio, roteiro ou estratégia"] },
-    { name: "Pacote Mensal", meta: "4 sessões/mês", price: 660, unit: "/mês", sessions: 4, total: 660,
+    { name: "Pacote Mensal", meta: "4 sessões/mês", price: 660, unit: "/mês", sessions: 4, total: 660, ex: "mensal",
       items: ["R$ 165 por sessão", "Acompanhamento semanal", "Suporte por mensagem"] },
-    { name: "Intensiva Trimestral", meta: "3 meses · 12 sessões", price: 450, unit: "no 1º mês", sessions: 12, total: 1650, best: true,
+    { name: "Intensiva Trimestral", meta: "3 meses · 12 sessões", price: 450, unit: "no 1º mês", sessions: 12, total: 1650, best: true, ex: "trimestral",
       items: ["Depois R$ 600/mês", "Total: R$ 1.650 (R$ 137,50 por sessão)", "Ou R$ 1.535 à vista no Pix (-7%)", "Reestruturação completa do perfil"] }
   ];
   function brl(v) { return "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
@@ -538,8 +589,23 @@ footer .slogan span { color: var(--yellow); }
       '<div class="price">' + brl(p.price) + " <small>" + p.unit + "</small></div>" +
       "<ul>" + p.items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + "</ul>" +
       (save > 0 ? '<div class="save">Economia de ' + brl(save) + " (" + Math.round(save / full * 100) + "%) frente a " + p.sessions + " sessões avulsas</div>" : "") +
+      '<button type="button" class="exl" data-ex="exemplo-' + p.ex + '.webp" data-ext="Exemplo do plano ' + p.name + '">Ver exemplo</button>' +
       '<a class="btn ' + (p.best ? "btn-primary" : "btn-ghost") + '" data-ev="whatsapp-plano" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + PHONE + "?text=" + encodeURIComponent("Oi, Gabriel! Quero saber mais sobre o plano " + p.name + " da mentoria.") + '">Quero este plano</a>';
     plansEl.appendChild(el);
+  });
+
+  /* ---------- radar de pauta ---------- */
+  var rdEl = document.getElementById("rdplans");
+  if (rdEl) [
+    { name: "Radar Completo", meta: "Diário (antes das 8h) + semanal", price: 160, best: true },
+    { name: "Radar Semanal", meta: "1 PDF por semana, toda segunda", price: 100 }
+  ].forEach(function (p) {
+    var el = document.createElement("article");
+    el.className = "plan" + (p.best ? " best" : "");
+    el.innerHTML = (p.best ? '<span class="badge">Mais vantajoso</span>' : "") + "<h3>" + p.name + "</h3>" + '<span class="meta">' + p.meta + "</span>" +
+      '<div class="price">' + brl(p.price) + " <small>/mês</small></div>" +
+      '<a class="btn ' + (p.best ? "btn-primary" : "btn-ghost") + '" data-ev="whatsapp-radar" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + PHONE + "?text=" + encodeURIComponent("Oi, Gabriel! Quero saber mais sobre o " + p.name + " (Radar de Pauta).") + '">Quero este radar</a>';
+    rdEl.appendChild(el);
   });
 
   /* ---------- diagnóstico ---------- */
@@ -705,7 +771,7 @@ footer .slogan span { color: var(--yellow); }
   /* seções surgindo ao rolar */
   var groups = [
     "section .eyebrow", "section h2", "section > .sub", ".quiz", ".lower", ".also",
-    ".grid4 .step", ".cases .case", ".plans .plan", ".addon", ".kit", "details.cond", ".faq details",
+    ".grid4 .step", ".cases .case", ".plans .plan", ".addon", ".kit", ".rd-plans .plan", ".rd-shot", "details.cond", ".faq details",
     ".note", ".who", ".disclaimer", ".contact > *"
   ];
   var els = [];
@@ -761,6 +827,14 @@ function enviaLead(body) {
     fetch("https://rcpxruzawehdwrvzbpwi.supabase.co/rest/v1/leads", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", apikey: "sb_publishable_1r0xupKdxjkZPXDCaGCKEA_YvdSExjB", Prefer: "return=minimal" }, body: JSON.stringify(body) }).catch(function () {});
   } catch (e) {}
 }
+(function () {
+  var dl = document.getElementById("exd"), im = document.getElementById("exi");
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-ex]");
+    if (b) { if (!dl || !dl.showModal) { window.open(b.dataset.ex, "_blank"); return; } im.src = b.dataset.ex; im.alt = b.dataset.ext || "Exemplo"; dl.showModal(); dl.querySelector(".exbox").scrollTop = 0; gcEvent("exemplo-" + b.dataset.ex.replace(/^exemplo-|\.webp$/g, "")); return; }
+    if (dl && dl.open && (e.target === dl || e.target.id === "exx")) dl.close();
+  });
+})();
 (function () {
   var bar = document.getElementById("wbar"), hero = document.querySelector(".hero"), ct = document.getElementById("contato"), heroOut = false, ctIn = false;
   if (!bar || !("IntersectionObserver" in window)) return;
