@@ -3,6 +3,8 @@
 //   cliente = nome do cliente (ou legacy_id / id), tipo = diario|semanal, data = AAAA-MM-DD,
 //   resumo = texto curto (opcional), arquivo = o PDF.
 // Guarda no bucket privado "radares" (pasta = dono) e registra em public.radares (1 por cliente+tipo+data).
+// GET ?cliente=Nome&de=AAAA-MM-DD&ate=AAAA-MM-DD (mesmo header): devolve a escala de jogos do cliente
+// (public.escalas) no período, para o radar montar a "Ficha do jogo".
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -12,11 +14,26 @@ const segredo = async (n: string) => (await db.from("app_secrets").select("valor
 
 Deno.serve(async (req) => {
   try {
-    if (req.method !== "POST") return json({ error: "method" }, 405);
+    if (req.method !== "POST" && req.method !== "GET") return json({ error: "method" }, 405);
     const sec = await segredo("radar_secret");
     if (!sec || req.headers.get("x-radar-secret") !== sec) return json({ error: "forbidden" }, 403);
     const owner = await segredo("asana_owner");
     if (!owner) return json({ error: "owner" }, 500);
+    const n = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    const acha = async (cli: string) => {
+      const { data: cs } = await db.from("clientes").select("id,nome,legacy_id").eq("owner", owner);
+      return (cs ?? []).find((x) => x.id === cli || x.legacy_id === cli || n(x.nome) === n(cli)) ?? (cs ?? []).find((x) => n(x.nome).startsWith(n(cli)));
+    };
+    if (req.method === "GET") {
+      const u = new URL(req.url), cli = (u.searchParams.get("cliente") ?? "").trim();
+      const de = u.searchParams.get("de") ?? "", ate = u.searchParams.get("ate") ?? de;
+      if (!cli || !/^\d{4}-\d{2}-\d{2}$/.test(de) || !/^\d{4}-\d{2}-\d{2}$/.test(ate)) return json({ error: "campos" }, 400);
+      const c = await acha(cli);
+      if (!c) return json({ error: "cliente_nao_encontrado" }, 404);
+      const { data: es, error } = await db.from("escalas").select("data,hora,jogo,competicao,notas").eq("cliente_id", c.id).gte("data", de).lte("data", ate).order("data").order("hora");
+      if (error) return json({ error: "db", detalhe: error.message }, 500);
+      return json({ ok: true, cliente: c.nome, de, ate, jogos: es ?? [] });
+    }
     const f = await req.formData();
     const cli = String(f.get("cliente") ?? "").trim(), tipo = String(f.get("tipo") ?? ""), data = String(f.get("data") ?? "");
     const resumo = String(f.get("resumo") ?? "").slice(0, 600) || null, arq = f.get("arquivo");
@@ -24,9 +41,7 @@ Deno.serve(async (req) => {
     if (!(arq instanceof File) || arq.size < 1000 || arq.size > 10 * 1024 * 1024) return json({ error: "arquivo" }, 400);
     const bytes = new Uint8Array(await arq.arrayBuffer());
     if (new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") return json({ error: "nao_pdf" }, 400);
-    const { data: cs } = await db.from("clientes").select("id,nome,legacy_id").eq("owner", owner);
-    const n = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-    const c = (cs ?? []).find((x) => x.id === cli || x.legacy_id === cli || n(x.nome) === n(cli)) ?? (cs ?? []).find((x) => n(x.nome).startsWith(n(cli)));
+    const c = await acha(cli);
     if (!c) return json({ error: "cliente_nao_encontrado" }, 404);
     const path = `${owner}/${c.id}/${data}-${tipo}.pdf`;
     const up = await db.storage.from("radares").upload(path, bytes, { contentType: "application/pdf", upsert: true });

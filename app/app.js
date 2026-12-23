@@ -9,7 +9,7 @@ var SITE = "https://gbocriativo.github.io/";
 var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
 
 /* ---------- estado ---------- */
-var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], evolucao: [], estudos: null, leads: [], radares: [] };
+var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
@@ -165,7 +165,7 @@ function abreCompartilhado(cp) {
 /* ---------- dados ---------- */
 function cacheKey() { return "gbo-cache-" + (user ? user.id : ""); }
 function saveCache() { try { localStorage.setItem(cacheKey(), JSON.stringify(D)); } catch (e) {} }
-function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "evolucao", "leads", "radares"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
+function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "evolucao", "leads", "radares", "escalas"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
 function load() {
   return envia().then(function () { return Promise.all([
     sb.from("config").select("*").maybeSingle(),
@@ -179,8 +179,10 @@ function load() {
     sb.from("evolucao").select("*").order("criado_em"),
     sb.from("estudos").select("*").maybeSingle(),
     sb.from("leads").select("*").gte("criado_em", iso(addDays(today(), -90))).order("criado_em", { ascending: false }),
-    sb.from("radares").select("id,cliente_id,tipo,data,nome,resumo,arquivo,enviado_em,criado_em").gte("data", iso(addDays(today(), -3))).order("data", { ascending: false })
+    sb.from("radares").select("id,cliente_id,tipo,data,nome,resumo,arquivo,enviado_em,criado_em").gte("data", iso(addDays(today(), -3))).order("data", { ascending: false }),
+    sb.from("escalas").select("*").gte("data", iso(addDays(today(), -7))).order("data")
   ]); }).then(function (r) {
+    D.escalas = r[12] && !r[12].error ? r[12].data || [] : D.escalas || [];
     D.radares = r[11] && !r[11].error ? r[11].data || [] : D.radares || []; r = r.slice(0, 11);
     var err = r.filter(function (x) { return x.error; })[0]; if (err) throw err.error;
     D.config = r[0].data; D.clientes = r[1].data || []; D.pagamentos = r[2].data || []; D.prospects = r[3].data || []; D.checklist = r[4].data || []; D.sessoes = r[5].data || []; D.videos = r[6].data || []; D.kpis = r[7].data || []; D.evolucao = r[8].data || []; D.estudos = r[9].data || null; D.leads = r[10].data || [];
@@ -791,6 +793,7 @@ function openDetalhe(id, keepScroll) {
   }
   hF += '<section class="card"><h2>Parcelas <small>' + brl(pg.filter(function (p) { return p.status !== "pago"; }).reduce(function (a, p) { return a + Number(p.valor); }, 0)) + " em aberto</small></h2>" + (pg.length ? pg.map(function (p) { return p.status === "pago" ? '<div class="row"><span class="cd">' + fmtD(p.vencimento) + '</span><div class="m"><b>' + brl(p.valor) + "</b><p>" + esc(p.descricao || "") + (p.pago_em ? " · pago " + fmtD(p.pago_em) : "") + '</p></div><span class="chip g">pago</span></div>' : rowParcela(p); }).join("") : '<p class="sub">Nenhuma parcela.</p>') + '<button style="width:100%;margin-top:8px" data-pnew="' + c.id + '">+ Parcela</button></section>';
   if (c.asana_projeto && AS.ok !== false) { asanaProjeto(c.asana_projeto); var ap = AS.proj[c.asana_projeto] || {}; hM += '<section class="card"><h2>Asana <small>' + (ap.carregando ? "carregando…" : plural((ap.tarefas || []).length, "tarefa aberta", "tarefas abertas")) + "</small></h2>" + ((ap.tarefas || []).length ? ap.tarefas.slice(0, 10).map(rowTarefa).join("") : ap.carregando ? "" : '<p class="sub">Nenhuma tarefa aberta.</p>') + "</section>"; }
+  hM += cardEscala(c);
   hM += '<section class="card"><h2>Mensagens <em>prontas</em></h2><div style="display:grid;gap:8px"><button data-kit="' + c.id + '">Proposta de renovação (com resultados)</button>' + (ment ? '<button data-cmsg="depo" data-id="' + c.id + '">Copiar pedido de depoimento' + (c.depoimento_pedido ? " (pedido " + fmtD(c.depoimento_pedido) + ")" : "") + '</button><button data-cmsg="boas" data-id="' + c.id + '">Copiar boas-vindas</button>' : "") + "</div></section>";
   if (c.notas) hM += '<section class="card"><h2>Anotações</h2><p class="msg">' + esc(c.notas) + "</p></section>";
   var hR = cardCiclo(c);
@@ -914,6 +917,24 @@ function openResumo(s) {
     var ops = [grava({ t: "update", col: "sessoes", id: s.id, data: data })], px = !futura && prox();
     if (px) { var row = { id: novoId(), owner: user.id, cliente_id: c.id, inicio: px, status: "agendada", avisado: false, duracao_min: 60 }; D.sessoes.push(row); D.sessoes.sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; }); ops.push(grava({ t: "insert", col: "sessoes", data: row })); }
     Promise.all(ops).then(function (rs) { var bad = rs.filter(function (r) { return !r.ok; })[0]; if (bad) { toast("Não salvou: " + bad.error.message); load(); return; } saveCache(); render(); openDetalhe(c.id); setTimeout(function () { toast("Resumo salvo" + (px ? " e próxima sessão agendada" : "") + (rs.some(function (r) { return r.fila; }) ? " (no aparelho)" : "")); }, 1200); });
+  });
+}
+/* ---------- escala de transmissões (narradores): o radar do dia do jogo traz a Ficha do jogo ---------- */
+function cardEscala(c) {
+  var es = (D.escalas || []).filter(function (e) { return e.cliente_id === c.id && e.data >= tI(); }).sort(function (a, b) { return (a.data + (a.hora || "")) < (b.data + (b.hora || "")) ? -1 : 1; });
+  return '<section class="card"><h2>Escala de <em>jogos</em> <small>' + plural(es.length, "jogo", "jogos") + "</small></h2>" +
+    (es.length ? es.map(function (e) { return '<div class="row"><span class="cd' + (e.data === tI() ? " t" : "") + '">' + fmtD(e.data) + '</span><div class="m"><b>' + esc(e.jogo) + "</b><p>" + esc([e.data === tI() ? "hoje" : quando(e.data + "T12:00:00"), e.hora, e.competicao].filter(Boolean).join(" · ")) + (e.notas ? " · " + esc(e.notas) : "") + '</p></div><button class="sm ghost ico" data-esdel="' + e.id + '" aria-label="Tirar da escala">✕</button></div>'; }).join("") : '<p class="sub" style="margin:6px 0">Nenhum jogo na escala.</p>') +
+    '<button style="width:100%;margin-top:8px" data-esnew="' + c.id + '">+ Jogo da escala</button><p class="sub" style="margin-top:8px">O radar do dia do jogo traz a Ficha do jogo: momento dos times, retrospecto, destaques e curiosidades.</p></section>';
+}
+function openEscala(cliId) {
+  var c = find("clientes", cliId); if (!c) return;
+  var comps = ["Brasileirão", "Brasileirão Feminino", "Copa do Brasil", "Supercopa do Brasil", "Libertadores", "Estadual", "Seleção Brasileira", "Champions League", "Premier League", "La Liga"];
+  var h = '<h2>Jogo da escala <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub" style="margin-top:-6px">' + esc(c.nome) + '</p><form id="f-es"><div class="f2"><div class="f"><label for="es-d">Data</label><input id="es-d" name="data" type="date" required value="' + tI() + '"></div><div class="f"><label for="es-h">Horário</label><input id="es-h" name="hora" type="time"></div></div><div class="f"><label for="es-j">Jogo</label><input id="es-j" name="jogo" required placeholder="Ex.: Corinthians x Palmeiras" autocomplete="off"></div><div class="f"><label for="es-c">Competição</label><input id="es-c" name="competicao" list="es-cl" placeholder="Ex.: Brasileirão Feminino" autocomplete="off"><datalist id="es-cl">' + comps.map(function (x) { return '<option value="' + x + '">'; }).join("") + '</datalist></div><div class="f"><label for="es-n">Observação (opcional)</label><input id="es-n" name="notas" placeholder="Ex.: final, estreia de técnico"></div><button class="p" type="submit">Adicionar à escala</button></form>';
+  sheet(h);
+  $("f-es").addEventListener("submit", function (ev) {
+    ev.preventDefault(); var f = ev.target, row = { id: novoId(), owner: user.id, cliente_id: c.id, data: f.elements.data.value, hora: f.elements.hora.value || null, jogo: f.elements.jogo.value.trim(), competicao: f.elements.competicao.value.trim() || null, notas: f.elements.notas.value.trim() || null };
+    if (!row.jogo) return;
+    grava({ t: "insert", col: "escalas", data: row }).then(function (r) { if (!r.ok) { toast("Não salvou: " + r.error.message); return; } D.escalas.push(row); saveCache(); openDetalhe(c.id); ui.fTab = "mais"; openDetalhe(c.id, true); toast("Jogo na escala" + (r.fila ? " (salvo no aparelho)" : "")); });
   });
 }
 function cardTarefas(c) {
@@ -1655,6 +1676,8 @@ document.addEventListener("click", function (e) {
   if (ds.modo) { D.config.modo_rotina = ds.modo; render(); saveCache(); grava({ t: "update", col: "config", key: "owner", data: { modo_rotina: ds.modo } }).then(function (r) { if (!r.ok) toast("Não salvou"); else toast(ds.modo === "aulas" ? "Modo com aulas" : "Modo férias"); }); return; }
   if (ds.essem) { var n0 = ds.essem, ja = (D.estudos && D.estudos.semanas || {})[n0]; esSalvar({ semana: n0 }, ja ? "Semana " + n0 + " desmarcada" : "Semana " + n0 + " feita! 💪"); return; }
   if ("pnew" in ds) { openParcela(ds.pnew || null); return; }
+  if (ds.esnew) { openEscala(ds.esnew); return; }
+  if (ds.esdel) { var ed = (D.escalas || []).filter(function (x) { return x.id === ds.esdel; })[0]; if (!ed || !confirm("Tirar " + ed.jogo + " da escala?")) return; D.escalas = D.escalas.filter(function (x) { return x.id !== ed.id; }); saveCache(); if (det) openDetalhe(det, true); grava({ t: "delete", col: "escalas", id: ed.id }).then(function (r) { if (!r.ok) { toast("Não apagou. Tente de novo."); load(); } }); return; }
   if (ds.cobrar) { var pg = find("pagamentos", ds.cobrar); if (pg) { copy(cobranca(pg), "Cobrança copiada"); upd("pagamentos", pg.id, { cobrado_em: tI() }); } return; }
   if (el.dataset.pp) { e.stopPropagation(); acao(el.dataset.id, el.dataset.pp); return; }
   if (el.dataset.open && !e.target.closest("button")) { openProspect(find("prospects", el.dataset.open)); return; }
