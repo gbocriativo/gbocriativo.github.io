@@ -9,7 +9,7 @@ var SITE = "https://gbocriativo.github.io/";
 var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
 
 /* ---------- estado ---------- */
-var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], evolucao: [], estudos: null, leads: [] };
+var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], evolucao: [], estudos: null, leads: [], radares: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
@@ -165,7 +165,7 @@ function abreCompartilhado(cp) {
 /* ---------- dados ---------- */
 function cacheKey() { return "gbo-cache-" + (user ? user.id : ""); }
 function saveCache() { try { localStorage.setItem(cacheKey(), JSON.stringify(D)); } catch (e) {} }
-function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "evolucao", "leads"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
+function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "evolucao", "leads", "radares"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
 function load() {
   return envia().then(function () { return Promise.all([
     sb.from("config").select("*").maybeSingle(),
@@ -178,8 +178,10 @@ function load() {
     sb.from("kpis").select("*").order("semana"),
     sb.from("evolucao").select("*").order("criado_em"),
     sb.from("estudos").select("*").maybeSingle(),
-    sb.from("leads").select("*").gte("criado_em", iso(addDays(today(), -90))).order("criado_em", { ascending: false })
+    sb.from("leads").select("*").gte("criado_em", iso(addDays(today(), -90))).order("criado_em", { ascending: false }),
+    sb.from("radares").select("id,cliente_id,tipo,data,nome,resumo,arquivo,enviado_em,criado_em").gte("data", iso(addDays(today(), -3))).order("data", { ascending: false })
   ]); }).then(function (r) {
+    D.radares = r[11] && !r[11].error ? r[11].data || [] : D.radares || []; r = r.slice(0, 11);
     var err = r.filter(function (x) { return x.error; })[0]; if (err) throw err.error;
     D.config = r[0].data; D.clientes = r[1].data || []; D.pagamentos = r[2].data || []; D.prospects = r[3].data || []; D.checklist = r[4].data || []; D.sessoes = r[5].data || []; D.videos = r[6].data || []; D.kpis = r[7].data || []; D.evolucao = r[8].data || []; D.estudos = r[9].data || null; D.leads = r[10].data || [];
     loaded = true; saveCache(); AS.proj = {}; render(); if (det) openDetalhe(det, true); asanaHoje();
@@ -205,6 +207,7 @@ V.hoje = function () {
   var xPros = '<section class="card"><h2>Prospecção <small>' + plural(hj.length, "passo", "passos") + "</small></h2>" + (hj.length ? hj.slice(0, 6).map(rowPasso).join("") + (hj.length > 6 ? '<a class="btn" href="#prosp" style="margin-top:8px;width:100%">Ver todos os ' + hj.length + "</a>" : "") : '<p class="empty">Nada pendente na prospecção hoje.</p>') + "</section>";
   var sh = D.sessoes.filter(function (s) { return s.status === "agendada" && dLocal(s.inicio) === dI; }), pend = pendentesSessao().filter(function (s) { return dLocal(s.inicio) < dI; });
   if (sh.length || pend.length) h += '<section class="card"><h2>Mentorias <small>' + (sh.length ? plural(sh.length, "hoje", "hoje") : "") + "</small></h2>" + pend.concat(sh).map(rowSessao).join("") + "</section>";
+  h += cardRadares();
   var ren = ativos().filter(function (c) { return c.fim && diff(dI, c.fim) >= 0 && diff(dI, c.fim) <= 30 && !(c.renovacao_em && c.renovacao_em >= iso(addDays(parse(c.fim), -45))); });
   var xRen = !ren.length ? "" : '<section class="card"><h2>Renovação <small>' + plural(ren.length, "contrato", "contratos") + "</small></h2>" + ren.map(function (c) { var d = diff(dI, c.fim); return '<div class="row"><span class="cd ' + (d <= 7 ? "t" : "s") + '">' + (d === 0 ? "hoje" : d + " d") + '</span><div class="m" data-cli="' + c.id + '"><b>' + esc(c.nome) + "</b><p>" + esc(c.plano_nome || "") + " · termina " + fmtD(c.fim) + (d <= 15 ? " · hora de conversar" : " · prepare os resultados") + '</p></div><div class="e"><button class="sm" data-kit="' + c.id + '">Proposta</button><button class="sm p" data-crenovar="' + c.id + '">Renovar</button></div></div>'; }).join("") + "</section>";
   var ckFeitos = it.filter(function (x) { return ck[x[0]]; }).length;
@@ -225,6 +228,38 @@ V.hoje = function () {
 function rowPasso(o) {
   var p = o.p, x = o.x, extra = x.k === "aq1" && p.comentario ? "<p>Comentário: <strong>" + esc(p.comentario) + "</strong></p>" : x.k === "dm" && p.gancho ? "<p>Gancho: <strong>" + esc(p.gancho) + "</strong></p>" : "";
   return '<div class="row"><div class="m" data-open="' + p.id + '"><span class="tag ' + x.cls + '">' + esc(x.tag) + "</span><b>" + esc(p.nome) + (p.handle && p.handle !== p.nome ? ' <span class="sub" style="display:inline">' + esc(p.handle) + "</span>" : "") + "</b><p>" + esc(x.txt) + "</p>" + extra + '</div><div class="e">' + x.bt.map(function (b, j) { return '<button class="sm' + (j === x.bt.length - 1 && x.bt.length > 1 && b[0] !== "descartar" ? " p" : j === 0 && x.bt.length === 1 ? " p" : "") + (b[0] === "descartar" ? " ghost" : "") + '" data-pp="' + b[0] + '" data-id="' + p.id + '">' + esc(b[1]) + "</button>"; }).join("") + "</div></div>";
+}
+/* ---------- radares para enviar (23/12/2026): as tarefas dos radares mandam o PDF para a função radar; aqui ele vai para o WhatsApp do cliente ---------- */
+var RDF = {};
+function cardRadares() {
+  var rs = (D.radares || []).slice().sort(function (a, b) { return a.data < b.data ? 1 : -1; }), pend = rs.filter(function (r) { return !r.enviado_em; }), hojeEnv = rs.filter(function (r) { return r.enviado_em && r.data === tI(); });
+  if (!pend.length && !hojeEnv.length) return "";
+  return '<section class="card"><h2>Radares para <em>enviar</em> <small>' + (pend.length ? plural(pend.length, "pendente", "pendentes") : "tudo enviado") + "</small></h2>" + pend.map(function (r) {
+    var dd = diff(r.data, tI());
+    return '<div class="row"><span class="cd ' + (dd > 0 ? "l" : "t") + '">' + (dd > 0 ? fmtD(r.data) : "hoje") + '</span><div class="m"><b>' + esc(cname(r.cliente_id)) + "</b><p>" + (r.tipo === "semanal" ? "Radar da semana" : "Radar do dia") + (r.resumo ? " · " + esc(r.resumo) : "") + '</p></div><div class="e"><button class="sm p" data-rdsend="' + r.id + '">' + (RDF[r.id] ? "Compartilhar" : "Enviar PDF") + '</button><button class="sm ghost" data-rdok="' + r.id + '">Já enviei</button></div></div>';
+  }).join("") + (hojeEnv.length ? '<p class="sub" style="margin-top:6px">Enviados hoje: ' + esc(hojeEnv.map(function (r) { return first(cname(r.cliente_id)); }).join(", ")) + "</p>" : "") + "</section>";
+}
+function radarEnviado(r) {
+  var agora = new Date().toISOString(); r.enviado_em = agora; saveCache(); render();
+  grava({ t: "update", col: "radares", id: r.id, data: { enviado_em: agora } }).then(function (x) { if (!x.ok) toast("Não marcou como enviado"); });
+  if (r.data === tI()) { var k = r.cliente_id + (r.tipo === "semanal" ? "_rs" : "_rd"), row = D.checklist.filter(function (x) { return x.dia === tI(); })[0]; if (!(row && row.itens && row.itens[k])) ckToggle(k); }
+}
+function radarEnviar(r) {
+  var go = function (f) {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], title: f.name }).then(function () { radarEnviado(r); toast("Radar enviado para " + first(cname(r.cliente_id))); }).catch(function (e) { if (e && e.name === "NotAllowedError") { render(); toast("Arquivo pronto: toque em Compartilhar"); } });
+    } else {
+      var a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+      if (confirm("Baixei o PDF. Marcar o radar de " + first(cname(r.cliente_id)) + " como enviado?")) radarEnviado(r);
+    }
+  };
+  if (RDF[r.id]) return go(RDF[r.id]);
+  if (!online) { toast("Sem internet para baixar o radar"); return; }
+  toast("Baixando o radar…");
+  sb.storage.from("radares").download(r.arquivo).then(function (x) {
+    if (x.error || !x.data) { toast("Não consegui baixar o radar"); return; }
+    RDF[r.id] = new File([x.data], r.nome || "Radar.pdf", { type: "application/pdf" }); go(RDF[r.id]);
+  });
 }
 function ckItens(d) { var dw = d.getDay(); return ativos().reduce(function (a, c) { var n = first(c.nome); if (dw === 0) a.push([c.id + "_rs", "Radar semanal enviado para " + n]); else { a.push([c.id + "_rd", "Radar do dia enviado para " + n]); a.push([c.id + "_st", "Lembrete dos stories para " + n]); } return a; }, []); }
 function dots7() {
@@ -1624,6 +1659,8 @@ document.addEventListener("click", function (e) {
   if (el.dataset.pp) { e.stopPropagation(); acao(el.dataset.id, el.dataset.pp); return; }
   if (el.dataset.open && !e.target.closest("button")) { openProspect(find("prospects", el.dataset.open)); return; }
   if (el.dataset.ck) { ckToggle(el.dataset.ck); return; }
+  if (el.dataset.rdsend) { var rd = (D.radares || []).filter(function (x) { return x.id === el.dataset.rdsend; })[0]; if (rd) radarEnviar(rd); return; }
+  if (el.dataset.rdok) { var rk = (D.radares || []).filter(function (x) { return x.id === el.dataset.rdok; })[0]; if (rk) radarEnviado(rk); return; }
   if (el.dataset.pay) { var pgv = find("pagamentos", el.dataset.pay); upd("pagamentos", el.dataset.pay, { status: "pago", pago_em: tI() }, "Pagamento registrado"); gol("Pagamento recebido" + (pgv ? " · " + brl(pgv.valor) : ""), brl(recebidoMes()) + " / " + brl(cfg("meta_mensal", 4000)), "No mês"); return; }
   if (el.dataset.etapa) { ui.etapa = el.dataset.etapa; render(); return; }
   if (el.dataset.funil) { ui.funil = el.dataset.funil; render(); return; }
