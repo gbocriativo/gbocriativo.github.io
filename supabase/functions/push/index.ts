@@ -133,6 +133,29 @@ async function mes(owner: string) {
   return { title: `Fechamento de ${MESES[pm - 1]} 📊`, body: linhas.join("\n"), url: "./#fin", tag: "mes-" + ini };
 }
 
+// Minhas contas: contas fixas e parcelas que vencem hoje ou amanhã, ou que atrasaram (até o mês passado)
+async function contasLinhas(owner: string, t: string) {
+  const mes = t.slice(0, 7), soma = (m: string, n: number) => { const [a, b] = m.split("-").map(Number); return new Date(Date.UTC(a, b - 1 + n, 1)).toISOString().slice(0, 7); };
+  const venc = (m: string, dia: number) => { const [a, b] = m.split("-").map(Number); return `${m}-${String(Math.min(dia, new Date(Date.UTC(a, b, 0)).getUTCDate())).padStart(2, "0")}`; };
+  const meses = [soma(mes, -1), mes, soma(mes, 1)];
+  const [{ data: cf }, { data: fi }, { data: pg }] = await Promise.all([
+    db.from("contas_fixas").select("*").eq("owner", owner).eq("tipo", "saida"),
+    db.from("financiamentos").select("*").eq("owner", owner),
+    db.from("gastos").select("conta_id,competencia").eq("owner", owner).in("competencia", meses),
+  ]);
+  const out: { n: string; v: number; d: number }[] = [];
+  for (const c of cf ?? []) for (const m of meses) {
+    if (c.inicio > m || (c.fim && c.fim < m) || (pg ?? []).some((g) => g.conta_id === c.id && g.competencia === m)) continue;
+    out.push({ n: c.descricao, v: Number(c.valor), d: diff(t, venc(m, c.dia)) });
+  }
+  for (const f of fi ?? []) for (let n = f.pagas + 1; n <= f.total_parcelas; n++) {
+    const d = diff(t, venc(soma(f.primeira.slice(0, 7), n - 1), f.dia));
+    if (d > 1) break;
+    out.push({ n: `${f.descricao} ${n}/${f.total_parcelas}`, v: Number(f.valor_parcela), d });
+  }
+  return out.filter((x) => x.d <= 1).sort((a, b) => a.d - b.d).map((x) => `Conta ${x.d < 0 ? "atrasada" : x.d === 0 ? "vence hoje" : "vence amanhã"}: ${x.n} · ${brl(x.v)}`);
+}
+
 async function resumo(owner: string) {
   const t = hojeBR();
   const [{ data: ps }, { data: cs }, { data: pg }, { data: cfg }, { data: ss }, { data: vs }] = await Promise.all([
@@ -176,6 +199,7 @@ async function resumo(owner: string) {
       else if (d < 0) linhas.push(`Parcela atrasada: ${cli?.nome ?? "cliente"} · ${brl(Number(p.valor))}`);
     }
   }
+  if (cfg?.push_contas !== false) linhas.push(...await contasLinhas(owner, t));
   if (c.push_datas) {
     for (const x of cs ?? []) {
       if (x.fim && addD(x.fim, -30) === t) linhas.push(`Contrato de ${x.nome.split(" ")[0]} termina em 30 dias: prepare a renovação`);
