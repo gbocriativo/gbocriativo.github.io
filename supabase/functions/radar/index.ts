@@ -1,10 +1,10 @@
 // Recebe os PDFs dos radares gerados pelas tarefas agendadas e guarda para o envio pelo app.
 // POST multipart/form-data com header x-radar-secret (valor em app_secrets.radar_secret):
 //   cliente = nome do cliente (ou legacy_id / id), tipo = diario|semanal, data = AAAA-MM-DD,
-//   resumo = texto curto (opcional), arquivo = o PDF.
+//   resumo = texto curto (opcional), memoria = o que o radar usou, para não repetir (opcional), arquivo = o PDF.
 // Guarda no bucket privado "radares" (pasta = dono) e registra em public.radares (1 por cliente+tipo+data).
 // GET ?cliente=Nome&de=AAAA-MM-DD&ate=AAAA-MM-DD (mesmo header): devolve a escala de jogos do cliente
-// (public.escalas) no período, para o radar montar a "Ficha do jogo".
+// (public.escalas) no período, para o radar montar a "Ficha do jogo", e a "memoria" dos radares dos 28 dias antes de "de".
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -32,11 +32,13 @@ Deno.serve(async (req) => {
       if (!c) return json({ error: "cliente_nao_encontrado" }, 404);
       const { data: es, error } = await db.from("escalas").select("data,hora,jogo,competicao,notas").eq("cliente_id", c.id).gte("data", de).lte("data", ate).order("data").order("hora");
       if (error) return json({ error: "db", detalhe: error.message }, 500);
-      return json({ ok: true, cliente: c.nome, de, ate, jogos: es ?? [] });
+      const ini = new Date(Date.parse(de + "T12:00:00Z") - 28 * 864e5).toISOString().slice(0, 10);
+      const { data: ms } = await db.from("radares").select("data,tipo,memoria").eq("cliente_id", c.id).not("memoria", "is", null).gte("data", ini).lt("data", de).order("data", { ascending: false });
+      return json({ ok: true, cliente: c.nome, de, ate, jogos: es ?? [], memoria: ms ?? [] });
     }
     const f = await req.formData();
     const cli = String(f.get("cliente") ?? "").trim(), tipo = String(f.get("tipo") ?? ""), data = String(f.get("data") ?? "");
-    const resumo = String(f.get("resumo") ?? "").slice(0, 600) || null, arq = f.get("arquivo");
+    const resumo = String(f.get("resumo") ?? "").slice(0, 600) || null, memoria = String(f.get("memoria") ?? "").slice(0, 4000) || null, arq = f.get("arquivo");
     if (!cli || !["diario", "semanal"].includes(tipo) || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return json({ error: "campos" }, 400);
     if (!(arq instanceof File) || arq.size < 1000 || arq.size > 10 * 1024 * 1024) return json({ error: "arquivo" }, 400);
     const bytes = new Uint8Array(await arq.arrayBuffer());
@@ -47,7 +49,7 @@ Deno.serve(async (req) => {
     const up = await db.storage.from("radares").upload(path, bytes, { contentType: "application/pdf", upsert: true });
     if (up.error) return json({ error: "storage", detalhe: up.error.message }, 500);
     const nome = (arq.name || `Radar ${tipo} ${data}.pdf`).replace(/[^\w .\-À-ÿ]/g, "").slice(0, 120);
-    const { error } = await db.from("radares").upsert({ owner, cliente_id: c.id, tipo, data, arquivo: path, nome, resumo, enviado_em: null, criado_em: new Date().toISOString() }, { onConflict: "cliente_id,tipo,data" });
+    const { error } = await db.from("radares").upsert({ owner, cliente_id: c.id, tipo, data, arquivo: path, nome, resumo, memoria, enviado_em: null, criado_em: new Date().toISOString() }, { onConflict: "cliente_id,tipo,data" });
     if (error) return json({ error: "db", detalhe: error.message }, 500);
     return json({ ok: true, cliente: c.nome, tipo, data });
   } catch (e) {
