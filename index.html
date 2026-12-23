@@ -199,6 +199,7 @@ h2 { font-family: var(--display); font-weight: 800; font-size: clamp(1.7rem, 4.4
 .stats { display: grid; gap: 12px; }
 .stat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: baseline; border-bottom: 1px dashed var(--line); padding-bottom: 10px; }
 .stat:last-child { border-bottom: 0; padding-bottom: 0; }
+.stat.col { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .stat b { font-family: var(--mono); font-weight: 700; font-size: 1.35rem; color: var(--orange); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stat span { color: var(--muted); font-size: .92rem; }
 .disclaimer { font-size: .85rem; color: var(--muted); margin-top: 18px; max-width: 70ch; }
@@ -475,7 +476,7 @@ footer .slogan span { color: var(--yellow); }
           <div class="stat"><b>58,5 mil</b><span>visualizações em um post de opinião sobre o Flamengo, com 43 mil contas alcançadas</span></div>
           <div class="stat"><b>2,5 mil</b><span>interações em um post sobre o Dérbi das Américas, com 35,3 mil visualizações</span></div>
           <div class="stat"><b>70,6%</b><span>de atenção inicial em um reel com 14,6 mil visualizações e 44 seguidores novos</span></div>
-          <div class="stat"><b>4,7 mil → 39,3 mil</b><span>contas alcançadas por semana em 3 semanas de trabalho</span></div>
+          <div class="stat col"><b>4,7 mil → 39,3 mil</b><span>contas alcançadas por semana em 3 semanas de trabalho</span></div>
         </div>
       </article>
       <article class="case wide">
