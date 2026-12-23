@@ -293,11 +293,6 @@ html[data-lado="c"] .so-a:not(.so-c), html:not([data-lado="c"]) .so-c:not(.so-a)
 .kit h3 { font-family: var(--display); font-size: 1.05rem; margin: 0 0 4px; }
 .kit h3 b { color: var(--orange); }
 .kit p { margin: 0; font-size: .9rem; color: var(--muted); }
-.fund { margin-top: 16px; border: 1px solid var(--orange); border-radius: 14px; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 22px; align-items: center; background: rgba(240, 140, 14, .06); }
-@media (max-width: 760px) { .fund { grid-template-columns: minmax(0, 1fr); } }
-.fund h3 { font-family: var(--display); font-size: 1.05rem; margin: 0 0 4px; }
-.fund h3 b { color: var(--orange); }
-.fund p { margin: 0; font-size: .9rem; color: var(--muted); }
 .plan .prox { margin: 6px 0 0; font-size: .86rem; color: var(--text); }
 .kit .btn { white-space: nowrap; justify-self: start; }
 .addon .total { font-family: var(--mono); font-size: .8rem; color: var(--good); margin: 0; }
@@ -513,13 +508,6 @@ footer .slogan span { color: var(--yellow); }
     <h2 id="t-planos">Escolha o ritmo da sua mentoria</h2>
     <p class="sub">Quanto mais sessões, menor o valor por hora. No trimestral, a economia chega a 31% em relação às sessões avulsas.</p>
     <div class="plans" id="plans"></div>
-    <div class="fund so-c" id="fund">
-      <div>
-        <h3>Condição de fundador para assessorias de corrida · <b>20% off</b> <span class="vg" id="fvg">2 vagas</span></h3>
-        <p>Para as 2 primeiras assessorias que entrarem: a Intensiva Trimestral de R$ 1.650 por <b>R$ 1.320</b> (R$ 360 + 480 + 480) ou R$ 1.228 à vista no Pix. Em troca, você autoriza mostrar os resultados do perfil como case e grava um depoimento no fim. Vale até 31/01/2027 ou até as vagas fecharem.</p>
-      </div>
-      <a class="btn btn-primary" id="fwhats" data-ev="whatsapp-fundador" href="https://wa.me/5521972399262?text=Oi%2C%20Gabriel!%20Tenho%20uma%20assessoria%20de%20corrida%20e%20quero%20a%20condi%C3%A7%C3%A3o%20de%20fundador%20da%20mentoria." target="_blank" rel="noopener noreferrer">Quero a condição</a>
-    </div>
     <div class="kit" id="kit">
       <div>
         <h3>Ainda não é a hora da mentoria? Comece pelo Kit de Largada · <b>R$&nbsp;300</b></h3>
@@ -659,9 +647,6 @@ footer .slogan span { color: var(--yellow); }
   });
 
   /* ---------- radar de pauta ---------- */
-  /* Condição de fundador (lado B): FUND_VAGAS = vagas restantes; some com 0 ou depois de FUND_ATE */
-  var FUND_VAGAS = 2, FUND_ATE = "2027-01-31", fd = document.getElementById("fund");
-  if (fd) { if (FUND_VAGAS <= 0 || new Date().toISOString().slice(0, 10) > FUND_ATE) fd.remove(); else document.getElementById("fvg").textContent = FUND_VAGAS + (FUND_VAGAS === 1 ? " vaga" : " vagas"); }
   /* Kit de Largada: KIT_VAGAS = null (sem limite) ou 0 (esgotado: botão vira lista de espera) */
   var KIT_VAGAS = null, kb = document.getElementById("kwhats");
   if (kb && esgotado(KIT_VAGAS)) { kb.textContent = "Entrar na lista de espera"; kb.dataset.ev = "whatsapp-espera"; kb.removeAttribute("id"); kb.href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent("Oi, Gabriel! Quero entrar na lista de espera do Kit de Largada."); }
