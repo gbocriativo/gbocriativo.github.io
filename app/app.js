@@ -767,7 +767,7 @@ function cardCiclo(c) {
   var ind = D.prospects.filter(function (p) { return p.indicado_por === c.id; });
   if (ind.length) extra.push(plural(ind.length, "indicação", "indicações") + " (" + ind.filter(function (p) { return p.etapa === "fechou" || (p.cliente_id && find("clientes", p.cliente_id)); }).length + " fecharam)");
   if (extra.length) h += '<p class="sub" style="margin:8px 0 0">' + extra.join(" · ") + "</p>";
-  h += '<div class="seg" style="margin-top:10px"><button class="sm p" data-knewc="' + c.id + '">+ Semana</button>' + (s.n ? '<button class="sm" data-ccopy="' + c.id + '">Copiar resumo</button><button class="sm" data-case="' + c.id + '">Gerar case</button>' : "") + '<button class="sm" data-vres="' + c.id + '">Gráficos e planilha</button><button class="sm" data-kit="' + c.id + '">Proposta de renovação</button></div></section>';
+  h += '<div class="seg" style="margin-top:10px"><button class="sm p" data-planilha="' + c.id + '">Importar planilha</button><button class="sm" data-knewc="' + c.id + '">+ Semana</button>' + (s.n ? '<button class="sm" data-ccopy="' + c.id + '">Copiar resumo</button><button class="sm" data-case="' + c.id + '">Gerar case</button>' : "") + '<button class="sm" data-vres="' + c.id + '">Gráficos e planilha</button><button class="sm" data-kit="' + c.id + '">Proposta de renovação</button></div></section>';
   return h;
 }
 function textoCiclo(c, comCabecalho) {
@@ -1151,7 +1151,7 @@ V.res = function () {
   if (!cs.length) return '<h1>Resultados</h1><p class="empty">Cadastre um cliente primeiro.</p>';
   if (!ui.res || !find("clientes", ui.res)) ui.res = (cs.filter(function (x) { return D.kpis.some(function (k) { return k.cliente_id === x.id; }); })[0] || cs[0]).id;
   var c = find("clientes", ui.res), ks = D.kpis.filter(function (k) { return k.cliente_id === c.id; }).sort(function (a, b) { return a.semana < b.semana ? -1 : 1; });
-  var h = '<h1>Resultados <span style="display:flex;gap:6px"><label class="btn sm" for="csv-in" style="min-height:36px;padding:6px 11px;font-size:.8rem">Importar planilha</label><input type="file" id="csv-in" accept=".csv,text/csv" hidden><button class="sm p" data-knew="1">+ Semana</button></span></h1><div class="seg">' + cs.map(function (x) { return '<button data-res="' + x.id + '" aria-pressed="' + (x.id === c.id) + '">' + esc(first(x.nome)) + "</button>"; }).join("") + "</div>";
+  var h = '<h1>Resultados <span style="display:flex;gap:6px"><button class="sm" data-planilha="' + c.id + '">Importar planilha</button><button class="sm p" data-knew="1">+ Semana</button></span></h1><div class="seg">' + cs.map(function (x) { return '<button data-res="' + x.id + '" aria-pressed="' + (x.id === c.id) + '">' + esc(first(x.nome)) + "</button>"; }).join("") + "</div>";
   if (ks.length) {
     var L = ks[ks.length - 1], B = ks[ks.length - 2];
     function dl(k, pp) { if (!B || L[k] == null || B[k] == null || !Number(B[k])) return "sem semana anterior"; var dv = pp ? L[k] - B[k] : (L[k] - B[k]) / B[k] * 100; return '<span style="color:' + (dv >= 0 ? "var(--good)" : "var(--bad)") + '">' + (dv >= 0 ? "+" : "") + nf(dv, 1) + (pp ? " p.p." : "%") + "</span> vs. anterior"; }
@@ -1161,7 +1161,7 @@ V.res = function () {
     h += '<section class="card"><h2>Alcance e <em>visualizações</em></h2>' + chart(lbl, ks.map(function (k) { return k.alcance; }), ks.map(function (k) { return k.visualizacoes; })) + '<p class="sub"><span style="color:var(--blue)">●</span> Alcance &nbsp; <span style="color:var(--orange)">●</span> Visualizações</p></section>';
     h += '<section class="card"><h2>Engajamento</h2>' + chart(lbl, ks.map(function (k) { return k.engajamento; }), null, true) + "</section>";
     h += '<section class="card full"><h2>Semanas <button class="sm" data-kcopy="' + c.id + '">Copiar resumo</button></h2>' + ks.slice().reverse().map(function (k) { return '<div class="row" data-kedit="' + k.id + '" style="cursor:pointer"><span class="cd">' + fmtD(k.semana) + '</span><div class="m"><b>' + kf(k.alcance) + " alcance · " + kf(k.visualizacoes) + " views</b><p>" + kf(k.interacoes) + " interações · " + (k.engajamento != null ? nf(k.engajamento, 1) + "%" : "—") + " eng." + (k.seguidores != null ? " · " + (k.seguidores > 0 ? "+" : "") + nf(k.seguidores) + " seg." : "") + (k.nota ? " · " + esc(k.nota) : "") + "</p></div></div>"; }).join("") + "</section>";
-  } else h += '<p class="empty">Sem números de ' + esc(first(c.nome)) + ' ainda. Toque em + Semana ou me mande a planilha dos insights que eu registro.</p>';
+  } else h += '<p class="empty">Sem números de ' + esc(first(c.nome)) + ' ainda. Toque em Importar planilha e escolha o Excel semanal de KPIs, ou em + Semana para digitar.</p>';
   if (c.servico === "mentoria") {
     var ev = D.evolucao.filter(function (e) { return e.cliente_id === c.id; }), base = ev.filter(function (e) { return e.tipo === "base"; })[0], meses = ev.filter(function (e) { return e.tipo === "mes"; }), ult = meses[meses.length - 1];
     function cmp(k, l, dec, suf) { var a = base && base[k], b = ult && ult[k]; return '<div class="tile"><div class="k">' + l + '</div><div class="v" style="font-size:1.1rem">' + (a != null ? nf(a, dec) + (suf || "") : "—") + " → " + (b != null ? nf(b, dec) + (suf || "") : "—") + '</div><p class="sub">' + (a != null && b != null && Number(a) ? '<span style="color:' + (b >= a ? "var(--good)" : "var(--bad)") + '">' + (b >= a ? "+" : "") + nf((b - a) / a * 100, 0) + "%</span>" : "antes → agora") + "</p></div>"; }
@@ -1397,22 +1397,117 @@ function parseCSV(text) {
 function numBR(s) { s = String(s || "").replace(/[%\s]/g, ""); if (!s) return null; if (/,\d{1,2}$/.test(s) || (s.indexOf(",") >= 0 && s.indexOf(".") >= 0)) s = s.replace(/\./g, "").replace(",", "."); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); var n = Number(s); return isNaN(n) ? null : n; }
 function dateAny(s) { s = String(s || "").trim(); var m; if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[1] + "-" + m[2] + "-" + m[3]; if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))) return (m[3].length === 2 ? "20" + m[3] : m[3]) + "-" + pad(+m[2]) + "-" + pad(+m[1]); return null; }
 var MAPA = [["semana", ["semana", "data", "date", "inicio", "periodo"]], ["alcance", ["alcance", "contas alcancadas", "reach"]], ["visualizacoes", ["visualizacoes", "views", "impressoes", "impressions", "reproducoes"]], ["interacoes", ["interacoes", "interacoes com o conteudo", "engajamento total", "interactions"]], ["engajamento", ["taxa de engajamento", "engajamento %", "engajamento", "engagement rate"]], ["seguidores", ["seguidores ganhos", "novos seguidores", "seguidores", "follows"]]];
-function importCSV(file) {
+/* CSV com uma linha por dia ou semana → semanas do app (segunda a domingo) */
+function leCSV(txt) {
+  var rows = parseCSV(txt); if (rows.length < 2) throw new Error("A planilha está vazia ou sem cabeçalho");
+  var hdr = rows[0].map(normT), idx = {};
+  MAPA.forEach(function (m) { for (var i = 0; i < hdr.length; i++) { if (m[1].indexOf(hdr[i]) >= 0 || m[1].some(function (a) { return hdr[i] === a || (a.length > 5 && hdr[i].indexOf(a) === 0); })) { if (idx[m[0]] == null && !(m[0] === "engajamento" && hdr[i] === "engajamento total")) idx[m[0]] = i; } } });
+  if (idx.semana == null) throw new Error("Não encontrei a coluna de data (Data ou Semana)");
+  var byW = {};
+  rows.slice(1).forEach(function (r) { var d = dateAny(r[idx.semana]); if (!d) return; var wk = iso(weekStart(parse(d))), a = byW[wk] || (byW[wk] = { semana: wk }); ["alcance", "visualizacoes", "interacoes", "seguidores"].forEach(function (k) { if (idx[k] != null) { var v = numBR(r[idx[k]]); if (v != null) a[k] = (a[k] || 0) + v; } }); if (idx.engajamento != null) { var e = numBR(r[idx.engajamento]); if (e != null) { a._e = (a._e || 0) + e; a._n = (a._n || 0) + 1; } } });
+  return { titulo: "", semanas: Object.keys(byW).sort().map(function (w) { var a = byW[w], o = { semana: w }; KCAMPOS.forEach(function (k) { if (a[k] != null) o[k] = Math.round(a[k]); }); if (a._n) o.engajamento = Math.round(a._e / a._n * 10) / 10; return o; }) };
+}
+var KCAMPOS = ["alcance", "visualizacoes", "interacoes", "engajamento", "seguidores"];
+/* Excel (.xlsx) sem biblioteca: abre o zip no aparelho e lê as abas */
+function abreXlsx(buf) {
+  var dv = new DataView(buf), u8 = new Uint8Array(buf), fim = -1, arqs = {}, td = new TextDecoder();
+  for (var i = buf.byteLength - 22; i >= 0 && i > buf.byteLength - 66000; i--) if (dv.getUint32(i, true) === 0x06054b50) { fim = i; break; }
+  if (fim < 0) return Promise.reject(new Error("Esse arquivo não é um Excel .xlsx"));
+  if (typeof DecompressionStream === "undefined") return Promise.reject(new Error("Atualize o navegador para ler Excel"));
+  var n = dv.getUint16(fim + 10, true), p = dv.getUint32(fim + 16, true);
+  for (var k = 0; k < n; k++) { var nl = dv.getUint16(p + 28, true), nome = td.decode(u8.subarray(p + 46, p + 46 + nl)); arqs[nome] = { met: dv.getUint16(p + 10, true), tam: dv.getUint32(p + 20, true), pos: dv.getUint32(p + 42, true) }; p += 46 + nl + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true); }
+  function xml(nome) {
+    var a = arqs[nome]; if (!a) return Promise.resolve(null);
+    var ini = a.pos + 30 + dv.getUint16(a.pos + 26, true) + dv.getUint16(a.pos + 28, true), dados = u8.slice(ini, ini + a.tam);
+    var t = a.met === 0 ? Promise.resolve(td.decode(dados)) : new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    return t.then(function (x) { return new DOMParser().parseFromString(x, "application/xml"); });
+  }
+  function tags(el, t) { return [].slice.call(el.getElementsByTagNameNS("*", t)); }
+  var abas = Object.keys(arqs).filter(function (x) { return /^xl\/worksheets\/[^\/]+\.xml$/.test(x); });
+  return Promise.all([xml("xl/sharedStrings.xml")].concat(abas.map(xml))).then(function (d) {
+    var ss = d[0] ? tags(d[0], "si").map(function (si) { return tags(si, "t").map(function (t) { return t.textContent; }).join(""); }) : [];
+    return d.slice(1).map(function (doc) {
+      return tags(doc, "row").map(function (row) {
+        var out = [];
+        tags(row, "c").forEach(function (c) {
+          var col = 0; (c.getAttribute("r") || "").replace(/\d+/, "").split("").forEach(function (ch) { col = col * 26 + ch.charCodeAt(0) - 64; });
+          var t = c.getAttribute("t"), v = tags(c, "v")[0], x = v ? v.textContent : t === "inlineStr" ? tags(c, "t").map(function (y) { return y.textContent; }).join("") : "";
+          if (x === "" || t === "e") return;
+          out[col - 1] = t === "s" ? ss[+x] : t === "str" || t === "inlineStr" ? x : Number(x);
+        });
+        return out;
+      });
+    });
+  });
+}
+/* planilha semanal de KPIs do Gabriel: métricas nas linhas, semanas nas colunas (célula "KPI" ou "MÉTRICA") */
+var KLINHAS = { visualizacoes: /^visualizacoes( totais)?$/, alcance: /^(contas alcancadas|alcance)( totais| total)?$/, interacoes: /^interacoes( totais| total)?$/, engajamento: /^(taxa de )?engajamento/, seguidores: /^(seguidores ganhos|novos seguidores|novos|ganhos)$/ };
+function periodo(x) {
+  if (typeof x === "number") return x > 40000 && x < 60000 ? [iso(addDays(new Date(1899, 11, 30), Math.floor(x)))] : null;
+  var m = String(x || "").match(/\d{1,2}[\/.]\d{1,2}(?:[\/.]\d{2,4})?/g); if (!m) return null;
+  var ds = m.slice(0, 2).map(function (t) { var a = t.split(/[\/.]/), y = a[2] ? (a[2].length === 2 ? 2000 + +a[2] : +a[2]) : null; return { d: +a[0], m: +a[1], y: y }; });
+  var a = ds[0], lim = iso(addDays(today(), 7)), y = a.y || (ds[1] && ds[1].y ? ds[1].y - (ds[1].m < a.m ? 1 : 0) : null);
+  if (!y) { y = today().getFullYear() + 1; while (y + "-" + pad(a.m) + "-" + pad(a.d) > lim) y--; }
+  var r = [y + "-" + pad(a.m) + "-" + pad(a.d)]; if (ds[1]) r.push((ds[1].y || y + (ds[1].m < a.m ? 1 : 0)) + "-" + pad(ds[1].m) + "-" + pad(ds[1].d));
+  return r;
+}
+function leKPIs(abas) {
+  for (var a = 0; a < abas.length; a++) {
+    var R = abas[a], h = -1; for (var i = 0; i < Math.min(R.length, 15); i++) if (/^(kpi|kpis|metrica|metricas)$/.test(normT(R[i][0]))) { h = i; break; }
+    if (h < 0) continue;
+    var cols = [], mensal = false;
+    for (var c = 1; c < 80; c++) {
+      if (/^(total|media)/.test(normT(R[h][c]))) break;
+      var per = periodo(R[h][c]) || (R[h + 1] && periodo(R[h + 1][c])); if (!per) continue;
+      if (per[1] && diff(per[0], per[1]) > 8) { mensal = true; break; }
+      cols.push({ c: c, o: { semana: iso(weekStart(addDays(parse(per[0]), 3))) } });
+    }
+    if (mensal) throw new Error("Essa é a planilha mensal. Use a semanal.");
+    if (!cols.length) continue;
+    var achou = {};
+    for (var l = h + 1; l < R.length; l++) {
+      var nome = normT(R[l][0]); if (/^variacao/.test(nome)) break;
+      Object.keys(KLINHAS).forEach(function (k) {
+        if (achou[k] || !KLINHAS[k].test(nome)) return;
+        cols.forEach(function (x) { var v = R[l][x.c]; if (typeof v === "string") v = /\d/.test(v) ? (k === "engajamento" && /%/.test(v) ? numBR(v) / 100 : numBR(v)) : null; if (v == null || isNaN(v)) return; achou[k] = true; x.o[k] = k === "engajamento" ? Math.round((v <= 1 ? v * 100 : v) * 10) / 10 : Math.round(v); });
+      });
+    }
+    var sem = cols.map(function (x) { return x.o; }).filter(function (o) { return o.alcance != null || o.visualizacoes != null; });
+    if (sem.length) return { titulo: R.slice(0, h).map(function (x) { return x.join(" "); }).join(" "), semanas: sem };
+  }
+  throw new Error("Não achei a tabela semanal de KPIs nesse arquivo");
+}
+function escolhePlanilha(cid) {
   if (precisaRede()) return;
-  var cid = ui.res; if (!cid) { toast("Escolha o cliente antes de importar"); return; }
-  var rd = new FileReader();
-  rd.onload = function () {
-    var rows = parseCSV(String(rd.result)); if (rows.length < 2) { toast("A planilha está vazia ou sem cabeçalho"); return; }
-    var hdr = rows[0].map(normT), idx = {};
-    MAPA.forEach(function (m) { for (var i = 0; i < hdr.length; i++) { if (m[1].indexOf(hdr[i]) >= 0 || m[1].some(function (a) { return hdr[i] === a || (a.length > 5 && hdr[i].indexOf(a) === 0); })) { if (idx[m[0]] == null && !(m[0] === "engajamento" && hdr[i] === "engajamento total")) idx[m[0]] = i; } } });
-    if (idx.semana == null) { toast("Não encontrei a coluna de data (Data ou Semana)"); return; }
-    var byW = {};
-    rows.slice(1).forEach(function (r) { var d = dateAny(r[idx.semana]); if (!d) return; var wk = iso(weekStart(parse(d))), a = byW[wk] || (byW[wk] = { semana: wk }); ["alcance", "visualizacoes", "interacoes", "seguidores"].forEach(function (k) { if (idx[k] != null) { var v = numBR(r[idx[k]]); if (v != null) a[k] = (a[k] || 0) + v; } }); if (idx.engajamento != null) { var e = numBR(r[idx.engajamento]); if (e != null) { a._e = (a._e || 0) + e; a._n = (a._n || 0) + 1; } } });
-    var ws = Object.keys(byW); if (!ws.length) { toast("Nenhuma linha com data válida"); return; }
-    var rowsUp = ws.map(function (w) { var a = byW[w], rec = { cliente_id: cid, semana: w }; ["alcance", "visualizacoes", "interacoes", "seguidores"].forEach(function (k) { if (a[k] != null) rec[k] = Math.round(a[k]); }); if (a._n) rec.engajamento = Math.round(a._e / a._n * 10) / 10; else if (rec.interacoes && rec.alcance) rec.engajamento = Math.round(rec.interacoes / rec.alcance * 1000) / 10; return rec; });
-    sb.from("kpis").upsert(rowsUp, { onConflict: "owner,cliente_id,semana" }).then(function (r) { if (r.error) { toast("Não importou: " + r.error.message); return; } load(); toast(plural(ws.length, "semana importada", "semanas importadas")); });
-  };
-  rd.readAsText(file);
+  var inp = document.createElement("input"); inp.type = "file"; inp.accept = ".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; escolhePlanilha.i = inp;
+  inp.addEventListener("change", function () { if (inp.files[0]) importaPlanilha(inp.files[0], cid); });
+  inp.click();
+}
+function importaPlanilha(file, cid) {
+  var p = /\.xls$/i.test(file.name) ? Promise.reject(new Error("Salve como .xlsx e tente de novo")) : /\.xlsx$/i.test(file.name) || /spreadsheetml/.test(file.type) ? file.arrayBuffer().then(abreXlsx).then(leKPIs) : file.text().then(leCSV);
+  p.then(function (r) { if (!r.semanas.length) throw new Error("Nenhuma linha com data válida"); previaPlanilha(r, file.name, cid); }).catch(function (e) { toast(e && e.message || "Não consegui ler esse arquivo"); });
+}
+function previaPlanilha(r, arquivo, cid) {
+  r.semanas.forEach(function (o) { if (o.engajamento == null && o.interacoes != null && o.alcance) o.engajamento = Math.round(o.interacoes / o.alcance * 1000) / 10; });
+  var txt = " " + normT(r.titulo + " " + arquivo) + " ", cs = D.clientes.filter(function (c) { return (c.status || "ativo") !== "encerrado"; });
+  var dono = cs.filter(function (c) { return txt.indexOf(" " + normT(c.nome) + " ") >= 0; })[0] || cs.filter(function (c) { return txt.indexOf(" " + normT(first(c.nome)) + " ") >= 0; })[0];
+  sheet('<h2>Importar <em>planilha</em> <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-pl"><div class="f"><label for="pl-c">Cliente</label><select id="pl-c">' + cs.map(function (c) { return '<option value="' + c.id + '"' + (c.id === (dono ? dono.id : cid) ? " selected" : "") + ">" + esc(c.nome) + "</option>"; }).join("") + '</select><p class="sub">' + (dono ? "Reconhecido pela planilha." : "A planilha não diz de quem é. Confira o cliente.") + '</p></div><div id="pl-l"></div><button class="p" type="submit"></button></form>');
+  var f = $("f-pl"), sel = $("pl-c"), envia = [];
+  function pinta() {
+    var antes = {}, nv = 0, mu = 0; D.kpis.forEach(function (k) { if (k.cliente_id === sel.value) antes[k.semana] = k; }); envia = [];
+    var linhas = r.semanas.map(function (o) {
+      var k = antes[o.semana], est = !k ? "nova" : KCAMPOS.some(function (x) { return o[x] != null && (k[x] == null || Number(k[x]) !== o[x]); }) ? "muda" : "igual";
+      if (est !== "igual") { var rec = { cliente_id: sel.value, semana: o.semana }; KCAMPOS.forEach(function (x) { rec[x] = o[x] != null ? o[x] : k && k[x] != null ? k[x] : null; }); envia.push(rec); if (k) mu++; else nv++; }
+      return '<div class="row"><span class="cd">' + fmtD(o.semana) + '</span><div class="m"><b>' + kf(o.alcance) + " alcance · " + kf(o.visualizacoes) + " views</b><p>" + kf(o.interacoes) + " interações · " + (o.engajamento != null ? nf(o.engajamento, 1) + "%" : "—") + " eng. · " + (o.seguidores != null ? "+" + nf(o.seguidores) + " seg." : "—") + '</p></div><span class="chip ' + (est === "nova" ? "b" : est === "muda" ? "w" : "") + '">' + est + "</span></div>";
+    }).reverse();
+    $("pl-l").innerHTML = '<p class="sub">' + plural(nv, "semana nova", "semanas novas") + (mu ? " · " + plural(mu, "muda", "mudam") : "") + (r.semanas.length - nv - mu ? " · " + plural(r.semanas.length - nv - mu, "já está igual no app", "já estão iguais no app") : "") + "</p>" + linhas.join("");
+    var b = f.querySelector("button[type=submit]"); b.disabled = !envia.length; b.textContent = envia.length ? "Importar " + plural(envia.length, "semana", "semanas") : "Nada novo para importar";
+  }
+  sel.addEventListener("change", pinta); pinta();
+  f.addEventListener("submit", function (e) {
+    e.preventDefault(); if (!envia.length || precisaRede()) return; var b = f.querySelector("button[type=submit]"), n = envia.length, id = sel.value; b.disabled = true;
+    sb.from("kpis").upsert(envia, { onConflict: "owner,cliente_id,semana" }).then(function (x) { if (x.error) { b.disabled = false; toast("Não importou: " + x.error.message); return; } ui.res = id; closeSheet(); load(); toast(plural(n, "semana importada", "semanas importadas")); });
+  });
 }
 /* ---------- cópia de segurança ---------- */
 function backup() {
@@ -2001,6 +2096,7 @@ document.addEventListener("click", function (e) {
   if (ds.knew) { openKpi(null); return; }
   if (ds.knewc) { openKpi(null, ds.knewc); return; }
   if (ds.ccopy) { var cc3 = find("clientes", ds.ccopy); if (cc3) copy(textoCiclo(cc3, true).join("\n"), "Resumo copiado"); return; }
+  if (ds.planilha) { escolhePlanilha(ds.planilha); return; }
   if (ds.kedit) { openKpi(find("kpis", ds.kedit)); return; }
   if (ds.kcopy) { var kc = find("clientes", ds.kcopy); if (kc) copy(resumoSemana(kc), "Resumo copiado"); return; }
   if (ds.enew) { openEvo(null, ds.enew); return; }
@@ -2053,7 +2149,6 @@ document.addEventListener("submit", function (e) {
 document.addEventListener("change", function (e) { if (e.target.id === "lk-min") { var c = lockCfg(); if (c) { c.min = Number(e.target.value); localStorage.setItem(lockKey(), JSON.stringify(c)); toast(c.min === 0 ? "Vai pedir a digital sempre" : "Vai pedir depois de " + c.min + " min fora"); } } });
 document.addEventListener("change", function (e) { if (e.target.classList && e.target.classList.contains("es-st")) { var o = {}; o[e.target.dataset.id] = e.target.value; esSalvar({ cursos: o }, e.target.value === "concluido" ? "Curso concluído! Não esqueça do certificado." : "Status salvo"); } });
 document.addEventListener("input", function (e) { if (e.target.id === "lk-nome") { ui.lkNome = e.target.value; var pos = e.target.selectionStart; render(); var i = $("lk-nome"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
-document.addEventListener("change", function (e) { if (e.target.id === "csv-in" && e.target.files[0]) { importCSV(e.target.files[0]); e.target.value = ""; } });
 document.addEventListener("input", function (e) { if (e.target.id === "gs") mostraBusca(e.target.value); });
 document.addEventListener("input", function (e) { if (e.target.id === "busca") { ui.busca = e.target.value; render(); } });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && user) { e.preventDefault(); openBusca(); } });
