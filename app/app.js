@@ -448,8 +448,7 @@ V.fin = function () {
   h += cardPrevisao();
   if (new Date().getDate() <= 5) h += cardMes();
   h += cardFechamento();
-  var pagos = D.pagamentos.filter(function (p) { return p.status === "pago"; }).sort(function (a, b) { return (a.pago_em || a.vencimento || "") < (b.pago_em || b.vencimento || "") ? 1 : -1; }).slice(0, 8);
-  if (pagos.length) h += '<section class="card"><h2>Recebidos <em>recentes</em></h2>' + pagos.map(function (p) { return '<div class="row"><div class="m"><b>' + esc(cname(p.cliente_id)) + " · " + brl(p.valor) + "</b><p>" + esc(p.descricao || "") + (p.pago_em ? " · pago em " + fmtD(p.pago_em) : "") + '</p></div><span class="chip g">pago</span></div>'; }).join("") + "</section>";
+  h += cardRecibos();
   return h;
 };
 function rowParcela(p) {
@@ -457,6 +456,140 @@ function rowParcela(p) {
   return '<div class="row"><span class="cd ' + (d < 0 ? "l" : d === 0 ? "t" : d <= 7 ? "s" : "") + '">' + fmtD(p.vencimento) + '</span><div class="m"><b>' + esc(cname(p.cliente_id)) + " · " + brl(p.valor) + "</b><p>" + esc(p.descricao || "") + (d < 0 ? " · atrasada há " + plural(-d, "dia", "dias") : d === 0 ? " · vence hoje" : "") + (p.cobrado_em ? " · lembrete " + fmtD(p.cobrado_em) : "") + '</p></div><div class="e">' + (cobrar ? '<button class="sm" data-cobrar="' + p.id + '">Cobrar</button>' : "") + '<button class="sm p" data-pay="' + p.id + '">Recebi</button></div></div>';
 }
 
+/* ---------- recibos e comprovantes (27/12/2026) ----------
+   Comprovante do Pix no bucket privado "comprovantes" (<uid>/<pagamento>-<hora>.<ext>); recibo em PDF feito no aparelho.
+   CPF/CNPJ só no banco (clientes.documento, config.recibo), nunca no código. */
+function meuRecibo() { return (D.config && D.config.recibo) || {}; }
+function pagosAno(a) { return D.pagamentos.filter(function (p) { return p.status === "pago" && (p.pago_em || p.vencimento || "").slice(0, 4) === String(a); }).sort(function (x, y) { return (x.pago_em || x.vencimento) < (y.pago_em || y.vencimento) ? 1 : -1; }); }
+function recebidoTrab(a) { return pagosAno(a).reduce(function (t, p) { return t + Number(p.valor); }, 0) + D.gastos.filter(function (g) { return g.tipo === "entrada" && g.uso === "trabalho" && String(g.data).slice(0, 4) === String(a); }).reduce(function (t, g) { return t + Number(g.valor); }, 0); }
+function cardRecibos() {
+  var a = ui.recAno || today().getFullYear(), ps = pagosAno(a), tot = recebidoTrab(a), lim = Number(meuRecibo().limite) || 40500, pc = tot / lim * 100, falta = ps.filter(function (p) { return !p.comprovante; }).length;
+  var anos = [today().getFullYear() - 1, today().getFullYear()].filter(function (y) { return y === today().getFullYear() || pagosAno(y).length; });
+  var h = '<section class="card full"><h2>Recibos e <em>comprovantes</em> <button class="sm" data-rec="dados">Meus dados</button></h2>';
+  if (anos.length > 1) h += '<div class="seg">' + anos.map(function (y) { return '<button data-rec="ano" data-ano="' + y + '" aria-pressed="' + (y === a) + '">' + y + "</button>"; }).join("") + "</div>";
+  h += '<p class="sub" style="margin:0">Recebido do trabalho em ' + a + '</p><div class="big" style="margin:2px 0 8px">' + brl(tot) + ' <small>de ' + brl(lim) + '</small></div><div class="bar b"><i style="width:' + Math.min(100, pc) + '%"></i></div><p class="sub">' + (pc >= 100 ? '<b style="color:var(--bad)">Passou do limite de referência.</b> Veja como regularizar.' : pc >= 80 ? '<b style="color:var(--orange)">' + Math.round(pc) + "% do limite de referência.</b> Hora de se preparar." : Math.round(pc) + "% do limite de referência (muda em Meus dados).") + "</p>";
+  if (!ps.length) return h + '<p class="empty">Nenhum pagamento recebido em ' + a + ".</p></section>";
+  h += '<p class="sub" style="margin-top:12px">' + (falta ? '<b style="color:var(--orange)">' + plural(falta, "pagamento sem comprovante", "pagamentos sem comprovante") + "</b>" : "Todos os pagamentos têm comprovante ✓") + "</p>";
+  h += (ui.recTodos ? ps : ps.slice(0, 5)).map(function (p) {
+    return '<div class="row"><span class="cd">' + fmtD(p.pago_em || p.vencimento) + '</span><div class="m"><b>' + esc(cname(p.cliente_id)) + " · " + brlc(p.valor) + "</b><p>" + esc(p.descricao || "Pagamento") + (p.recibo_em ? " · recibo feito em " + fmtD(p.recibo_em) : "") + '</p></div><div class="e" style="flex-direction:row;flex-wrap:nowrap"><button class="sm' + (p.comprovante ? "" : " p") + '" data-rec="comp" data-id="' + p.id + '">' + (p.comprovante ? "Ver Pix ✓" : "Anexar Pix") + '</button><button class="sm" data-rec="recibo" data-id="' + p.id + '">Recibo</button></div></div>';
+  }).join("");
+  if (ps.length > 5) h += '<button class="sm" data-rec="todos" style="margin:8px 8px 0 0">' + (ui.recTodos ? "Mostrar menos" : "Ver todos (" + ps.length + ")") + "</button>";
+  return h + '<button data-rec="planilha" style="margin-top:10px">Baixar planilha de ' + a + "</button></section>";
+}
+function docLimpo(x) { return String(x || "").toUpperCase().replace(/[^0-9A-Z]/g, ""); }
+function docFmt(x) { var d = docLimpo(x); return d.length === 11 ? d.replace(/(.{3})(.{3})(.{3})(.{2})/, "$1.$2.$3-$4") : d.length === 14 ? d.replace(/(.{2})(.{3})(.{3})(.{4})(.{2})/, "$1.$2.$3/$4-$5") : x || ""; }
+/* CPF (11 números) ou CNPJ (14, com letras desde 2026) */
+function docOk(x) {
+  var d = docLimpo(x), v = d.split("").map(function (c) { return c.charCodeAt(0) - 48; });
+  function dv(n, max) { var t = 0, w = 2; for (var i = n - 1; i >= 0; i--) { t += v[i] * w; w = w === max ? 2 : w + 1; } var m = t % 11; return m < 2 ? 0 : 11 - m; }
+  if (/^\d{11}$/.test(d)) return !/^(\d)\1+$/.test(d) && dv(9, 99) === v[9] && dv(10, 99) === v[10];
+  if (/^[0-9A-Z]{12}\d{2}$/.test(d)) return !/^(\d)\1+$/.test(d) && dv(12, 9) === v[12] && dv(13, 9) === v[13];
+  return false;
+}
+function extenso(n) {
+  var U = "zero um dois três quatro cinco seis sete oito nove dez onze doze treze quatorze quinze dezesseis dezessete dezoito dezenove".split(" "), T = "- - vinte trinta quarenta cinquenta sessenta setenta oitenta noventa".split(" "), C = "- cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos".split(" ");
+  function ate999(x) { if (x === 100) return "cem"; var p = []; if (x >= 100) p.push(C[Math.floor(x / 100)]); x %= 100; if (x >= 20) { p.push(T[Math.floor(x / 10)]); x %= 10; } if (x) p.push(U[x]); return p.join(" e "); }
+  function int(x) { if (!x) return "zero"; var m = Math.floor(x / 1000), z = x % 1000, a = m ? (m === 1 ? "mil" : ate999(m) + " mil") : ""; return a + (z ? (a ? (z <= 100 || z % 100 === 0 ? " e " : " ") : "") + ate999(z) : ""); }
+  var ct = Math.round(Number(n) * 100), re = Math.floor(ct / 100), c = ct % 100;
+  return (re ? int(re) + (re === 1 ? " real" : " reais") : "") + (c ? (re ? " e " : "") + int(c) + (c === 1 ? " centavo" : " centavos") : "") || "zero reais";
+}
+function openMeusDados(depois) {
+  if (precisaRede()) return; var m = meuRecibo();
+  sheet('<h2>Meus <em>dados</em> <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub">Saem no recibo. Ficam só no seu banco privado.</p><form id="f-md"><div class="f"><label for="md-n">Nome completo</label><input id="md-n" required value="' + esc(m.nome || "") + '"></div><div class="f2"><div class="f"><label for="md-d">CPF ou CNPJ</label><input id="md-d" required value="' + esc(docFmt(m.doc)) + '"></div><div class="f"><label for="md-c">Cidade</label><input id="md-c" required placeholder="Rio de Janeiro/RJ" value="' + esc(m.cidade || "") + '"></div></div><div class="f"><label for="md-l">Limite de referência por ano (R$)</label><input id="md-l" type="number" min="1" inputmode="numeric" value="' + (Number(m.limite) || 40500) + '"><p class="sub">R$ 40.500 é a metade do teto atual do MEI (R$ 81 mil), usada para o nanoempreendedor. Se a regra de 2027 mudar, troque aqui.</p></div><button class="p" type="submit">Salvar</button></form>');
+  $("f-md").addEventListener("submit", function (e) {
+    e.preventDefault(); if (!docOk($("md-d").value)) { toast("Confira o CPF ou CNPJ"); return; }
+    var d = { nome: $("md-n").value.trim(), doc: docLimpo($("md-d").value), cidade: $("md-c").value.trim(), limite: Number($("md-l").value) || 40500 };
+    grava({ t: "update", col: "config", key: "owner", data: { recibo: d } }).then(function (r) { if (!r.ok) { toast("Não salvou. Tente de novo."); return; } if (D.config) D.config.recibo = d; saveCache(); closeSheet(); render(); toast("Dados salvos"); if (depois) depois(); });
+  });
+}
+function openRecibo(p) {
+  var m = meuRecibo(); if (!m.doc || !m.nome) { toast("Primeiro, preencha os seus dados"); openMeusDados(function () { openRecibo(p); }); return; }
+  var c = find("clientes", p.cliente_id) || {}, pdf = null, vez = 0;
+  sheet('<h2>Recibo · ' + esc(first(c.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-rb"><div class="f"><label for="rb-n">Nome completo ou empresa</label><input id="rb-n" value="' + esc(c.nome_completo || c.nome || "") + '"></div><div class="f"><label for="rb-d">CPF ou CNPJ</label><input id="rb-d" value="' + esc(docFmt(c.documento)) + '" placeholder="Pode deixar em branco"></div><div class="f"><label for="rb-s">Referente a</label><input id="rb-s" maxlength="110" value="' + esc(p.descricao || c.plano_nome || "Serviços de marketing digital") + '"></div><img id="rb-img" alt="Prévia do recibo" style="width:100%;border-radius:10px;border:1px solid var(--line);margin:6px 0"><div class="f2"><button class="p" type="submit">Compartilhar</button><button type="button" id="rb-down">Baixar PDF</button></div><p class="sub">Recibo comprova o pagamento, mas não substitui a nota fiscal quando ela for obrigatória.</p></form>');
+  function pinta() { var v = ++vez; pdf = null; desenhaRecibo(p, { nome: $("rb-n").value.trim(), doc: $("rb-d").value.trim(), ref: $("rb-s").value.trim() }).then(function (cv) { if (v !== vez || !$("rb-img")) return; var u = cv.toDataURL("image/jpeg", .92); $("rb-img").src = u; pdf = pdfDeJpeg(u, cv.width, cv.height); }); }
+  var t; $("f-rb").addEventListener("input", function () { clearTimeout(t); pdf = null; t = setTimeout(pinta, 250); }); pinta();
+  function pronto() {
+    var d = $("rb-d").value.trim(); if (d && !docOk(d)) { toast("Confira o CPF ou CNPJ"); return false; } if (!pdf) { toast("Montando o recibo, toque de novo"); return false; }
+    var n = $("rb-n").value.trim(), novo = {}; if (c.id && n && n !== (c.nome_completo || c.nome)) novo.nome_completo = n; if (c.id && d && docLimpo(d) !== (c.documento || "")) novo.documento = docLimpo(d);
+    if (Object.keys(novo).length) { Object.assign(c, novo); grava({ t: "update", col: "clientes", id: c.id, data: novo }); }
+    p.recibo_em = tI(); saveCache(); grava({ t: "update", col: "pagamentos", id: p.id, data: { recibo_em: tI() } }); return true;
+  }
+  var nomeArq = "Recibo " + first(c.nome || "cliente") + " " + (p.pago_em || p.vencimento) + ".pdf";
+  function baixa(f) { var a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = nomeArq; document.body.appendChild(a); a.click(); a.remove(); toast("Recibo baixado"); }
+  $("rb-down").addEventListener("click", function () { if (pronto()) { baixa(pdf); render(); } });
+  $("f-rb").addEventListener("submit", function (e) { e.preventDefault(); if (!pronto()) return; var f = new File([pdf], nomeArq, { type: "application/pdf" }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: nomeArq }).catch(function () {}); else baixa(pdf); render(); });
+}
+function desenhaRecibo(p, o) {
+  var W = 1240, H = 1000, M = 90, m = meuRecibo(), F = '"Barlow Condensed","Arial Narrow",sans-serif', S = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif', dt = p.pago_em || p.vencimento;
+  var ft = document.fonts ? document.fonts.load('700 40px "Barlow Condensed"').catch(function () {}) : Promise.resolve();
+  return Promise.all([ft, carregaImg("icons/icon-192.png")]).then(function (r) {
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var x = cv.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.fillStyle = "#3B82F6"; x.fillRect(0, 0, W, 14);
+    if (r[1]) x.drawImage(r[1], M, 62, 92, 92);
+    x.fillStyle = "#12120F"; x.font = "700 84px " + F; x.fillText("Recibo", M + 118, 136);
+    x.textAlign = "right"; x.font = "700 76px " + F; x.fillStyle = "#1D4ED8"; x.fillText(Number(p.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }), W - M, 124);
+    x.font = "400 24px " + S; x.fillStyle = "#6B6B63"; x.fillText("Nº " + String(dt).replace(/-/g, "") + "-" + String(p.id).slice(0, 4).toUpperCase(), W - M, 162); x.textAlign = "left";
+    x.fillStyle = "#DDDDD5"; x.fillRect(M, 204, W - 2 * M, 2);
+    var doc = o.doc ? ", " + (docLimpo(o.doc).length === 14 ? "CNPJ" : "CPF") + " " + docFmt(o.doc) : "";
+    var txt = "Recebi de " + (o.nome || "—") + doc + ", a quantia de " + Number(p.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\s/g, "\u00a0") + " (" + extenso(p.valor) + "), referente a " + (o.ref || "serviços prestados") + ", paga por Pix em " + fmtDY(dt) + ".";
+    x.fillStyle = "#1B1B18"; x.font = "400 34px " + S; var y = 282, li = "";
+    txt.split(" ").forEach(function (w) { var t = li ? li + " " + w : w; if (x.measureText(t).width > W - 2 * M && li) { x.fillText(li, M, y); y += 54; li = w; } else li = t; }); x.fillText(li, M, y);
+    y = Math.max(y + 100, 620); x.font = "400 30px " + S; x.fillText(m.cidade + ", " + parse(tI()).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" }) + ".", M, y);
+    x.fillStyle = "#1B1B18"; x.fillRect(M, 800, 560, 2); x.font = "600 30px " + S; x.fillText(m.nome, M, 844);
+    x.fillStyle = "#6B6B63"; x.font = "400 25px " + S; x.fillText((docLimpo(m.doc).length === 14 ? "CNPJ " : "CPF ") + docFmt(m.doc) + " · gbocriativo", M, 882);
+    x.font = "400 21px " + S; x.fillText("Este recibo comprova o pagamento e não substitui a nota fiscal.", M, 946);
+    return cv;
+  });
+}
+/* PDF de uma página com a imagem do recibo, sem biblioteca */
+function pdfDeJpeg(url, w, h) {
+  var bin = atob(url.split(",")[1]), img = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) img[i] = bin.charCodeAt(i);
+  var PW = 595, PH = Math.round(PW * h / w), enc = new TextEncoder(), partes = [], pos = 0, off = [];
+  function poe(x) { var b = typeof x === "string" ? enc.encode(x) : x; partes.push(b); pos += b.length; }
+  function obj(n, t) { off[n] = pos; poe(n + " 0 obj\n" + t + "\nendobj\n"); }
+  poe("%PDF-1.4\n"); obj(1, "<</Type/Catalog/Pages 2 0 R>>"); obj(2, "<</Type/Pages/Kids[3 0 R]/Count 1>>");
+  obj(3, "<</Type/Page/Parent 2 0 R/MediaBox[0 0 " + PW + " " + PH + "]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>");
+  off[4] = pos; poe("4 0 obj\n<</Type/XObject/Subtype/Image/Width " + w + "/Height " + h + "/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length " + img.length + ">>\nstream\n"); poe(img); poe("\nendstream\nendobj\n");
+  var ct = "q " + PW + " 0 0 " + PH + " 0 0 cm /I Do Q"; obj(5, "<</Length " + ct.length + ">>\nstream\n" + ct + "\nendstream");
+  var x0 = pos; poe("xref\n0 6\n0000000000 65535 f \n" + [1, 2, 3, 4, 5].map(function (n) { return ("0000000000" + off[n]).slice(-10) + " 00000 n \n"; }).join("") + "trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n" + x0 + "\n%%EOF");
+  return new Blob(partes, { type: "application/pdf" });
+}
+function escolheComprovante(p) {
+  if (precisaRede()) return;
+  var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/jpeg,image/png,image/webp,application/pdf"; escolheComprovante.i = inp;
+  inp.addEventListener("change", function () {
+    var f = inp.files[0]; if (!f) return; var ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" }[f.type];
+    if (!ext) { toast("Use uma imagem ou um PDF"); return; } if (f.size > 10485760) { toast("O arquivo passa de 10 MB"); return; }
+    toast("Enviando o comprovante…"); var antes = p.comprovante, novo = user.id + "/" + p.id + "-" + Date.now() + "." + ext;
+    sb.storage.from("comprovantes").upload(novo, f, { contentType: f.type }).then(function (r) {
+      if (r.error) { toast("Não enviou. Tente de novo."); return; }
+      return sb.from("pagamentos").update({ comprovante: novo }).eq("id", p.id).then(function (x) {
+        if (x.error) { sb.storage.from("comprovantes").remove([novo]); toast("Não salvou. Tente de novo."); return; }
+        if (antes) sb.storage.from("comprovantes").remove([antes]);
+        var y = find("pagamentos", p.id); if (y) y.comprovante = novo; saveCache(); closeSheet(); render(); toast("Comprovante guardado");
+      });
+    }).catch(function () { toast("Não enviou. Tente de novo."); });
+  });
+  inp.click();
+}
+function verComprovante(p) {
+  if (precisaRede()) return;
+  sheet('<h2>Comprovante · ' + esc(first(cname(p.cliente_id))) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub">' + brlc(p.valor) + " · pago em " + fmtDY(p.pago_em || p.vencimento) + '</p><div id="cp-v"><p class="sub">Abrindo…</p></div><button data-rec="trocar" data-id="' + p.id + '">Trocar arquivo</button>');
+  sb.storage.from("comprovantes").download(p.comprovante).then(function (r) {
+    var v = $("cp-v"); if (!v) return; if (r.error || !r.data) { v.innerHTML = '<p class="empty">Não consegui abrir o arquivo.</p>'; return; }
+    var u = URL.createObjectURL(r.data); v.innerHTML = /\.pdf$/.test(p.comprovante) ? '<a class="btn p" href="' + u + '" target="_blank" rel="noopener">Abrir o PDF</a>' : '<img src="' + u + '" alt="Comprovante do Pix" style="width:100%;border-radius:10px">';
+  });
+}
+/* planilha do ano (CSV que abre no Excel): entradas e gastos de trabalho, mês a mês */
+function planilhaAno(a) {
+  function q(x) { x = String(x == null ? "" : x); if (/^[=+@]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; }
+  function vlr(n) { return Number(n).toFixed(2).replace(".", ","); }
+  var L = pagosAno(a).map(function (p) { var c = find("clientes", p.cliente_id) || {}; return [p.pago_em || p.vencimento, "Entrada", c.nome_completo || c.nome || "", docFmt(c.documento), p.descricao || "Pagamento", vlr(p.valor), p.comprovante ? "sim" : "não"]; })
+    .concat(D.gastos.filter(function (g) { return g.uso === "trabalho" && String(g.data).slice(0, 4) === String(a); }).map(function (g) { return [g.data, g.tipo === "entrada" ? "Entrada" : "Gasto", "", "", (g.descricao || "") + (g.categoria ? " (" + g.categoria + ")" : ""), vlr(g.valor), ""]; }))
+    .sort(function (x, y) { return x[0] < y[0] ? -1 : 1; });
+  var t = "\ufeff" + [["Data", "Mês", "Tipo", "De quem", "CPF ou CNPJ", "Descrição", "Valor (R$)", "Comprovante"]].concat(L.map(function (l) { return [fmtDY(l[0]), l[0].slice(5, 7) + "/" + l[0].slice(0, 4)].concat(l.slice(1)); })).map(function (l) { return l.map(q).join(";"); }).join("\r\n");
+  var e = document.createElement("a"); e.href = URL.createObjectURL(new Blob([t], { type: "text/csv" })); e.download = "gbocriativo-recebimentos-" + a + ".csv"; document.body.appendChild(e); e.click(); e.remove(); toast("Planilha baixada");
+}
 /* ---------- mensagens dos clientes ---------- */
 function cmsgs(c) {
   var n = first(c.nome), plano = c.plano_nome || "mentoria";
@@ -2108,6 +2241,12 @@ document.addEventListener("click", function (e) {
   if (ds.knew) { openKpi(null, null, ui.resMes); return; }
   if (ds.knewc) { openKpi(null, ds.knewc); return; }
   if (ds.ccopy) { var cc3 = find("clientes", ds.ccopy); if (cc3) copy(textoCiclo(cc3, true).join("\n"), "Resumo copiado"); return; }
+  if (ds.rec) {
+    var rp = ds.id && find("pagamentos", ds.id);
+    if (ds.rec === "dados") openMeusDados(); else if (ds.rec === "ano") { ui.recAno = +ds.ano; ui.recTodos = false; render(); } else if (ds.rec === "todos") { ui.recTodos = !ui.recTodos; render(); }
+    else if (ds.rec === "planilha") planilhaAno(ui.recAno || today().getFullYear()); else if (rp && ds.rec === "recibo") openRecibo(rp); else if (rp && ds.rec === "comp" && rp.comprovante) verComprovante(rp); else if (rp) escolheComprovante(rp);
+    return;
+  }
   if (ds.planilha) { escolhePlanilha(ds.planilha); return; }
   if (ds.kedit) { openKpi(find(kTipo(ui.resMes).t, ds.kedit), null, ui.resMes); return; }
   if (ds.kcopy) { var kc = find("clientes", ds.kcopy); if (kc) copy(resumoSemana(kc), "Resumo copiado"); return; }
