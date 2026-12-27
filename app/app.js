@@ -9,7 +9,7 @@ var SITE = "https://gbocriativo.github.io/";
 var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
 
 /* ---------- estado ---------- */
-var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
+var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
@@ -166,7 +166,7 @@ function abreCompartilhado(cp) {
 /* ---------- dados ---------- */
 function cacheKey() { return "gbo-cache-" + (user ? user.id : ""); }
 function saveCache() { try { localStorage.setItem(cacheKey(), JSON.stringify(D)); } catch (e) {} }
-function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "evolucao", "leads", "radares", "escalas", "gastos", "contas_fixas", "financiamentos", "compras"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
+function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "kpis_mes", "evolucao", "leads", "radares", "escalas", "gastos", "contas_fixas", "financiamentos", "compras"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
 function load() {
   return envia().then(function () { return Promise.all([
     sb.from("config").select("*").maybeSingle(),
@@ -185,9 +185,10 @@ function load() {
     sb.from("gastos").select("*").gte("data", (today().getFullYear() - 1) + "-01-01").order("data", { ascending: false }),
     sb.from("contas_fixas").select("*").order("dia"),
     sb.from("financiamentos").select("*").order("criado_em"),
-    sb.from("compras").select("*").order("criado_em")
+    sb.from("compras").select("*").order("criado_em"),
+    sb.from("kpis_mes").select("*").order("mes")
   ]); }).then(function (r) {
-    ["gastos", "contas_fixas", "financiamentos", "compras"].forEach(function (k, i) { var x = r[13 + i]; D[k] = x && !x.error ? x.data || [] : D[k] || []; });
+    ["gastos", "contas_fixas", "financiamentos", "compras", "kpis_mes"].forEach(function (k, i) { var x = r[13 + i]; D[k] = x && !x.error ? x.data || [] : D[k] || []; });
     D.escalas = r[12] && !r[12].error ? r[12].data || [] : D.escalas || [];
     D.radares = r[11] && !r[11].error ? r[11].data || [] : D.radares || []; r = r.slice(0, 11);
     var err = r.filter(function (x) { return x.error; })[0]; if (err) throw err.error;
@@ -1146,22 +1147,27 @@ function chart(labels, a, b, pct) {
   var step = Math.ceil(n / 6), lb = labels.map(function (l, i) { return i % step && i !== n - 1 ? "" : '<text x="' + (P + i * (W - 2 * P) / (n - 1)).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="9" style="fill:var(--muted)">' + l + "</text>"; }).join("");
   return '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:auto" role="img" aria-label="Gráfico de evolução"><line x1="' + P + '" x2="' + (W - P) + '" y1="' + (H - P) + '" y2="' + (H - P) + '" style="stroke:var(--line)"/><text x="' + P + '" y="12" font-size="9" style="fill:var(--muted)">' + (pct ? nf(mx, 1) + "%" : kf(mx)) + "</text>" + line(a, "#3b82f6") + (b ? line(b, "#f08c0e") : "") + lb + "</svg>";
 }
+/* resultados por semana (kpis) ou por mês (kpis_mes, da planilha mensal: alcance do mês não é soma das semanas) */
+var MESN = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+function kTipo(m) { return m ? { m: true, t: "kpis_mes", d: "mes" } : { m: false, t: "kpis", d: "semana" }; }
+function mesNome(s, curto) { var n = MESN[+s.slice(5, 7) - 1]; return curto ? n.slice(0, 3) + "/" + s.slice(2, 4) : n + " de " + s.slice(0, 4); }
+function kLista(cid, T) { return D[T.t].filter(function (k) { return k.cliente_id === cid; }).sort(function (a, b) { return a[T.d] < b[T.d] ? -1 : 1; }); }
 V.res = function () {
   var cs = D.clientes.filter(function (c) { return (c.status || "ativo") !== "encerrado"; });
   if (!cs.length) return '<h1>Resultados</h1><p class="empty">Cadastre um cliente primeiro.</p>';
-  if (!ui.res || !find("clientes", ui.res)) ui.res = (cs.filter(function (x) { return D.kpis.some(function (k) { return k.cliente_id === x.id; }); })[0] || cs[0]).id;
-  var c = find("clientes", ui.res), ks = D.kpis.filter(function (k) { return k.cliente_id === c.id; }).sort(function (a, b) { return a.semana < b.semana ? -1 : 1; });
-  var h = '<h1>Resultados <span style="display:flex;gap:6px"><button class="sm" data-planilha="' + c.id + '">Importar planilha</button><button class="sm p" data-knew="1">+ Semana</button></span></h1><div class="seg">' + cs.map(function (x) { return '<button data-res="' + x.id + '" aria-pressed="' + (x.id === c.id) + '">' + esc(first(x.nome)) + "</button>"; }).join("") + "</div>";
+  if (!ui.res || !find("clientes", ui.res)) ui.res = (cs.filter(function (x) { return D.kpis.concat(D.kpis_mes).some(function (k) { return k.cliente_id === x.id; }); })[0] || cs[0]).id;
+  var c = find("clientes", ui.res), T = kTipo(ui.resMes), ks = kLista(c.id, T);
+  var h = '<h1>Resultados <span style="display:flex;gap:6px"><button class="sm" data-planilha="' + c.id + '">Importar planilha</button><button class="sm p" data-knew="1">' + (T.m ? "+ Mês" : "+ Semana") + '</button></span></h1><div class="seg">' + cs.map(function (x) { return '<button data-res="' + x.id + '" aria-pressed="' + (x.id === c.id) + '">' + esc(first(x.nome)) + "</button>"; }).join("") + '</div><div class="seg"><button data-resper="" aria-pressed="' + !T.m + '">Semanal</button><button data-resper="1" aria-pressed="' + T.m + '">Mensal</button></div>';
   if (ks.length) {
     var L = ks[ks.length - 1], B = ks[ks.length - 2];
-    function dl(k, pp) { if (!B || L[k] == null || B[k] == null || !Number(B[k])) return "sem semana anterior"; var dv = pp ? L[k] - B[k] : (L[k] - B[k]) / B[k] * 100; return '<span style="color:' + (dv >= 0 ? "var(--good)" : "var(--bad)") + '">' + (dv >= 0 ? "+" : "") + nf(dv, 1) + (pp ? " p.p." : "%") + "</span> vs. anterior"; }
-    h += '<p class="sub" style="margin-top:-4px">Semana de ' + fmtDY(L.semana) + "</p>";
+    function dl(k, pp) { if (!B || L[k] == null || B[k] == null || !Number(B[k])) return T.m ? "sem mês anterior" : "sem semana anterior"; var dv = pp ? L[k] - B[k] : (L[k] - B[k]) / B[k] * 100; return '<span style="color:' + (dv >= 0 ? "var(--good)" : "var(--bad)") + '">' + (dv >= 0 ? "+" : "") + nf(dv, 1) + (pp ? " p.p." : "%") + "</span> vs. anterior"; }
+    h += '<p class="sub" style="margin-top:-4px">' + (T.m ? mesNome(L.mes).replace(/^./, function (x) { return x.toUpperCase(); }) : "Semana de " + fmtDY(L.semana)) + "</p>";
     h += '<div class="tiles">' + [["alcance", "Contas alcançadas"], ["visualizacoes", "Visualizações"], ["interacoes", "Interações"], ["engajamento", "Engajamento"]].map(function (m) { return '<div class="tile"><div class="k">' + m[1] + '</div><div class="v">' + (m[0] === "engajamento" ? (L.engajamento != null ? nf(L.engajamento, 1) + "%" : "—") : kf(L[m[0]])) + '</div><p class="sub">' + dl(m[0], m[0] === "engajamento") + "</p></div>"; }).join("") + "</div>";
-    var lbl = ks.map(function (k) { return fmtD(k.semana); });
+    var lbl = ks.map(function (k) { return T.m ? mesNome(k.mes, true) : fmtD(k.semana); });
     h += '<section class="card"><h2>Alcance e <em>visualizações</em></h2>' + chart(lbl, ks.map(function (k) { return k.alcance; }), ks.map(function (k) { return k.visualizacoes; })) + '<p class="sub"><span style="color:var(--blue)">●</span> Alcance &nbsp; <span style="color:var(--orange)">●</span> Visualizações</p></section>';
     h += '<section class="card"><h2>Engajamento</h2>' + chart(lbl, ks.map(function (k) { return k.engajamento; }), null, true) + "</section>";
-    h += '<section class="card full"><h2>Semanas <button class="sm" data-kcopy="' + c.id + '">Copiar resumo</button></h2>' + ks.slice().reverse().map(function (k) { return '<div class="row" data-kedit="' + k.id + '" style="cursor:pointer"><span class="cd">' + fmtD(k.semana) + '</span><div class="m"><b>' + kf(k.alcance) + " alcance · " + kf(k.visualizacoes) + " views</b><p>" + kf(k.interacoes) + " interações · " + (k.engajamento != null ? nf(k.engajamento, 1) + "%" : "—") + " eng." + (k.seguidores != null ? " · " + (k.seguidores > 0 ? "+" : "") + nf(k.seguidores) + " seg." : "") + (k.nota ? " · " + esc(k.nota) : "") + "</p></div></div>"; }).join("") + "</section>";
-  } else h += '<p class="empty">Sem números de ' + esc(first(c.nome)) + ' ainda. Toque em Importar planilha e escolha o Excel semanal de KPIs, ou em + Semana para digitar.</p>';
+    h += '<section class="card full"><h2>' + (T.m ? "Meses" : "Semanas") + ' <button class="sm" data-kcopy="' + c.id + '">Copiar resumo</button></h2>' + ks.slice().reverse().map(function (k) { return '<div class="row" data-kedit="' + k.id + '" style="cursor:pointer"><span class="cd">' + (T.m ? mesNome(k.mes, true) : fmtD(k.semana)) + '</span><div class="m"><b>' + kf(k.alcance) + " alcance · " + kf(k.visualizacoes) + " views</b><p>" + kf(k.interacoes) + " interações · " + (k.engajamento != null ? nf(k.engajamento, 1) + "%" : "—") + " eng." + (k.seguidores != null ? " · " + (k.seguidores > 0 ? "+" : "") + nf(k.seguidores) + " seg." : "") + (k.nota ? " · " + esc(k.nota) : "") + "</p></div></div>"; }).join("") + "</section>";
+  } else h += '<p class="empty">Sem números ' + (T.m ? "mensais " : "") + "de " + esc(first(c.nome)) + ' ainda. Toque em Importar planilha e escolha o Excel ' + (T.m ? "mensal de KPIs, ou em + Mês" : "semanal de KPIs, ou em + Semana") + ' para digitar.</p>';
   if (c.servico === "mentoria") {
     var ev = D.evolucao.filter(function (e) { return e.cliente_id === c.id; }), base = ev.filter(function (e) { return e.tipo === "base"; })[0], meses = ev.filter(function (e) { return e.tipo === "mes"; }), ult = meses[meses.length - 1];
     function cmp(k, l, dec, suf) { var a = base && base[k], b = ult && ult[k]; return '<div class="tile"><div class="k">' + l + '</div><div class="v" style="font-size:1.1rem">' + (a != null ? nf(a, dec) + (suf || "") : "—") + " → " + (b != null ? nf(b, dec) + (suf || "") : "—") + '</div><p class="sub">' + (a != null && b != null && Number(a) ? '<span style="color:' + (b >= a ? "var(--good)" : "var(--bad)") + '">' + (b >= a ? "+" : "") + nf((b - a) / a * 100, 0) + "%</span>" : "antes → agora") + "</p></div>"; }
@@ -1170,21 +1176,22 @@ V.res = function () {
   return h;
 };
 function resumoSemana(c) {
-  var ks = D.kpis.filter(function (k) { return k.cliente_id === c.id; }).sort(function (a, b) { return a.semana < b.semana ? -1 : 1; }), L = ks[ks.length - 1], B = ks[ks.length - 2]; if (!L) return "";
+  var T = kTipo(ui.resMes), ks = kLista(c.id, T), L = ks[ks.length - 1], B = ks[ks.length - 2]; if (!L) return "";
   function d(k, pp) { if (!B || L[k] == null || B[k] == null || !Number(B[k])) return ""; var dv = pp ? L[k] - B[k] : (L[k] - B[k]) / B[k] * 100; return " (" + (dv >= 0 ? "+" : "") + nf(dv, 1) + (pp ? " p.p." : "%") + ")"; }
-  return "Oi, " + first(c.nome) + "! Resumo da semana de " + fmtD(L.semana) + ":\n\n• Contas alcançadas: " + nf(L.alcance) + d("alcance") + "\n• Visualizações: " + nf(L.visualizacoes) + d("visualizacoes") + "\n• Interações: " + nf(L.interacoes) + d("interacoes") + "\n• Engajamento: " + (L.engajamento != null ? nf(L.engajamento, 1) + "%" : "—") + d("engajamento", true) + (L.seguidores != null ? "\n• Seguidores: " + (L.seguidores > 0 ? "+" : "") + nf(L.seguidores) : "") + (L.nota ? "\n\nDestaque: " + L.nota : "") + "\n\nBora pra próxima! 🚀";
+  return "Oi, " + first(c.nome) + "! Resumo " + (T.m ? "de " + mesNome(L.mes) : "da semana de " + fmtD(L.semana)) + ":\n\n• Contas alcançadas: " + nf(L.alcance) + d("alcance") + "\n• Visualizações: " + nf(L.visualizacoes) + d("visualizacoes") + "\n• Interações: " + nf(L.interacoes) + d("interacoes") + "\n• Engajamento: " + (L.engajamento != null ? nf(L.engajamento, 1) + "%" : "—") + d("engajamento", true) + (L.seguidores != null ? "\n• Seguidores: " + (L.seguidores > 0 ? "+" : "") + nf(L.seguidores) : "") + (L.nota ? "\n\nDestaque: " + L.nota : "") + "\n\nBora pra próxima! 🚀";
 }
-function openKpi(k, cliId) {
+function openKpi(k, cliId, mensal) {
   if (precisaRede()) return;
   var c = find("clientes", k ? k.cliente_id : cliId || ui.res); if (!c) return;
-  var sem = k ? k.semana : iso(addDays(weekStart(new Date()), -7));
+  var T = kTipo(mensal), hj = new Date(), sem = k ? k[T.d] : T.m ? iso(new Date(hj.getFullYear(), hj.getMonth() - 1, 1)) : iso(addDays(weekStart(hj), -7));
   function inp(n, l, step) { return '<div class="f"><label for="k-' + n + '">' + l + '</label><input id="k-' + n + '" name="' + n + '" type="number" inputmode="decimal"' + (step ? ' step="' + step + '"' : "") + ' value="' + esc(k && k[n] != null ? k[n] : "") + '"></div>'; }
-  sheet('<h2>' + (k ? "Semana · " : "Nova semana · ") + esc(first(c.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-k"><div class="f"><label for="k-s">Semana que começa em (segunda)</label><input id="k-s" name="semana" type="date" required value="' + sem + '"></div><div class="f2">' + inp("alcance", "Contas alcançadas") + inp("visualizacoes", "Visualizações") + '</div><div class="f2">' + inp("interacoes", "Interações") + inp("engajamento", "Engajamento (%)", "0.1") + '</div><div class="f2">' + inp("seguidores", "Seguidores ganhos") + '<div></div></div><div class="f"><label for="k-n">Destaque da semana</label><input id="k-n" name="nota" placeholder="Post que mais performou, mudança testada…" value="' + esc(k && k.nota || "") + '"></div><button class="p" type="submit">Salvar</button>' + (k ? '<button type="button" class="danger" data-kdel="' + k.id + '">Apagar semana</button>' : "") + "</form>");
+  sheet('<h2>' + (T.m ? k ? "Mês · " : "Novo mês · " : k ? "Semana · " : "Nova semana · ") + esc(first(c.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-k"><div class="f"><label for="k-s">' + (T.m ? "Mês" : "Semana que começa em (segunda)") + '</label><input id="k-s" name="semana" type="' + (T.m ? "month" : "date") + '" required value="' + (T.m ? sem.slice(0, 7) : sem) + '"></div><div class="f2">' + inp("alcance", "Contas alcançadas") + inp("visualizacoes", "Visualizações") + '</div><div class="f2">' + inp("interacoes", "Interações") + inp("engajamento", "Engajamento (%)", "0.1") + '</div><div class="f2">' + inp("seguidores", "Seguidores ganhos") + '<div></div></div><div class="f"><label for="k-n">Destaque</label><input id="k-n" name="nota" placeholder="Post que mais performou, mudança testada…" value="' + esc(k && k.nota || "") + '"></div><button class="p" type="submit">Salvar</button>' + (k ? '<button type="button" class="danger" data-kdel="' + k.id + '" data-kmes="' + (T.m ? 1 : "") + '">Apagar ' + (T.m ? "mês" : "semana") + "</button>" : "") + "</form>");
   $("f-k").addEventListener("submit", function (e) {
-    e.preventDefault(); var f = e.target, data = { cliente_id: c.id, semana: f.elements.semana.value, nota: f.elements.nota.value.trim() || null };
+    e.preventDefault(); var f = e.target, data = { cliente_id: c.id, nota: f.elements.nota.value.trim() || null };
+    data[T.d] = T.m ? f.elements.semana.value.slice(0, 7) + "-01" : f.elements.semana.value;
     ["alcance", "visualizacoes", "interacoes", "engajamento", "seguidores"].forEach(function (n) { var v = f.elements[n].value; data[n] = v === "" ? null : Number(String(v).replace(",", ".")); });
-    var q = k ? sb.from("kpis").update(data).eq("id", k.id) : sb.from("kpis").upsert(data, { onConflict: "owner,cliente_id,semana" });
-    q.then(function (r) { if (r.error) { toast("Não salvou: " + r.error.message); return; } closeSheet(); load(); toast("Semana salva"); });
+    var q = k ? sb.from(T.t).update(data).eq("id", k.id) : sb.from(T.t).upsert(data, { onConflict: "owner,cliente_id," + T.d });
+    q.then(function (r) { if (r.error) { toast("Não salvou: " + r.error.message); return; } closeSheet(); load(); toast(T.m ? "Mês salvo" : "Semana salva"); });
   });
 }
 function openEvo(e, cliId) {
@@ -1405,7 +1412,7 @@ function leCSV(txt) {
   if (idx.semana == null) throw new Error("Não encontrei a coluna de data (Data ou Semana)");
   var byW = {};
   rows.slice(1).forEach(function (r) { var d = dateAny(r[idx.semana]); if (!d) return; var wk = iso(weekStart(parse(d))), a = byW[wk] || (byW[wk] = { semana: wk }); ["alcance", "visualizacoes", "interacoes", "seguidores"].forEach(function (k) { if (idx[k] != null) { var v = numBR(r[idx[k]]); if (v != null) a[k] = (a[k] || 0) + v; } }); if (idx.engajamento != null) { var e = numBR(r[idx.engajamento]); if (e != null) { a._e = (a._e || 0) + e; a._n = (a._n || 0) + 1; } } });
-  return { titulo: "", semanas: Object.keys(byW).sort().map(function (w) { var a = byW[w], o = { semana: w }; KCAMPOS.forEach(function (k) { if (a[k] != null) o[k] = Math.round(a[k]); }); if (a._n) o.engajamento = Math.round(a._e / a._n * 10) / 10; return o; }) };
+  return { mes: false, titulo: "", semanas: Object.keys(byW).sort().map(function (w) { var a = byW[w], o = { semana: w }; KCAMPOS.forEach(function (k) { if (a[k] != null) o[k] = Math.round(a[k]); }); if (a._n) o.engajamento = Math.round(a._e / a._n * 10) / 10; return o; }) };
 }
 var KCAMPOS = ["alcance", "visualizacoes", "interacoes", "engajamento", "seguidores"];
 /* Excel (.xlsx) sem biblioteca: abre o zip no aparelho e lê as abas */
@@ -1440,8 +1447,8 @@ function abreXlsx(buf) {
     });
   });
 }
-/* planilha semanal de KPIs do Gabriel: métricas nas linhas, semanas nas colunas (célula "KPI" ou "MÉTRICA") */
-var KLINHAS = { visualizacoes: /^visualizacoes( totais)?$/, alcance: /^(contas alcancadas|alcance)( totais| total)?$/, interacoes: /^interacoes( totais| total)?$/, engajamento: /^(taxa de )?engajamento/, seguidores: /^(seguidores ganhos|novos seguidores|novos|ganhos)$/ };
+/* planilhas de KPIs do Gabriel, semanal e mensal: métricas nas linhas, períodos nas colunas (célula "KPI" na coluna A ou "MÉTRICA" na B) */
+var KLINHAS = { visualizacoes: /^visualizacoes( totais)?$/, alcance: /^(contas alcancadas|alcance)( totais| total)?$/, interacoes: /^interacoes( totais| total)?( numero do insights)?$/, engajamento: /^taxa de engajamento/, seguidores: /^(seguidores ganhos|novos seguidores|novos|ganhos)$/ };
 function periodo(x) {
   if (typeof x === "number") return x > 40000 && x < 60000 ? [iso(addDays(new Date(1899, 11, 30), Math.floor(x)))] : null;
   var m = String(x || "").match(/\d{1,2}[\/.]\d{1,2}(?:[\/.]\d{2,4})?/g); if (!m) return null;
@@ -1453,29 +1460,32 @@ function periodo(x) {
 }
 function leKPIs(abas) {
   for (var a = 0; a < abas.length; a++) {
-    var R = abas[a], h = -1; for (var i = 0; i < Math.min(R.length, 15); i++) if (/^(kpi|kpis|metrica|metricas)$/.test(normT(R[i][0]))) { h = i; break; }
+    var R = abas[a], h = -1, L = 0;
+    for (var i = 0; i < Math.min(R.length, 15) && h < 0; i++) for (var b = 0; b < 4; b++) if (/^(kpi|kpis|metrica|metricas)$/.test(normT(R[i][b]))) { h = i; L = b; break; }
     if (h < 0) continue;
     var cols = [], mensal = false;
-    for (var c = 1; c < 80; c++) {
+    for (var c = L + 1; c < 80; c++) {
       if (/^(total|media)/.test(normT(R[h][c]))) break;
+      var ma = normT(R[h][c]).match(/^(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]* (\d{4}|\d{2})$/);
+      if (ma) { mensal = true; cols.push({ c: c, o: { mes: (ma[2].length === 2 ? "20" : "") + ma[2] + "-" + pad("jan fev mar abr mai jun jul ago set out nov dez".split(" ").indexOf(ma[1]) + 1) + "-01" } }); continue; }
       var per = periodo(R[h][c]) || (R[h + 1] && periodo(R[h + 1][c])); if (!per) continue;
-      if (per[1] && diff(per[0], per[1]) > 8) { mensal = true; break; }
+      if (per[1] && diff(per[0], per[1]) > 8) throw new Error("Não reconheci os meses. O cabeçalho precisa ser como NOV/26");
       cols.push({ c: c, o: { semana: iso(weekStart(addDays(parse(per[0]), 3))) } });
     }
-    if (mensal) throw new Error("Essa é a planilha mensal. Use a semanal.");
     if (!cols.length) continue;
     var achou = {};
     for (var l = h + 1; l < R.length; l++) {
-      var nome = normT(R[l][0]); if (/^variacao/.test(nome)) break;
+      var nome = normT(R[l][L]); if (/^variacao/.test(nome)) break;
       Object.keys(KLINHAS).forEach(function (k) {
         if (achou[k] || !KLINHAS[k].test(nome)) return;
         cols.forEach(function (x) { var v = R[l][x.c]; if (typeof v === "string") v = /\d/.test(v) ? (k === "engajamento" && /%/.test(v) ? numBR(v) / 100 : numBR(v)) : null; if (v == null || isNaN(v)) return; achou[k] = true; x.o[k] = k === "engajamento" ? Math.round((v <= 1 ? v * 100 : v) * 10) / 10 : Math.round(v); });
       });
     }
     var sem = cols.map(function (x) { return x.o; }).filter(function (o) { return o.alcance != null || o.visualizacoes != null; });
-    if (sem.length) return { titulo: R.slice(0, h).map(function (x) { return x.join(" "); }).join(" "), semanas: sem };
+    if (!sem.length) throw new Error("A planilha " + (mensal ? "mensal" : "semanal") + " ainda não tem números preenchidos");
+    return { mes: mensal, titulo: R.slice(0, h).map(function (x) { return x.join(" "); }).join(" "), semanas: sem };
   }
-  throw new Error("Não achei a tabela semanal de KPIs nesse arquivo");
+  throw new Error("Não achei a tabela de KPIs nesse arquivo");
 }
 function escolhePlanilha(cid) {
   if (precisaRede()) return;
@@ -1488,25 +1498,26 @@ function importaPlanilha(file, cid) {
   p.then(function (r) { if (!r.semanas.length) throw new Error("Nenhuma linha com data válida"); previaPlanilha(r, file.name, cid); }).catch(function (e) { toast(e && e.message || "Não consegui ler esse arquivo"); });
 }
 function previaPlanilha(r, arquivo, cid) {
+  var T = kTipo(r.mes), P1 = T.m ? "mês" : "semana", PN = T.m ? "meses" : "semanas", nov = T.m ? "novo" : "nova";
   r.semanas.forEach(function (o) { if (o.engajamento == null && o.interacoes != null && o.alcance) o.engajamento = Math.round(o.interacoes / o.alcance * 1000) / 10; });
   var txt = " " + normT(r.titulo + " " + arquivo) + " ", cs = D.clientes.filter(function (c) { return (c.status || "ativo") !== "encerrado"; });
   var dono = cs.filter(function (c) { return txt.indexOf(" " + normT(c.nome) + " ") >= 0; })[0] || cs.filter(function (c) { return txt.indexOf(" " + normT(first(c.nome)) + " ") >= 0; })[0];
-  sheet('<h2>Importar <em>planilha</em> <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-pl"><div class="f"><label for="pl-c">Cliente</label><select id="pl-c">' + cs.map(function (c) { return '<option value="' + c.id + '"' + (c.id === (dono ? dono.id : cid) ? " selected" : "") + ">" + esc(c.nome) + "</option>"; }).join("") + '</select><p class="sub">' + (dono ? "Reconhecido pela planilha." : "A planilha não diz de quem é. Confira o cliente.") + '</p></div><div id="pl-l"></div><button class="p" type="submit"></button></form>');
+  sheet('<h2>Importar planilha <em>' + (T.m ? "mensal" : "semanal") + '</em> <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-pl"><div class="f"><label for="pl-c">Cliente</label><select id="pl-c">' + cs.map(function (c) { return '<option value="' + c.id + '"' + (c.id === (dono ? dono.id : cid) ? " selected" : "") + ">" + esc(c.nome) + "</option>"; }).join("") + '</select><p class="sub">' + (dono ? "Reconhecido pela planilha." : "A planilha não diz de quem é. Confira o cliente.") + '</p></div><div id="pl-l"></div><button class="p" type="submit"></button></form>');
   var f = $("f-pl"), sel = $("pl-c"), envia = [];
   function pinta() {
-    var antes = {}, nv = 0, mu = 0; D.kpis.forEach(function (k) { if (k.cliente_id === sel.value) antes[k.semana] = k; }); envia = [];
+    var antes = {}, nv = 0, mu = 0; D[T.t].forEach(function (k) { if (k.cliente_id === sel.value) antes[k[T.d]] = k; }); envia = [];
     var linhas = r.semanas.map(function (o) {
-      var k = antes[o.semana], est = !k ? "nova" : KCAMPOS.some(function (x) { return o[x] != null && (k[x] == null || Number(k[x]) !== o[x]); }) ? "muda" : "igual";
-      if (est !== "igual") { var rec = { cliente_id: sel.value, semana: o.semana }; KCAMPOS.forEach(function (x) { rec[x] = o[x] != null ? o[x] : k && k[x] != null ? k[x] : null; }); envia.push(rec); if (k) mu++; else nv++; }
-      return '<div class="row"><span class="cd">' + fmtD(o.semana) + '</span><div class="m"><b>' + kf(o.alcance) + " alcance · " + kf(o.visualizacoes) + " views</b><p>" + kf(o.interacoes) + " interações · " + (o.engajamento != null ? nf(o.engajamento, 1) + "%" : "—") + " eng. · " + (o.seguidores != null ? "+" + nf(o.seguidores) + " seg." : "—") + '</p></div><span class="chip ' + (est === "nova" ? "b" : est === "muda" ? "w" : "") + '">' + est + "</span></div>";
+      var k = antes[o[T.d]], est = !k ? nov : KCAMPOS.some(function (x) { return o[x] != null && (k[x] == null || Number(k[x]) !== o[x]); }) ? "muda" : "igual";
+      if (est !== "igual") { var rec = { cliente_id: sel.value }; rec[T.d] = o[T.d]; KCAMPOS.forEach(function (x) { rec[x] = o[x] != null ? o[x] : k && k[x] != null ? k[x] : null; }); envia.push(rec); if (k) mu++; else nv++; }
+      return '<div class="row"><span class="cd">' + (T.m ? mesNome(o.mes, true) : fmtD(o.semana)) + '</span><div class="m"><b>' + kf(o.alcance) + " alcance · " + kf(o.visualizacoes) + " views</b><p>" + kf(o.interacoes) + " interações · " + (o.engajamento != null ? nf(o.engajamento, 1) + "%" : "—") + " eng. · " + (o.seguidores != null ? "+" + nf(o.seguidores) + " seg." : "—") + '</p></div><span class="chip ' + (est === nov ? "b" : est === "muda" ? "w" : "") + '">' + est + "</span></div>";
     }).reverse();
-    $("pl-l").innerHTML = '<p class="sub">' + plural(nv, "semana nova", "semanas novas") + (mu ? " · " + plural(mu, "muda", "mudam") : "") + (r.semanas.length - nv - mu ? " · " + plural(r.semanas.length - nv - mu, "já está igual no app", "já estão iguais no app") : "") + "</p>" + linhas.join("");
-    var b = f.querySelector("button[type=submit]"); b.disabled = !envia.length; b.textContent = envia.length ? "Importar " + plural(envia.length, "semana", "semanas") : "Nada novo para importar";
+    $("pl-l").innerHTML = '<p class="sub">' + plural(nv, P1 + " " + nov, PN + " " + nov + "s") + (mu ? " · " + plural(mu, "muda", "mudam") : "") + (r.semanas.length - nv - mu ? " · " + plural(r.semanas.length - nv - mu, "já está igual no app", "já estão iguais no app") : "") + "</p>" + linhas.join("");
+    var b = f.querySelector("button[type=submit]"); b.disabled = !envia.length; b.textContent = envia.length ? "Importar " + plural(envia.length, P1, PN) : "Nada novo para importar";
   }
   sel.addEventListener("change", pinta); pinta();
   f.addEventListener("submit", function (e) {
     e.preventDefault(); if (!envia.length || precisaRede()) return; var b = f.querySelector("button[type=submit]"), n = envia.length, id = sel.value; b.disabled = true;
-    sb.from("kpis").upsert(envia, { onConflict: "owner,cliente_id,semana" }).then(function (x) { if (x.error) { b.disabled = false; toast("Não importou: " + x.error.message); return; } ui.res = id; closeSheet(); load(); toast(plural(n, "semana importada", "semanas importadas")); });
+    sb.from(T.t).upsert(envia, { onConflict: "owner,cliente_id," + T.d }).then(function (x) { if (x.error) { b.disabled = false; toast("Não importou: " + x.error.message); return; } ui.res = id; ui.resMes = T.m; closeSheet(); load(); toast(plural(n, P1 + (T.m ? " importado" : " importada"), PN + (T.m ? " importados" : " importadas"))); });
   });
 }
 /* ---------- cópia de segurança ---------- */
@@ -1892,7 +1903,7 @@ document.addEventListener("input", function (e) {
 var NAV = [["hoje", "Hoje", '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>'], ["prosp", "Prospecção", '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>'], ["clientes", "Clientes", '<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8"/>'], ["fin", "Financeiro", '<path d="M3 7h18v12H3zM3 11h18M7 15h3"/>'], ["edicao", "Edição", '<path d="M4 5h16v14H4zM10 9l5 3-5 3z"/>', 1], ["res", "Resultados", '<path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/>', 1], ["semana", "Semana", '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>', 1], ["msgs", "Mensagens", '<path d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5"/>', 1], ["contas", "Minhas contas", '<path d="M4 7h15v12H4zM4 7l11-3v3M15 13h4"/>', 1]];
 function temaClaro() { return document.documentElement.dataset.tema === "claro"; }
 function trocaTema() { var c = !temaClaro(); if (c) document.documentElement.dataset.tema = "claro"; else delete document.documentElement.dataset.tema; try { localStorage.setItem("gbo-tema", c ? "claro" : "escuro"); } catch (e) {} var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = c ? "#f4f3ee" : "#0b0b0a"; render(); }
-var LEAD = { hoje: "O que importa agora: mentorias, clientes e prospecção.", clientes: "Contratos, sessões e renovações de quem está com você.", fin: "Recebimentos, parcelas e o caminho até a meta.", edicao: "Vídeos dos clientes, do recebido à entrega.", res: "Números semanais e evolução dos clientes.", semana: "Rotina, estudos e horas da semana.", msgs: "Mensagens prontas e links para copiar.", contas: "Gastos, planejamento, compras e parcelas." };
+var LEAD = { hoje: "O que importa agora: mentorias, clientes e prospecção.", clientes: "Contratos, sessões e renovações de quem está com você.", fin: "Recebimentos, parcelas e o caminho até a meta.", edicao: "Vídeos dos clientes, do recebido à entrega.", res: "Números da semana e do mês dos clientes.", semana: "Rotina, estudos e horas da semana.", msgs: "Mensagens prontas e links para copiar.", contas: "Gastos, planejamento, compras e parcelas." };
 var NOME_ABA = { edicao: "Edição", res: "Resultados", semana: "Semana", msgs: "Mensagens", contas: "Minhas contas" };
 function eyebrow(v) { var n = NAV.filter(function (x) { return x[0] === v; })[0]; return '<p class="eyb"><i></i><b>gbocriativo</b> / ' + esc((n && n[1]) || NOME_ABA[v] || v) + "</p>"; }
 function route() { var v = (location.hash || "#hoje").slice(1); return V[v] ? v : "hoje"; }
@@ -2091,13 +2102,14 @@ document.addEventListener("click", function (e) {
   if (ds.vnew) { openVideo(null); return; }
   if (ds.vedit) { openVideo(find("videos", ds.vedit)); return; }
   if (ds.vst) { var vv = find("videos", ds.id), up = { status: ds.vst }; if (ds.vst === "entregue") up.entregue_em = new Date().toISOString(); if (ds.vst === "ajuste") up.ajuste_usado = true; upd("videos", ds.id, up, ds.vst === "entregue" ? "Entregue ✓" : ds.vst === "editando" ? "Bom trabalho!" : "Ajuste registrado (1 rodada)"); return; }
-  if (ds.vdel || ds.kdel || ds.edel) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; } var tb = ds.vdel ? "videos" : ds.kdel ? "kpis" : "evolucao", rid = ds.vdel || ds.kdel || ds.edel; grava({ t: "delete", col: tb, id: rid }).then(function (r) { if (!r.ok) { toast("Não apagou"); return; } D[tb] = D[tb].filter(function (x) { return x.id !== rid; }); saveCache(); closeSheet(); render(); toast("Apagado"); }); return; }
+  if (ds.vdel || ds.kdel || ds.edel) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; } var tb = ds.vdel ? "videos" : ds.kdel ? kTipo(ds.kmes).t : "evolucao", rid = ds.vdel || ds.kdel || ds.edel; grava({ t: "delete", col: tb, id: rid }).then(function (r) { if (!r.ok) { toast("Não apagou"); return; } D[tb] = D[tb].filter(function (x) { return x.id !== rid; }); saveCache(); closeSheet(); render(); toast("Apagado"); }); return; }
   if (ds.res) { ui.res = ds.res; render(); return; }
-  if (ds.knew) { openKpi(null); return; }
+  if (ds.resper != null) { ui.resMes = !!ds.resper; render(); return; }
+  if (ds.knew) { openKpi(null, null, ui.resMes); return; }
   if (ds.knewc) { openKpi(null, ds.knewc); return; }
   if (ds.ccopy) { var cc3 = find("clientes", ds.ccopy); if (cc3) copy(textoCiclo(cc3, true).join("\n"), "Resumo copiado"); return; }
   if (ds.planilha) { escolhePlanilha(ds.planilha); return; }
-  if (ds.kedit) { openKpi(find("kpis", ds.kedit)); return; }
+  if (ds.kedit) { openKpi(find(kTipo(ui.resMes).t, ds.kedit), null, ui.resMes); return; }
   if (ds.kcopy) { var kc = find("clientes", ds.kcopy); if (kc) copy(resumoSemana(kc), "Resumo copiado"); return; }
   if (ds.enew) { openEvo(null, ds.enew); return; }
   if (ds.eedit) { openEvo(find("evolucao", ds.eedit)); return; }
