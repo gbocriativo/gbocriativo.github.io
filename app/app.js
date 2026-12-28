@@ -473,12 +473,19 @@ function turmaNome(ini) { return ini ? "Turma de " + MESN[+ini.slice(5, 7) - 1] 
 function rsVencida(r) { return r.status === "aguardando" && r.prazo && Date.parse(r.prazo) <= Date.now(); }
 function rsOcupa(r) { return r.status === "reservada" || r.status === "cliente" || (r.status === "aguardando" && !rsVencida(r)); }
 function rsLivres(t, menos) { return t.vagas - D.reservas.filter(function (r) { return r.turma === t.ini && r.id !== menos && rsOcupa(r); }).length; }
+/* lista gratuita por turma: ordem de chegada; pode ser chamada quando a reserva abre e há vaga */
+function rsFila(ini) { return D.reservas.filter(function (r) { return r.status === "lista" && r.turma === ini; }).sort(function (a, b) { return a.criado_em < b.criado_em ? -1 : 1; }); }
+function rsAberta(t) { return !!t && t.abre <= tI() && rsLivres(t) > 0; }
 function rsResta(r) { var h = (Date.parse(r.prazo) - Date.now()) / 36e5; return h <= 0 ? "prazo vencido" : h < 1 ? "vence em menos de 1 h" : "vence em " + Math.ceil(h) + " h"; }
 function uteis(d, n) { var x = parse(d); while (n > 0) { x = addDays(x, 1); if (x.getDay() % 6) n--; } return iso(x); }
 function rsPrazoTxt(r) { var d = new Date(r.prazo); return DSEM[d.getDay()] + ", " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + ", às " + hm(r.prazo); }
 function rowReserva(r) {
   var venc = rsVencida(r), b = "", sub = "", chip = "", dev = r.status === "desistiu" && Number(r.devolver) > 0 && !r.devolvido_em;
-  if (r.status === "aguardando") {
+  if (r.status === "lista") {
+    var tl = turmaDe(r.turma), po = rsFila(r.turma).indexOf(r) + 1, abl = rsAberta(tl);
+    chip = '<span class="chip b">' + po + "º da lista</span>"; sub = abl ? "reservas abertas: chame agora" : tl && tl.abre > tI() ? "chamar em " + fmtD(tl.abre) : "chamar se abrir vaga";
+    b = (abl ? '<button class="sm p" data-rs="segura" data-id="' + r.id + '">Segurar 48 h</button>' : "") + '<button class="sm ghost" data-rs="msg" data-id="' + r.id + '">Mensagem</button>';
+  } else if (r.status === "aguardando") {
     chip = '<span class="chip ' + (venc ? "r" : "w") + '">' + rsResta(r) + "</span>"; sub = "falta " + [r.contrato_em ? "" : r.turma ? "termo" : "contrato", r.pago_em ? "" : Number(r.valor) ? "sinal" : "1ª parcela"].filter(Boolean).join(" e ");
     b = venc ? '<button class="sm p" data-rs="libera" data-id="' + r.id + '">Liberar vaga</button><button class="sm" data-rs="mais" data-id="' + r.id + '">+ 24 h</button>' : (r.contrato_em ? "" : '<button class="sm" data-rs="contrato" data-id="' + r.id + '">Assinou</button>') + (r.pago_em ? "" : '<button class="sm p" data-rs="pago" data-id="' + r.id + '">Pagou</button>') + '<button class="sm ghost" data-rs="msg" data-id="' + r.id + '">Mensagem</button>';
   } else if (r.status === "reservada") {
@@ -495,17 +502,20 @@ function cardTurmas() {
   if (ag.length) h += '<div class="md"><p style="margin:12px 0 0"><b>Começar agora</b></p>' + ag.map(rowReserva).join("") + "</div>";
   return h + ts.map(function (t) {
     var l = Math.max(0, rsLivres(t)), ab = t.abre <= t0;
-    return '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + turmaNome(t.ini) + '</b><span class="sub" style="margin:0">' + fmtD(t.ini) + " a " + fmtDY(t.fim) + '</span><span class="chip ' + (!l ? "r" : ab ? "g" : "") + '" style="margin-left:auto">' + (!l ? "cheia" : ab ? plural(l, "vaga livre", "vagas livres") : "abre " + fmtD(t.abre)) + "</span></div>" + rsAtivas(t.ini).map(rowReserva).join("") + "</div>";
+    return '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + turmaNome(t.ini) + '</b><span class="sub" style="margin:0">' + fmtD(t.ini) + " a " + fmtDY(t.fim) + '</span><span class="chip ' + (!l ? "r" : ab ? "g" : "") + '" style="margin-left:auto">' + (!l ? "cheia" : ab ? plural(l, "vaga livre", "vagas livres") : "abre " + fmtD(t.abre)) + "</span></div>" + rsAtivas(t.ini).concat(rsFila(t.ini)).map(rowReserva).join("") + "</div>";
   }).join("") + "</section>";
 }
 function cardReservasHoje() {
-  var em10 = iso(addDays(today(), 10)), l = D.reservas.filter(function (r) { return r.status === "aguardando" || (r.status === "desistiu" && Number(r.devolver) > 0 && !r.devolvido_em) || (r.status === "reservada" && r.turma && r.turma <= em10); });
+  var em10 = iso(addDays(today(), 10)), l = D.reservas.filter(function (r) { return (r.status === "lista" && rsAberta(turmaDe(r.turma)) && rsFila(r.turma).indexOf(r) < rsLivres(turmaDe(r.turma))) || r.status === "aguardando" || (r.status === "desistiu" && Number(r.devolver) > 0 && !r.devolvido_em) || (r.status === "reservada" && r.turma && r.turma <= em10); });
   return l.length ? '<section class="card"><h2>Reservas de <em>vaga</em> <small>' + l.length + "</small></h2>" + l.map(rowReserva).join("") + "</section>" : "";
 }
 function rsMsgs(r) {
   var n = first(r.nome), T = turmaDe(r.turma), oi = "Oi" + (n ? ", " + n : "") + "!", sinal = Number(r.valor) || 0, mes = r.turma ? MESN[+r.turma.slice(5, 7) - 1] : "", nova = T && T.pg === "nova";
   var pz = r.prazo ? rsPrazoTxt(r) : "[dia e hora]";
+  var abre = T ? fmtD(T.abre) : "", pr = nova ? "R$ 500 no 1º mês e R$ 650 nos meses 2 e 3" : "R$ 450 no 1º mês e R$ 600 nos meses 2 e 3";
   return {
+    lista: oi + " Coloquei você na lista da turma de " + mes + " ✅\n\n" + (T && T.abre > tI() ? "As reservas abrem em " + abre + ", e quem está na lista é chamado primeiro, na ordem de chegada." : "A turma está cheia no momento. Se abrir uma vaga, quem está na lista é chamado primeiro, na ordem de chegada.") + "\n\nEntrar na lista não tem custo e ainda não garante a vaga: ela é confirmada com o termo assinado e o sinal de " + brl(SINAL) + ", descontado da 1ª parcela.\n\nO valor dessa turma é " + pr + ". Te chamo assim que abrir!",
+    abriu: oi + " Tenho uma vaga para você na turma de " + mes + ", que começa em " + (r.turma ? fmtDY(r.turma) : "") + " 🎉\n\nVocê está na lista, então estou te chamando antes de divulgar. O valor é " + pr + ", e a reserva é feita com um sinal de " + brl(SINAL) + ", descontado da 1ª parcela.\n\nAinda faz sentido para você? Se sim, eu separo a vaga por 48 horas e te mando o termo.",
     fechou: sinal ? oi + " Que bom ter você! 🚀\n\nPara garantir a sua vaga na turma de " + mes + ", que começa em " + fmtDY(r.turma) + ", faltam dois passos:\n1. Assinar o termo de reserva, que te mando aqui\n2. Fazer o Pix do sinal de " + brl(sinal) + "\n\nO sinal é descontado da 1ª parcela, e o valor do plano fica garantido: " + (nova ? "R$ 500 no 1º mês e R$ 650 nos meses 2 e 3" : "R$ 450 no 1º mês e R$ 600 nos meses 2 e 3") + ".\n\nConsigo segurar a vaga até " + pz + ". Depois disso, preciso liberar para a próxima pessoa. Posso te mandar o termo agora?"
       : oi + " Que bom ter você! 🚀\n\nPara garantir a sua vaga, faltam dois passos:\n1. Assinar o contrato, que te mando aqui\n2. Fazer o Pix da 1ª parcela\n\nConsigo segurar a vaga até " + pz + ". Depois disso, preciso liberar para a próxima pessoa. Posso te mandar o contrato agora?",
     lembra: oi + " Passando para lembrar da sua vaga na mentoria. Ela está separada para você até " + pz + ".\n\nFalta só " + ([r.contrato_em ? "" : sinal ? "assinar o termo" : "assinar o contrato", r.pago_em ? "" : sinal ? "fazer o Pix do sinal" : "fazer o Pix da 1ª parcela"].filter(Boolean).join(" e ") || "confirmar") + ". Ficou alguma dúvida que eu possa resolver?",
@@ -516,9 +526,10 @@ function rsMsgs(r) {
   };
 }
 function rsPagina(r) {
+  if (r.status === "lista") return rsAberta(turmaDe(r.turma)) ? ["abriu"] : ["lista"];
   if (r.status === "desistiu") return ["desistiu"]; if (r.status === "expirada" || rsVencida(r)) return ["venceu"]; if (r.status === "reservada") return Number(r.valor) ? ["contrato", "garantida"] : []; return ["fechou", "lembra"];
 }
-var RS_T = { fechou: "Segurar a vaga (48 h)", lembra: "Lembrete do prazo", venceu: "Prazo venceu", garantida: "Vaga garantida", contrato: "Contrato completo e 1ª parcela", desistiu: "Desistência" };
+var RS_T = { lista: "Entrou na lista", abriu: "Reservas abertas", fechou: "Segurar a vaga (48 h)", lembra: "Lembrete do prazo", venceu: "Prazo venceu", garantida: "Vaga garantida", contrato: "Contrato completo e 1ª parcela", desistiu: "Desistência" };
 function rsSalva(r, d, msg) { Object.assign(r, d); saveCache(); render(); return grava({ t: "update", col: "reservas", id: r.id, data: d }).then(function (x) { if (!x.ok) { toast("Não salvou. Tente de novo."); load(); } else if (msg) toast(msg); }); }
 function openRsMsg(r) {
   var m = rsMsgs(r), l = rsPagina(r); if (!l.length) { toast("Vaga combinada: sem mensagem pronta"); return; }
@@ -527,19 +538,21 @@ function openRsMsg(r) {
 function openReserva(r) {
   var hj = tI(), ops = TURMAS.filter(function (t) { return t.ini >= hj || (r && r.turma === t.ini); });
   sheet('<h2>' + (r ? "Reserva · " + esc(first(r.nome)) : "Nova reserva") + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-rs"><div class="f"><label for="rs-n">Nome</label><input id="rs-n" required value="' + esc(r ? r.nome : "") + '"></div><div class="f2"><div class="f"><label for="rs-h">Instagram</label><input id="rs-h" placeholder="@perfil" value="' + esc(r && r.handle || "") + '"></div><div class="f"><label for="rs-w">WhatsApp</label><input id="rs-w" inputmode="tel" value="' + esc(r && r.whatsapp || "") + '"></div></div>' +
-    '<div class="f"><label for="rs-t">Quando começa</label><select id="rs-t"' + (r ? " disabled" : "") + '><option value="">Agora (contrato + 1ª parcela)</option>' + ops.map(function (t) { var l = rsLivres(t, r && r.id), fe = t.abre > hj; return '<option value="' + t.ini + '"' + (r && r.turma === t.ini ? " selected" : "") + (!r && (l <= 0 || fe) ? " disabled" : "") + ">" + turmaNome(t.ini) + " · " + fmtDY(t.ini) + (l <= 0 ? " · cheia" : fe ? " · abre " + fmtD(t.abre) : " · " + plural(l, "vaga", "vagas")) + "</option>"; }).join("") + "</select></div>" +
+    '<div class="f"><label for="rs-t">Quando começa</label><select id="rs-t"' + (r ? " disabled" : "") + '><option value="">Agora (contrato + 1ª parcela)</option>' + ops.map(function (t) { var l = rsLivres(t, r && r.id), fe = t.abre > hj; return '<option value="' + t.ini + '"' + (r && r.turma === t.ini ? " selected" : "") + (!r && (l <= 0 || fe) ? "" : "") + ">" + turmaNome(t.ini) + " · " + fmtDY(t.ini) + (l <= 0 ? " · cheia, só lista" : fe ? " · lista (abre " + fmtD(t.abre) + ")" : " · " + plural(l, "vaga", "vagas")) + "</option>"; }).join("") + "</select></div>" +
     (r ? "" : '<label style="display:flex;gap:10px;align-items:center;color:var(--paper);font-size:.9rem"><input type="checkbox" id="rs-f" style="width:22px;min-height:22px"> Vaga já combinada, sem sinal nem prazo</label>') +
     '<div class="f"><label for="rs-o">Anotações</label><textarea id="rs-o">' + esc(r && r.notas || "") + '</textarea></div><p class="sub" id="rs-i"></p><button class="p" type="submit">' + (r ? "Salvar" : "Segurar por 48 horas") + "</button>" +
-    (r && r.status === "reservada" ? '<button type="button" data-rs="desiste" data-id="' + r.id + '">A pessoa desistiu</button><button type="button" data-rs="naoinicia" data-id="' + r.id + '">Eu não vou conseguir iniciar</button>' : "") + (r && r.status === "aguardando" ? '<button type="button" data-rs="' + (r.pago_em || r.contrato_em ? "desiste" : "libera") + '" data-id="' + r.id + '">A pessoa desistiu</button>' : "") + "</form>");
-  function info() { if (r) { $("rs-i").textContent = [r.contrato_em ? "Assinou em " + fmtD(r.contrato_em) : "", r.pago_em ? "Pagou em " + fmtD(r.pago_em) : ""].filter(Boolean).join(" · "); return; } var f = $("rs-f").checked, t = $("rs-t").value; $("f-rs").querySelector("[type=submit]").textContent = f ? "Guardar a vaga" : "Segurar por 48 horas"; $("rs-i").textContent = f ? "" : t ? "Sinal de " + brl(SINAL) + ", descontado da 1ª parcela." : "Sem sinal: a vaga é garantida com o contrato e a 1ª parcela."; }
+    (r && r.status === "reservada" ? '<button type="button" data-rs="desiste" data-id="' + r.id + '">A pessoa desistiu</button><button type="button" data-rs="naoinicia" data-id="' + r.id + '">Eu não vou conseguir iniciar</button>' : "") + (r && r.status === "lista" ? '<button type="button" data-rs="sai" data-id="' + r.id + '">Tirar da lista</button>' : "") + (r && r.status === "aguardando" ? '<button type="button" data-rs="' + (r.pago_em || r.contrato_em ? "desiste" : "libera") + '" data-id="' + r.id + '">A pessoa desistiu</button>' : "") + "</form>");
+  function soLista() { var t = turmaDe($("rs-t").value); return !!t && !$("rs-f").checked && !rsAberta(t); }
+  function info() { if (r) { $("rs-i").textContent = [r.contrato_em ? "Assinou em " + fmtD(r.contrato_em) : "", r.pago_em ? "Pagou em " + fmtD(r.pago_em) : ""].filter(Boolean).join(" · "); return; } var f = $("rs-f").checked, t = $("rs-t").value; $("f-rs").querySelector("[type=submit]").textContent = f ? "Guardar a vaga" : soLista() ? "Colocar na lista" : "Segurar por 48 horas"; $("rs-i").textContent = f ? "" : soLista() ? "Sem custo e sem garantia de vaga. " + (rsFila(t).length ? plural(rsFila(t).length, "pessoa está", "pessoas estão") + " na frente." : "Será a 1ª pessoa da lista.") : t ? "Sinal de " + brl(SINAL) + ", descontado da 1ª parcela." : "Sem sinal: a vaga é garantida com o contrato e a 1ª parcela."; }
   $("f-rs").addEventListener("change", info); info();
   $("f-rs").addEventListener("submit", function (e) {
     e.preventDefault(); var d = { nome: $("rs-n").value.trim(), handle: $("rs-h").value.trim() || null, whatsapp: $("rs-w").value.trim() || null, notas: $("rs-o").value.trim() || null };
     if (r) { closeSheet(); rsSalva(r, d, "Reserva salva"); return; }
     var t = $("rs-t").value || null, fixa = $("rs-f").checked; if (fixa && !t) { toast("Escolha a turma"); return; }
-    var row = Object.assign({ id: novoId(), owner: user.id, turma: t, valor: t && !fixa ? SINAL : 0, status: fixa ? "reservada" : "aguardando", prazo: fixa ? null : new Date(Date.now() + 48 * 36e5).toISOString(), criado_em: new Date().toISOString() }, d);
+    var li = soLista(), tu = turmaDe(t);
+    var row = Object.assign({ id: novoId(), owner: user.id, turma: t, valor: t && !fixa && !li ? SINAL : 0, status: li ? "lista" : fixa ? "reservada" : "aguardando", avisar_em: li && tu.abre > tI() ? tu.abre : null, prazo: fixa || li ? null : new Date(Date.now() + 48 * 36e5).toISOString(), criado_em: new Date().toISOString() }, d);
     D.reservas.push(row); saveCache(); closeSheet(); render();
-    grava({ t: "insert", col: "reservas", data: row }).then(function (x) { if (!x.ok) { toast("Não salvou. Tente de novo."); load(); return; } toast(fixa ? "Vaga guardada" : "Vaga segura por 48 horas"); if (!fixa) openRsMsg(row); });
+    grava({ t: "insert", col: "reservas", data: row }).then(function (x) { if (!x.ok) { toast("Não salvou. Tente de novo."); load(); return; } toast(li ? "Entrou na lista" : fixa ? "Vaga guardada" : "Vaga segura por 48 horas"); if (!fixa) openRsMsg(row); });
   });
 }
 function rsLanca(r, tipo, valor, desc) { return ctNovo("gastos", { tipo: tipo, descricao: desc, valor: valor, data: tI(), categoria: "Reservas", uso: "trabalho" }); }
@@ -547,6 +560,8 @@ function rsAcao(a, r) {
   if (a === "nova") { openReserva(null); return; } if (!r) return;
   if (a === "libera" && r.pago_em && Number(r.valor)) a = "desiste"; /* já pagou: devolve antes de liberar */
   if (a === "msg") openRsMsg(r);
+  else if (a === "sai") { closeSheet(); rsSalva(r, { status: "expirada" }, "Saiu da lista"); }
+  else if (a === "segura") rsSalva(r, { status: "aguardando", valor: SINAL, prazo: new Date(Date.now() + 48 * 36e5).toISOString(), avisado: false, avisar_em: null }, "Vaga segura por 48 horas").then(function () { openRsMsg(r); });
   else if (a === "mais") rsSalva(r, { prazo: new Date(Date.now() + 24 * 36e5).toISOString(), avisado: false }, "Mais 24 horas");
   else if (a === "libera") { closeSheet(); rsSalva(r, { status: "expirada" }, "Vaga liberada").then(function () { openRsMsg(r); }); }
   else if (a === "contrato" || a === "pago") {
