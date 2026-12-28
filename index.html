@@ -288,6 +288,16 @@ html[data-lado="c"] .so-a:not(.so-c), html:not([data-lado="c"]) .so-c:not(.so-a)
 .lado button:hover { border-color: var(--paper); color: var(--paper); }
 .lado button[aria-pressed="true"] { background: rgba(59,130,246,.14); border-color: var(--yellow); color: var(--paper); box-shadow: inset 0 0 0 1px var(--yellow); }
 @media (max-width: 560px) { .lado { padding: 8px; gap: 8px; } .lado > span { display: none; } .lado .opts { flex-basis: 100%; } .lado button { padding: 10px 12px; font-size: .88rem; } .lado button small { display: none; } }
+.turmas { margin-top: 16px; background: var(--panel, #181815); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.turmas h3 { font-family: var(--display); font-size: 1.05rem; margin: 0 0 4px; }
+.turmas p { margin: 0; font-size: .9rem; color: var(--muted); }
+.turmas p b { color: var(--orange); }
+.tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 32px; margin-top: 10px; }
+.tu { border-top: 1px solid var(--line); padding: 14px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; }
+.tu strong { font-family: var(--display); font-size: 1rem; }
+.tu span { grid-column: 1; font-size: .86rem; color: var(--muted); }
+.tu .ok { color: var(--orange); font-weight: 600; }
+.tu a { grid-column: 2; grid-row: 1 / span 4; font-size: .9rem; font-weight: 600; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; padding: 10px 0; }
 .kit { margin-top: 16px; background: transparent; border: 1px dashed var(--line); border-radius: 14px; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 22px; align-items: center; }
 @media (max-width: 760px) { .kit { grid-template-columns: minmax(0, 1fr); } }
 .kit h3 { font-family: var(--display); font-size: 1.05rem; margin: 0 0 4px; }
@@ -508,6 +518,11 @@ footer .slogan span { color: var(--yellow); }
     <h2 id="t-planos">Escolha o ritmo da sua mentoria</h2>
     <p class="sub">Quanto mais sessões, menor o valor por hora. No trimestral, a economia chega a 31% em relação às sessões avulsas.</p>
     <div class="plans" id="plans"></div>
+    <div class="turmas" id="turmas">
+      <h3>Próximas turmas da Intensiva Trimestral</h3>
+      <p>São só 3 vagas por trimestre. A reserva é feita com um sinal de <b>R$&nbsp;150</b>, descontado da 1ª parcela.</p>
+      <div class="tgrid" id="tgrid"></div>
+    </div>
     <div class="kit" id="kit">
       <div>
         <h3>Ainda não é a hora da mentoria? Comece pelo Kit de Largada · <b>R$&nbsp;300</b></h3>
@@ -519,7 +534,7 @@ footer .slogan span { color: var(--yellow); }
     <details class="cond">
       <summary>Condições do plano trimestral</summary>
       <ul>
-        <li>O valor de R$ 450 no 1º mês vale somente dentro do contrato trimestral completo (3 meses, 12 sessões).</li>
+        <li>O valor de R$ 450 no 1º mês vale até a turma de fevereiro de 2027 e somente dentro do contrato trimestral completo (3 meses, 12 sessões). Da turma de maio em diante, são R$ 500 no 1º mês e R$ 650 nos meses 2 e 3, ou R$ 1.675 à vista.</li>
         <li>O 1º mês é pago antes da primeira sessão. Os meses 2 e 3 custam R$ 600 cada, ou tudo à vista no Pix por R$ 1.535.</li>
         <li>Em caso de desistência antes do fim do contrato, o 1º mês deixa de ser promocional e as sessões já realizadas passam a ser cobradas pelo Pacote Mensal (R$ 165 por sessão).</li>
       </ul>
@@ -565,11 +580,12 @@ footer .slogan span { color: var(--yellow); }
       <details><summary>Você posta por mim?</summary><p>Não. A mentoria é para você ganhar autonomia: a publicação fica com você, e eu ensino, reviso e acompanho cada etapa.</p></details>
       <details><summary>Como são as sessões?</summary><p>Online, com 1 hora de duração, em horário combinado. Entre uma sessão e outra você pode tirar dúvidas por mensagem.</p></details>
       <details><summary>Qual plano devo escolher?</summary><p>O Kit de Largada entrega os materiais do começo da mentoria, sem sessões. A Sessão Avulsa resolve uma dúvida pontual. O Pacote Mensal mantém um acompanhamento semanal. A Intensiva Trimestral é para quem quer reestruturar o perfil do zero, com tempo para testar e medir. Para a maioria dos perfis, eu recomendo começar pela Intensiva Trimestral: 3 meses é o tempo que leva para testar formatos e medir resultado.</p></details>
+      <details><summary>Como funciona a reserva de vaga?</summary><p>Você escolhe a turma da Intensiva Trimestral, assina um termo de uma página e paga um sinal de R$ 150 por Pix, em até 48 horas. O valor é descontado da 1ª parcela. Se desistir em até 7 dias da assinatura, recebe tudo de volta; depois disso, 50%. Se eu não conseguir começar na data combinada, devolvo 100%. A devolução é feita em até 5 dias úteis. Entrar na lista é grátis, mas não garante vaga.</p></details>
       <details><summary>E se eu não tiver tempo para postar?</summary><p>A grade é montada em cima da sua rotina, e não o contrário. Se você tem pouco tempo, a gente começa com menos posts por semana e formatos rápidos de gravar (reação à notícia, bastidor, opinião em 30 segundos) e aumenta quando o ritmo estiver firme.</p></details>
       <details><summary>Funciona para quem não está na TV ou é freelancer?</summary><p>Sim. Para quem é freelancer ou está fora de uma emissora, o Instagram costuma pesar ainda mais: é a vitrine para conseguir trabalhos, eventos e parcerias. O diagnóstico mostra o que destacar no seu caso.</p></details>
       <details><summary>Em quanto tempo vejo resultado?</summary><p>As primeiras mudanças (bio, destaques, grade e formatos) entram já nas primeiras semanas. Os números de alcance e seguidores dependem da constância e do ponto de partida de cada perfil, por isso o trimestral tem 3 meses: é o tempo para testar, medir e repetir o que funciona. Não prometo número de seguidores.</p></details>
       <details><summary>E se eu precisar parar no meio?</summary><p>No Pacote Mensal, basta não renovar no mês seguinte. No trimestral, as sessões já feitas passam a ser cobradas pelo valor do Pacote Mensal (R$ 165 por sessão), como está nas condições do plano. Remarcações de sessão podem ser feitas com 24 horas de antecedência.</p></details>
-      <details><summary>Como funciona o pagamento?</summary><p>Via Pix, combinado pelo WhatsApp depois da nossa conversa e da assinatura do contrato. No trimestral, você pode pagar mês a mês (R$ 450, depois R$ 600 e R$ 600) ou tudo à vista por R$ 1.535.</p></details>
+      <details><summary>Como funciona o pagamento?</summary><p>Via Pix, combinado pelo WhatsApp depois da nossa conversa e da assinatura do contrato. No trimestral, você pode pagar mês a mês ou tudo à vista. Até a turma de fevereiro: R$ 450, depois R$ 600 e R$ 600, ou R$ 1.535 à vista. Da turma de maio em diante: R$ 500, depois R$ 650 e R$ 650, ou R$ 1.675 à vista.</p></details>
     </div>
   </section>
 
@@ -616,7 +632,7 @@ footer .slogan span { color: var(--yellow); }
       items: ["Uma dúvida pontual resolvida", "Revisão de bio, roteiro ou estratégia"] },
     { name: "Pacote Mensal", meta: "4 sessões/mês", price: 660, unit: "/mês", sessions: 4, total: 660, ex: "mensal",
       items: ["R$ 165 por sessão", "Acompanhamento semanal", "Suporte por mensagem"] },
-    { name: "Intensiva Trimestral", meta: "3 meses · 12 sessões", price: 450, unit: "no 1º mês", sessions: 12, total: 1650, best: true, ex: "trimestral", vagas: 2, prox: "Próxima turma: R$ 1.800 (R$ 500 + 650 + 650) ou R$ 1.675 à vista. Quem está na lista de espera é chamado primeiro.",
+    { name: "Intensiva Trimestral", meta: "3 meses · 12 sessões", price: 450, unit: "no 1º mês", sessions: 12, total: 1650, best: true, ex: "trimestral", vagas: 2, nota: "Valor válido até a turma de fevereiro. Turmas de maio em diante: R$ 500 no 1º mês e R$ 650 nos meses 2 e 3, ou R$ 1.675 à vista.", prox: "Próxima turma: R$ 1.800 (R$ 500 + 650 + 650) ou R$ 1.675 à vista. Quem está na lista de espera é chamado primeiro.",
       items: ["Depois R$ 600/mês", "Total: R$ 1.650 (R$ 137,50 por sessão)", "Ou R$ 1.535 à vista no Pix (-7%)", "Reestruturação completa do perfil", "Mídia kit em PDF para enviar a marcas"] }
   ];
   function brl(v) { return "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
@@ -638,12 +654,27 @@ footer .slogan span { color: var(--yellow); }
       "<h3>" + p.name + selo(p.vagas) + "</h3>" +
       '<span class="meta">' + p.meta + "</span>" +
       '<div class="price">' + brl(p.price) + " <small>" + p.unit + "</small></div>" +
-      (esgotado(p.vagas) && p.prox ? '<p class="prox">' + p.prox + "</p>" : "") +
+      (esgotado(p.vagas) && p.prox ? '<p class="prox">' + p.prox + "</p>" : p.nota ? '<p class="prox">' + p.nota + "</p>" : "") +
       "<ul>" + p.items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + "</ul>" +
       (save > 0 ? '<div class="save">Economia de ' + brl(save) + " (" + Math.round(save / full * 100) + "%) frente a " + p.sessions + " sessões avulsas</div>" : "") +
       '<button type="button" class="exl" data-ex="exemplo-' + p.ex + '.webp" data-ext="Exemplo do plano ' + p.name + '">Ver exemplo</button>' +
       botao(p.best ? "btn-primary" : "btn-ghost", "whatsapp-plano", "Quero este plano", "Oi, Gabriel! Quero saber mais sobre o plano " + p.name + " da mentoria.", "plano " + p.name, p.vagas);
     plansEl.appendChild(el);
+  });
+
+  /* ---------- turmas da Trimestral (28/12/2026) ----------
+     vagas = as que restam à venda; abre = 60 dias antes. O status muda sozinho pela data. */
+  var TURMAS = [
+    { mes: "Fevereiro", de: "2027-02-01", quando: "01/02 a 30/04/2027", abre: "2026-12-03", abreTxt: "03/12", preco: "R$ 450 + 600 + 600", vagas: 2 },
+    { mes: "Maio", de: "2027-05-03", quando: "03/05 a 31/07/2027", abre: "2027-03-04", abreTxt: "04/03", preco: "R$ 500 + 650 + 650", vagas: 3 },
+    { mes: "Agosto", de: "2027-08-02", quando: "02/08 a 31/10/2027", abre: "2027-06-03", abreTxt: "03/06", preco: "R$ 500 + 650 + 650", vagas: 3 },
+    { mes: "Novembro", de: "2027-11-01", quando: "01/11/2027 a 31/01/2028", abre: "2027-09-02", abreTxt: "02/09", preco: "R$ 500 + 650 + 650", vagas: 3 }
+  ], tg = document.getElementById("tgrid"), dH = new Date(), hojeT = dH.getFullYear() + "-" + ("0" + (dH.getMonth() + 1)).slice(-2) + "-" + ("0" + dH.getDate()).slice(-2);
+  if (tg) TURMAS.filter(function (t) { return t.de >= hojeT; }).forEach(function (t) {
+    var ab = t.abre <= hojeT && t.vagas > 0, m = t.mes.toLowerCase(), el = document.createElement("div");
+    el.className = "tu";
+    el.innerHTML = "<strong>" + t.mes + "</strong><span>" + t.quando + "</span><span>" + t.preco + '</span><span class="' + (ab ? "ok" : "") + '">' + (t.vagas <= 0 ? "Turma cheia" : ab ? t.vagas + (t.vagas === 1 ? " vaga aberta" : " vagas abertas") : "Reservas a partir de " + t.abreTxt) + '</span><a target="_blank" rel="noopener noreferrer" data-ev="' + (ab ? "whatsapp-turma" : "whatsapp-espera") + '" href="https://wa.me/' + PHONE + "?text=" + encodeURIComponent(ab ? "Oi, Gabriel! Quero reservar uma vaga na turma de " + m + " da Intensiva Trimestral." : "Oi, Gabriel! Quero entrar na lista da turma de " + m + " da Intensiva Trimestral.") + '">' + (ab ? "Reservar vaga" : "Entrar na lista") + "</a>";
+    tg.appendChild(el);
   });
 
   /* ---------- radar de pauta ---------- */
