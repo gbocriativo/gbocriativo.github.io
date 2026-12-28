@@ -9,7 +9,7 @@ var SITE = "https://gbocriativo.github.io/";
 var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
 
 /* ---------- estado ---------- */
-var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
+var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
@@ -166,7 +166,7 @@ function abreCompartilhado(cp) {
 /* ---------- dados ---------- */
 function cacheKey() { return "gbo-cache-" + (user ? user.id : ""); }
 function saveCache() { try { localStorage.setItem(cacheKey(), JSON.stringify(D)); } catch (e) {} }
-function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "kpis_mes", "reservas", "evolucao", "leads", "radares", "escalas", "gastos", "contas_fixas", "financiamentos", "compras"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
+function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "kpis_mes", "reservas", "documentos", "evolucao", "leads", "radares", "escalas", "gastos", "contas_fixas", "financiamentos", "compras"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
 function load() {
   return envia().then(function () { return Promise.all([
     sb.from("config").select("*").maybeSingle(),
@@ -187,9 +187,10 @@ function load() {
     sb.from("financiamentos").select("*").order("criado_em"),
     sb.from("compras").select("*").order("criado_em"),
     sb.from("kpis_mes").select("*").order("mes"),
-    sb.from("reservas").select("*").order("criado_em")
+    sb.from("reservas").select("*").order("criado_em"),
+    sb.from("documentos").select("*").order("criado_em")
   ]); }).then(function (r) {
-    ["gastos", "contas_fixas", "financiamentos", "compras", "kpis_mes", "reservas"].forEach(function (k, i) { var x = r[13 + i]; D[k] = x && !x.error ? x.data || [] : D[k] || []; });
+    ["gastos", "contas_fixas", "financiamentos", "compras", "kpis_mes", "reservas", "documentos"].forEach(function (k, i) { var x = r[13 + i]; D[k] = x && !x.error ? x.data || [] : D[k] || []; });
     D.escalas = r[12] && !r[12].error ? r[12].data || [] : D.escalas || [];
     D.radares = r[11] && !r[11].error ? r[11].data || [] : D.radares || []; r = r.slice(0, 11);
     var err = r.filter(function (x) { return x.error; })[0]; if (err) throw err.error;
@@ -533,7 +534,7 @@ var RS_T = { lista: "Entrou na lista", abriu: "Reservas abertas", fechou: "Segur
 function rsSalva(r, d, msg) { Object.assign(r, d); saveCache(); render(); return grava({ t: "update", col: "reservas", id: r.id, data: d }).then(function (x) { if (!x.ok) { toast("Não salvou. Tente de novo."); load(); } else if (msg) toast(msg); }); }
 function openRsMsg(r) {
   var m = rsMsgs(r), l = rsPagina(r); if (!l.length) { toast("Vaga combinada: sem mensagem pronta"); return; }
-  sheet('<h2>Mensagem · ' + esc(first(r.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' + l.map(function (k) { return '<p style="margin:14px 0 6px"><b>' + RS_T[k] + '</b></p><p class="sub" style="white-space:pre-line">' + esc(m[k]) + '</p><button class="sm p" data-rscopy="' + k + '" data-id="' + r.id + '">Copiar</button>'; }).join(""));
+  sheet('<h2>Mensagem · ' + esc(first(r.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' + l.map(function (k) { return '<p style="margin:14px 0 6px"><b>' + RS_T[k] + '</b></p><p class="sub" style="white-space:pre-line">' + esc(m[k]) + '</p><button class="sm p" data-rscopy="' + k + '" data-id="' + r.id + '">Copiar</button>' + (k === "fechou" || k === "contrato" ? docBotaoModelo(k === "contrato" || !r.turma ? "modelo_contrato" : "modelo_termo") : ""); }).join(""));
 }
 function openReserva(r) {
   var hj = tI(), ops = TURMAS.filter(function (t) { return t.ini >= hj || (r && r.turma === t.ini); });
@@ -541,7 +542,7 @@ function openReserva(r) {
     '<div class="f"><label for="rs-t">Quando começa</label><select id="rs-t"' + (r ? " disabled" : "") + '><option value="">Agora (contrato + 1ª parcela)</option>' + ops.map(function (t) { var l = rsLivres(t, r && r.id), fe = t.abre > hj; return '<option value="' + t.ini + '"' + (r && r.turma === t.ini ? " selected" : "") + (!r && (l <= 0 || fe) ? "" : "") + ">" + turmaNome(t.ini) + " · " + fmtDY(t.ini) + (l <= 0 ? " · cheia, só lista" : fe ? " · lista (abre " + fmtD(t.abre) + ")" : " · " + plural(l, "vaga", "vagas")) + "</option>"; }).join("") + "</select></div>" +
     (r ? "" : '<label style="display:flex;gap:10px;align-items:center;color:var(--paper);font-size:.9rem"><input type="checkbox" id="rs-f" style="width:22px;min-height:22px"> Vaga já combinada, sem sinal nem prazo</label>') +
     '<div class="f"><label for="rs-o">Anotações</label><textarea id="rs-o">' + esc(r && r.notas || "") + '</textarea></div><p class="sub" id="rs-i"></p><button class="p" type="submit">' + (r ? "Salvar" : "Segurar por 48 horas") + "</button>" +
-    (r && r.status === "reservada" ? '<button type="button" data-rs="desiste" data-id="' + r.id + '">A pessoa desistiu</button><button type="button" data-rs="naoinicia" data-id="' + r.id + '">Eu não vou conseguir iniciar</button>' : "") + (r && r.status === "lista" ? '<button type="button" data-rs="sai" data-id="' + r.id + '">Tirar da lista</button>' : "") + (r && r.status === "aguardando" ? '<button type="button" data-rs="' + (r.pago_em || r.contrato_em ? "desiste" : "libera") + '" data-id="' + r.id + '">A pessoa desistiu</button>' : "") + "</form>");
+    (r && r.status !== "lista" ? docsDaReserva(r) : "") + (r && r.status === "reservada" ? '<button type="button" data-rs="desiste" data-id="' + r.id + '">A pessoa desistiu</button><button type="button" data-rs="naoinicia" data-id="' + r.id + '">Eu não vou conseguir iniciar</button>' : "") + (r && r.status === "lista" ? '<button type="button" data-rs="sai" data-id="' + r.id + '">Tirar da lista</button>' : "") + (r && r.status === "aguardando" ? '<button type="button" data-rs="' + (r.pago_em || r.contrato_em ? "desiste" : "libera") + '" data-id="' + r.id + '">A pessoa desistiu</button>' : "") + "</form>");
   function soLista() { var t = turmaDe($("rs-t").value); return !!t && !$("rs-f").checked && !rsAberta(t); }
   function info() { if (r) { $("rs-i").textContent = [r.contrato_em ? "Assinou em " + fmtD(r.contrato_em) : "", r.pago_em ? "Pagou em " + fmtD(r.pago_em) : ""].filter(Boolean).join(" · "); return; } var f = $("rs-f").checked, t = $("rs-t").value; $("f-rs").querySelector("[type=submit]").textContent = f ? "Guardar a vaga" : soLista() ? "Colocar na lista" : "Segurar por 48 horas"; $("rs-i").textContent = f ? "" : soLista() ? "Sem custo e sem garantia de vaga. " + (rsFila(t).length ? plural(rsFila(t).length, "pessoa está", "pessoas estão") + " na frente." : "Será a 1ª pessoa da lista.") : t ? "Sinal de " + brl(SINAL) + ", descontado da 1ª parcela." : "Sem sinal: a vaga é garantida com o contrato e a 1ª parcela."; }
   $("f-rs").addEventListener("change", info); info();
@@ -576,6 +577,67 @@ function rsAcao(a, r) {
   }
   else if (a === "devolvi") { rsLanca(r, "saida", Number(r.devolver), "Devolução do sinal · " + r.nome); rsSalva(r, { devolvido_em: tI() }, "Devolução registrada"); }
   else if (a === "cliente") openCliente(null, "novo", { nome: r.nome, handle: r.handle, whatsapp: r.whatsapp, notas: r.notas, _rs: r });
+}
+/* ---------- contratos e documentos (28/12/2026) ----------
+   Arquivos no bucket privado "documentos" (<uid>/<id>.<ext>): modelos em branco (contrato e termo) e os assinados de cada cliente ou reserva. */
+var DOC_T = { modelo_contrato: "Contrato da mentoria", modelo_termo: "Termo de reserva de vaga", contrato: "Contrato", termo: "Termo de reserva", outro: "Documento" }, DOCF = {};
+function docModelo(t) { return D.documentos.filter(function (d) { return d.tipo === t; }).pop(); }
+function rowDoc(d) { return '<div class="row"><div class="m" data-doc="ver" data-id="' + d.id + '" style="cursor:pointer"><b>' + esc(DOC_T[d.tipo]) + "</b><p>" + esc(d.nome) + " · " + fmtDY(dLocal(d.criado_em)) + '</p></div><div class="e"><button class="sm" data-doc="ver" data-id="' + d.id + '">Abrir</button></div></div>'; }
+function cardDocs(c) {
+  var l = D.documentos.filter(function (d) { return d.cliente_id === c.id; });
+  return '<section class="card"><h2>Contratos e <em>documentos</em> <button class="sm" data-doc="novo" data-c="' + c.id + '">+ Anexar</button></h2>' + (l.length ? l.map(rowDoc).join("") : '<p class="sub">Guarde aqui o contrato assinado de ' + esc(first(c.nome)) + ". Fica só no seu banco privado.</p>") + "</section>";
+}
+function cardModelos() {
+  return '<section class="card"><h2>Modelos de <em>contrato</em></h2><p class="sub" style="margin-top:0">Os arquivos em branco, prontos para enviar.</p>' + ["modelo_contrato", "modelo_termo"].map(function (t) {
+    var d = docModelo(t);
+    return '<div class="row"><div class="m"><b>' + DOC_T[t] + "</b><p>" + (d ? esc(d.nome) + " · " + fmtDY(dLocal(d.criado_em)) : "Ainda sem arquivo") + '</p></div><div class="e" style="flex-direction:row;flex-wrap:nowrap">' + (d ? '<button class="sm p" data-doc="envia" data-id="' + d.id + '">Enviar</button><button class="sm" data-doc="modelo" data-t="' + t + '">Trocar</button>' : '<button class="sm p" data-doc="modelo" data-t="' + t + '">+ PDF</button>') + "</div></div>";
+  }).join("") + "</section>";
+}
+function docBotaoModelo(t) { var d = docModelo(t); return d ? ' <button class="sm" data-doc="envia" data-id="' + d.id + '">Enviar ' + (t === "modelo_termo" ? "o termo" : "o contrato") + " (PDF)</button>" : '<p class="sub" style="margin-top:8px">Coloque o PDF em Mensagens › Modelos de contrato para enviar daqui.</p>'; }
+function docsDaReserva(r) { var l = D.documentos.filter(function (d) { return d.reserva_id === r.id; }); return l.map(rowDoc).join("") + '<button type="button" data-doc="reserva" data-id="' + r.id + '">' + (l.length ? "Anexar outro documento" : "Anexar " + (r.turma ? "o termo" : "o contrato") + " assinado") + "</button>"; }
+function docEscolhe(row, antes) {
+  if (precisaRede()) return;
+  var inp = document.createElement("input"); inp.type = "file"; inp.accept = /^modelo/.test(row.tipo) ? "application/pdf" : "application/pdf,image/jpeg,image/png,image/webp"; docEscolhe.i = inp;
+  inp.addEventListener("change", function () {
+    var f = inp.files[0]; if (!f) return; var ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" }[f.type];
+    if (!ext || (/^modelo/.test(row.tipo) && ext !== "pdf")) { toast(/^modelo/.test(row.tipo) ? "O modelo precisa ser um PDF" : "Use um PDF ou uma imagem"); return; } if (f.size > 10485760) { toast("O arquivo passa de 10 MB"); return; }
+    var id = novoId(), arq = user.id + "/" + id + "." + ext, d = Object.assign({ id: id, owner: user.id, nome: f.name.slice(0, 120), arquivo: arq, criado_em: new Date().toISOString() }, row); toast("Enviando o arquivo…");
+    sb.storage.from("documentos").upload(arq, f, { contentType: f.type }).then(function (r) {
+      if (r.error) { toast("Não enviou. Tente de novo."); return; }
+      return sb.from("documentos").insert(d).then(function (x) {
+        if (x.error) { sb.storage.from("documentos").remove([arq]); toast("Não salvou. Tente de novo."); return; }
+        D.documentos.push(d); if (antes) docApaga(antes, true); saveCache(); render();
+        if (row.reserva_id) { var rr = find("reservas", row.reserva_id); if (rr) openReserva(rr); } else if (det) openDetalhe(det, true);
+        toast("Arquivo guardado");
+      });
+    }).catch(function () { toast("Não enviou. Tente de novo."); });
+  });
+  inp.click();
+}
+function docApaga(d, quieto) { return sb.from("documentos").delete().eq("id", d.id).then(function (x) { if (x.error) { if (!quieto) toast("Não apagou. Tente de novo."); return; } sb.storage.from("documentos").remove([d.arquivo]); D.documentos = D.documentos.filter(function (y) { return y.id !== d.id; }); saveCache(); if (!quieto) { closeSheet(); toast("Documento apagado"); } render(); }); }
+function docBaixa(d) {
+  if (DOCF[d.id]) return Promise.resolve(DOCF[d.id]); if (precisaRede()) return Promise.resolve(null);
+  return sb.storage.from("documentos").download(d.arquivo).then(function (r) { if (r.error || !r.data) { toast("Não consegui abrir o arquivo"); return null; } DOCF[d.id] = new File([r.data], d.nome, { type: r.data.type || (/\.pdf$/.test(d.arquivo) ? "application/pdf" : "image/jpeg") }); return DOCF[d.id]; });
+}
+function docEnvia(d) {
+  if (!DOCF[d.id]) toast("Preparando o arquivo…");
+  docBaixa(d).then(function (f) {
+    if (!f) return;
+    if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: d.nome }).catch(function (e) { if (e && e.name === "NotAllowedError") toast("Arquivo pronto: toque em Enviar de novo"); });
+    else { var a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = d.nome; document.body.appendChild(a); a.click(); a.remove(); toast("Arquivo baixado"); }
+  });
+}
+function docVer(d) {
+  sheet('<h2>' + esc(DOC_T[d.tipo]) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub">' + esc(d.nome) + " · " + fmtDY(dLocal(d.criado_em)) + '</p><div id="dc-v"><p class="sub">Abrindo…</p></div><button data-doc="envia" data-id="' + d.id + '">Compartilhar</button><button class="danger" data-doc="apaga" data-id="' + d.id + '">Apagar documento</button>');
+  docBaixa(d).then(function (f) { var v = $("dc-v"); if (!v) return; if (!f) { v.innerHTML = '<p class="empty">Não consegui abrir o arquivo.</p>'; return; } var u = URL.createObjectURL(f); v.innerHTML = /\.pdf$/.test(d.arquivo) ? '<a class="btn p" href="' + u + '" target="_blank" rel="noopener">Abrir o PDF</a>' : '<img src="' + u + '" alt="Documento" style="width:100%;border-radius:10px">'; });
+}
+function docAcao(a, ds, el) {
+  var d = ds.id && find("documentos", ds.id);
+  if (a === "novo") docEscolhe({ tipo: "contrato", cliente_id: ds.c });
+  else if (a === "modelo") docEscolhe({ tipo: ds.t }, docModelo(ds.t));
+  else if (a === "reserva") { var r = find("reservas", ds.id); if (r) docEscolhe({ tipo: r.turma ? "termo" : "contrato", reserva_id: r.id }); }
+  else if (d && a === "ver") docVer(d); else if (d && a === "envia") docEnvia(d);
+  else if (d && a === "apaga") { if (precisaRede()) return; if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; } docApaga(d); }
 }
 /* ---------- recibos e comprovantes (27/12/2026) ----------
    Comprovante do Pix no bucket privado "comprovantes" (<uid>/<pagamento>-<hora>.<ext>); recibo em PDF feito no aparelho.
@@ -1059,7 +1121,7 @@ function openDetalhe(id, keepScroll) {
   }
   hF += '<section class="card"><h2>Parcelas <small>' + brl(pg.filter(function (p) { return p.status !== "pago"; }).reduce(function (a, p) { return a + Number(p.valor); }, 0)) + " em aberto</small></h2>" + (pg.length ? pg.map(function (p) { return p.status === "pago" ? '<div class="row"><span class="cd">' + fmtD(p.vencimento) + '</span><div class="m"><b>' + brl(p.valor) + "</b><p>" + esc(p.descricao || "") + (p.pago_em ? " · pago " + fmtD(p.pago_em) : "") + '</p></div><span class="chip g">pago</span></div>' : rowParcela(p); }).join("") : '<p class="sub">Nenhuma parcela.</p>') + '<button style="width:100%;margin-top:8px" data-pnew="' + c.id + '">+ Parcela</button></section>';
   if (c.asana_projeto && AS.ok !== false) { asanaProjeto(c.asana_projeto); var ap = AS.proj[c.asana_projeto] || {}; hM += '<section class="card"><h2>Asana <small>' + (ap.carregando ? "carregando…" : plural((ap.tarefas || []).length, "tarefa aberta", "tarefas abertas")) + "</small></h2>" + ((ap.tarefas || []).length ? ap.tarefas.slice(0, 10).map(rowTarefa).join("") : ap.carregando ? "" : '<p class="sub">Nenhuma tarefa aberta.</p>') + "</section>"; }
-  hM += cardEscala(c);
+  hM += cardDocs(c) + cardEscala(c);
   hM += '<section class="card"><h2>Mensagens <em>prontas</em></h2><div style="display:grid;gap:8px"><button data-kit="' + c.id + '">Proposta de renovação (com resultados)</button>' + (ment ? '<button data-cmsg="depo" data-id="' + c.id + '">Copiar pedido de depoimento' + (c.depoimento_pedido ? " (pedido " + fmtD(c.depoimento_pedido) + ")" : "") + '</button><button data-cmsg="boas" data-id="' + c.id + '">Copiar boas-vindas</button>' : "") + "</div></section>";
   if (c.notas) hM += '<section class="card"><h2>Anotações</h2><p class="msg">' + esc(c.notas) + "</p></section>";
   var hR = cardCiclo(c);
@@ -1125,7 +1187,7 @@ function openCliente(c, modo, prosp) {
       var cli = x.data, pags = r.parcelas.map(function (p) { return { cliente_id: cli.id, valor: p[0], vencimento: p[1], descricao: p[2], status: "pendente" }; });
       return (pags.length ? sb.from("pagamentos").insert(pags) : Promise.resolve({})).then(function (y) {
         if (y.error) toast("Cliente salvo, mas as parcelas não: " + y.error.message);
-        if (rsv) return sb.from("reservas").update({ status: "cliente", cliente_id: cli.id }).eq("id", rsv.id);
+        if (rsv) return sb.from("reservas").update({ status: "cliente", cliente_id: cli.id }).eq("id", rsv.id).then(function () { return sb.from("documentos").update({ cliente_id: cli.id }).eq("reserva_id", rsv.id); });
         return prosp ? sb.from("prospects").update({ cliente_id: cli.id, etapa: "fechou" }).eq("id", prosp.id) : null;
       }).then(function () { return load(); }).then(function () { openDetalhe(cli.id); toast(novo ? "Cliente cadastrado com " + plural(pags.length, "parcela", "parcelas") : "Renovado até " + fmtDY(r.fim)); gol(novo ? "Cliente novo · " + first(cli.nome) : "Renovação · " + first(cli.nome), brl(mrr()) + " / " + brl(cfg("meta_mensal", 4000)), "Por mês"); });
     });
@@ -1574,6 +1636,7 @@ V.msgs = function () {
   var h = '<h1>Mensagens</h1><div class="f"><label for="lk-nome">Nome da pessoa (entra no "Oi, …")</label><input id="lk-nome" placeholder="Ex.: Ana" value="' + esc(ui.lkNome || "") + '" autocomplete="off"></div>';
   h += cardHorarios();
   grupos.forEach(function (g) { h += '<section class="card"><h2>' + g[0] + "</h2>" + g[1].map(function (m) { return '<div class="row"><div class="m"><b>' + esc(m[1]) + '</b><p class="clip">' + esc(m[2].replace(/\n+/g, " · ")) + '</p></div><button class="sm" data-lk="' + m[0] + '">Copiar</button></div>'; }).join("") + "</section>"; });
+  h += cardModelos();
   h += '<section class="card"><h2>Meus <em>links</em></h2>' + [["Página da mentoria", L.mentoria], ["Diagnóstico", L.mentoria.replace(/\/?$/, "/") + "#diagnostico"], ["Portfólio", L.portfolio], ["Instagram", L.instagram]].filter(function (x) { return x[1]; }).map(function (x) { return '<div class="row"><div class="m"><b>' + x[0] + '</b><p>' + esc(x[1].replace(/^https?:\/\//, "")) + '</p></div><button class="sm" data-lkurl="' + esc(x[1]) + '">Copiar</button></div>'; }).join("") + (L.contrato ? '<div class="row"><div class="m"><b>Contratos (Drive)</b><p>Modelo da mentoria em PDF preenchível e Word</p></div><button class="sm p" data-lkopen="' + esc(L.contrato) + '">Abrir</button></div>' : "") + (L.whatsapp ? '<div class="row"><div class="m"><b>WhatsApp</b><p>' + esc(L.whatsapp) + '</p></div><button class="sm" data-lkurl="' + esc(L.whatsapp) + '">Copiar</button></div>' : "") + "</section>";
   return h;
 };
@@ -2321,7 +2384,7 @@ function ckToggle(k) {
   saveCache(); grava({ t: "upsert", col: "checklist", data: { owner: user.id, dia: dI, itens: row.itens }, onConflict: "owner,dia" }).then(function (r) { if (!r.ok) { toast("Não salvou"); load(); } });
 }
 document.addEventListener("click", function (e) {
-  var el = e.target.closest("button,[data-rsedit],[data-open],[data-cli],[data-vedit],[data-kedit],[data-eedit],[data-gs],[data-ctg],[data-ctfixa],[data-ctfin],[data-ctcomp]"); if (!el) return;
+  var el = e.target.closest("button,[data-doc],[data-rsedit],[data-open],[data-cli],[data-vedit],[data-kedit],[data-eedit],[data-gs],[data-ctg],[data-ctfixa],[data-ctfin],[data-ctcomp]"); if (!el) return;
   if (ctClique(el.dataset, el)) return;
   if (el.dataset.gs) { abreBusca(el.dataset.gs, el.dataset.gid); return; }
   if (el.tagName === "BUTTON" && el.dataset.open) { var po = find("prospects", el.dataset.open); if (po) openProspect(po); return; }
@@ -2366,6 +2429,7 @@ document.addEventListener("click", function (e) {
   if (ds.knew) { openKpi(null, null, ui.resMes); return; }
   if (ds.knewc) { openKpi(null, ds.knewc); return; }
   if (ds.ccopy) { var cc3 = find("clientes", ds.ccopy); if (cc3) copy(textoCiclo(cc3, true).join("\n"), "Resumo copiado"); return; }
+  if (ds.doc) { docAcao(ds.doc, ds, el); return; }
   if (ds.rs) { rsAcao(ds.rs, ds.id && find("reservas", ds.id)); return; }
   if (ds.rscopy) { var rq = find("reservas", ds.id); if (rq) copy(rsMsgs(rq)[ds.rscopy], "Mensagem copiada"); return; }
   if (ds.rsedit) { var re = find("reservas", ds.rsedit); if (re) openReserva(re); return; }
