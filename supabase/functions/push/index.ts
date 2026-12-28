@@ -199,6 +199,12 @@ async function resumo(owner: string) {
       else if (d < 0) linhas.push(`Parcela atrasada: ${cli?.nome ?? "cliente"} · ${brl(Number(p.valor))}`);
     }
   }
+  const { data: rv } = await db.from("reservas").select("*").eq("owner", owner).in("status", ["aguardando", "desistiu"]);
+  for (const r of rv ?? []) {
+    const n = r.nome.split(" ")[0];
+    if (r.status === "aguardando" && r.prazo) linhas.push(Date.parse(r.prazo) <= Date.now() ? `Reserva de ${n}: prazo vencido` : `Reserva de ${n}: vence ${diaBR(r.prazo) === t ? "hoje" : "amanhã"} às ${horaBR(r.prazo)}`);
+    if (r.status === "desistiu" && Number(r.devolver) > 0 && !r.devolvido_em) linhas.push(`Devolver ${brl(Number(r.devolver))} para ${n} até ${r.devolver_ate.slice(8, 10)}/${r.devolver_ate.slice(5, 7)}`);
+  }
   if (cfg?.push_contas !== false) linhas.push(...await contasLinhas(owner, t));
   if (c.push_datas) {
     for (const x of cs ?? []) {
@@ -283,6 +289,13 @@ Deno.serve(async (req) => {
           enviados += await sendTo(s.owner, { title: `Mentoria às ${horaBR(s.inicio)} · ${nome.split(" ")[0]}`, body: `Começa em ${min >= 55 ? "1 hora" : min + " min"}. Abra o app para ver as anotações da última sessão.`, url: "./#clientes", tag: "sessao-" + s.id });
         }
         await db.from("sessoes").update({ avisado: true }).eq("id", s.id);
+      }
+      // reservas de vaga: prazo de 48 h vencido sem assinatura ou pagamento
+      const { data: rs } = await db.from("reservas").select("*").eq("status", "aguardando").eq("avisado", false).lte("prazo", new Date(agora).toISOString());
+      for (const r of rs ?? []) {
+        const falta = [r.contrato_em ? "" : "assinar", r.pago_em ? "" : "pagar"].filter(Boolean).join(" e ");
+        enviados += await sendTo(r.owner, { title: `Prazo da vaga venceu · ${r.nome.split(" ")[0]}`, body: `Faltou ${falta || "confirmar"}. Libere a vaga ou dê mais 24 horas.`, url: "./#hoje", tag: "reserva-" + r.id });
+        await db.from("reservas").update({ avisado: true }).eq("id", r.id);
       }
       return json({ ok: true, enviados });
     }

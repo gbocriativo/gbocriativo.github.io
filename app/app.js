@@ -9,7 +9,7 @@ var SITE = "https://gbocriativo.github.io/";
 var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
 
 /* ---------- estado ---------- */
-var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
+var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
@@ -166,7 +166,7 @@ function abreCompartilhado(cp) {
 /* ---------- dados ---------- */
 function cacheKey() { return "gbo-cache-" + (user ? user.id : ""); }
 function saveCache() { try { localStorage.setItem(cacheKey(), JSON.stringify(D)); } catch (e) {} }
-function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "kpis_mes", "evolucao", "leads", "radares", "escalas", "gastos", "contas_fixas", "financiamentos", "compras"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
+function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "kpis_mes", "reservas", "evolucao", "leads", "radares", "escalas", "gastos", "contas_fixas", "financiamentos", "compras"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
 function load() {
   return envia().then(function () { return Promise.all([
     sb.from("config").select("*").maybeSingle(),
@@ -186,9 +186,10 @@ function load() {
     sb.from("contas_fixas").select("*").order("dia"),
     sb.from("financiamentos").select("*").order("criado_em"),
     sb.from("compras").select("*").order("criado_em"),
-    sb.from("kpis_mes").select("*").order("mes")
+    sb.from("kpis_mes").select("*").order("mes"),
+    sb.from("reservas").select("*").order("criado_em")
   ]); }).then(function (r) {
-    ["gastos", "contas_fixas", "financiamentos", "compras", "kpis_mes"].forEach(function (k, i) { var x = r[13 + i]; D[k] = x && !x.error ? x.data || [] : D[k] || []; });
+    ["gastos", "contas_fixas", "financiamentos", "compras", "kpis_mes", "reservas"].forEach(function (k, i) { var x = r[13 + i]; D[k] = x && !x.error ? x.data || [] : D[k] || []; });
     D.escalas = r[12] && !r[12].error ? r[12].data || [] : D.escalas || [];
     D.radares = r[11] && !r[11].error ? r[11].data || [] : D.radares || []; r = r.slice(0, 11);
     var err = r.filter(function (x) { return x.error; })[0]; if (err) throw err.error;
@@ -216,7 +217,7 @@ V.hoje = function () {
   var xPros = '<section class="card"><h2>Prospecção <small>' + plural(hj.length, "passo", "passos") + "</small></h2>" + (hj.length ? hj.slice(0, 6).map(rowPasso).join("") + (hj.length > 6 ? '<a class="btn" href="#prosp" style="margin-top:8px;width:100%">Ver todos os ' + hj.length + "</a>" : "") : '<p class="empty">Nada pendente na prospecção hoje.</p>') + "</section>";
   var sh = D.sessoes.filter(function (s) { return s.status === "agendada" && dLocal(s.inicio) === dI; }), pend = pendentesSessao().filter(function (s) { return dLocal(s.inicio) < dI; });
   if (sh.length || pend.length) h += '<section class="card"><h2>Mentorias <small>' + (sh.length ? plural(sh.length, "hoje", "hoje") : "") + "</small></h2>" + pend.concat(sh).map(rowSessao).join("") + "</section>";
-  h += cardRadares() + cardContasHoje();
+  h += cardRadares() + cardReservasHoje() + cardContasHoje();
   var ren = ativos().filter(function (c) { return c.fim && diff(dI, c.fim) >= 0 && diff(dI, c.fim) <= 30 && !(c.renovacao_em && c.renovacao_em >= iso(addDays(parse(c.fim), -45))); });
   var xRen = !ren.length ? "" : '<section class="card"><h2>Renovação <small>' + plural(ren.length, "contrato", "contratos") + "</small></h2>" + ren.map(function (c) { var d = diff(dI, c.fim); return '<div class="row"><span class="cd ' + (d <= 7 ? "t" : "s") + '">' + (d === 0 ? "hoje" : d + " d") + '</span><div class="m" data-cli="' + c.id + '"><b>' + esc(c.nome) + "</b><p>" + esc(c.plano_nome || "") + " · termina " + fmtD(c.fim) + (d <= 15 ? " · hora de conversar" : " · prepare os resultados") + '</p></div><div class="e"><button class="sm" data-kit="' + c.id + '">Proposta</button><button class="sm p" data-crenovar="' + c.id + '">Renovar</button></div></div>'; }).join("") + "</section>";
   var ckFeitos = it.filter(function (x) { return ck[x[0]]; }).length;
@@ -417,6 +418,7 @@ V.clientes = function () {
   h += '<div class="tiles"><div class="tile"><div class="k">Ativos</div><div class="v">' + at.length + "<small> / " + teto + '</small></div><div class="bar b"><i style="width:' + Math.min(100, at.length / (teto || 1) * 100) + '%"></i></div></div><div class="tile"><div class="k">Por mês</div><div class="v">' + brl(mrr) + '</div><div class="bar"><i style="width:' + Math.min(100, mrr / (cfg("meta_mensal", 4000) || 1) * 100) + '%"></i></div><p class="sub">de ' + brl(cfg("meta_mensal", 4000)) + " (" + Math.round(mrr / (cfg("meta_mensal", 4000) || 1) * 100) + "% da meta)</p></div></div>";
   var fech = D.prospects.filter(function (p) { return p.etapa === "fechou" && !(p.cliente_id && find("clientes", p.cliente_id)); });
   if (fech.length) h += '<section class="card"><h2>Fecharam na <em>prospecção</em> <small>' + plural(fech.length, "sem cadastro", "sem cadastro") + "</small></h2>" + fech.map(function (p) { var dd = diff(String(p.proposta_em || p.atualizado_em || p.criado_em || tI()).slice(0, 10), tI()); return '<div class="row"><span class="cd ' + (dd > 14 ? "l" : dd > 7 ? "s" : "") + '">' + (dd <= 0 ? "hoje" : "há " + dd + " d") + '</span><div class="m"><b>' + esc(p.nome) + "</b><p>" + esc([p.handle, p.notas].filter(Boolean).join(" · ")) + '</p></div><div class="e"><button class="sm p" data-virou="' + p.id + '">Cadastrar</button><button class="sm" data-cobret="' + p.id + '">Cobrar retorno</button><button class="sm ghost" data-naofechou="' + p.id + '">Ainda não fechou</button></div></div>'; }).join("") + '<p class="sub" style="margin-top:6px">Cadastre quando o contrato e o 1º pagamento estiverem combinados.</p></section>';
+  h += cardTurmas();
   var pend = pendentesSessao();
   if (pend.length) h += '<section class="card"><h2>Sessões para <em>registrar</em> <small>' + pend.length + "</small></h2>" + pend.map(rowSessao).join("") + "</section>";
   h += at.length ? at.map(cardCliente).join("") : '<p class="empty">Nenhum cliente ativo. Toque em + Cliente ou em "Virou cliente" num contato da prospecção.</p>';
@@ -456,6 +458,110 @@ function rowParcela(p) {
   return '<div class="row"><span class="cd ' + (d < 0 ? "l" : d === 0 ? "t" : d <= 7 ? "s" : "") + '">' + fmtD(p.vencimento) + '</span><div class="m"><b>' + esc(cname(p.cliente_id)) + " · " + brl(p.valor) + "</b><p>" + esc(p.descricao || "") + (d < 0 ? " · atrasada há " + plural(-d, "dia", "dias") : d === 0 ? " · vence hoje" : "") + (p.cobrado_em ? " · lembrete " + fmtD(p.cobrado_em) : "") + '</p></div><div class="e">' + (cobrar ? '<button class="sm" data-cobrar="' + p.id + '">Cobrar</button>' : "") + '<button class="sm p" data-pay="' + p.id + '">Recebi</button></div></div>';
 }
 
+/* ---------- turmas e reservas de vaga (28/12/2026) ----------
+   Trimestral em 4 turmas por ano, 3 vagas cada; a reserva abre 60 dias antes. "Fechou" segura a vaga por 48 h (prazo);
+   ela só fica garantida com contrato/termo assinado e pagamento. Sinal de R$ 150 vira entrada em gastos e é descontado da 1ª parcela.
+   Desistência: 100% em até 7 dias da assinatura, depois 50%; se o Gabriel não iniciar, 100%. Devolução em 5 dias úteis. */
+var TURMAS = [
+  { ini: "2027-02-01", fim: "2027-04-30", abre: "2026-12-03", vagas: 3, pg: "parcelado" },
+  { ini: "2027-05-03", fim: "2027-07-31", abre: "2027-03-04", vagas: 3, pg: "nova" },
+  { ini: "2027-08-02", fim: "2027-10-31", abre: "2027-06-03", vagas: 3, pg: "nova" },
+  { ini: "2027-11-01", fim: "2028-01-31", abre: "2027-09-02", vagas: 3, pg: "nova" }
+], SINAL = 150;
+function turmaDe(ini) { return TURMAS.filter(function (t) { return t.ini === ini; })[0] || null; }
+function turmaNome(ini) { return ini ? "Turma de " + MESN[+ini.slice(5, 7) - 1] : "Começar agora"; }
+function rsVencida(r) { return r.status === "aguardando" && r.prazo && Date.parse(r.prazo) <= Date.now(); }
+function rsOcupa(r) { return r.status === "reservada" || r.status === "cliente" || (r.status === "aguardando" && !rsVencida(r)); }
+function rsLivres(t, menos) { return t.vagas - D.reservas.filter(function (r) { return r.turma === t.ini && r.id !== menos && rsOcupa(r); }).length; }
+function rsResta(r) { var h = (Date.parse(r.prazo) - Date.now()) / 36e5; return h <= 0 ? "prazo vencido" : h < 1 ? "vence em menos de 1 h" : "vence em " + Math.ceil(h) + " h"; }
+function uteis(d, n) { var x = parse(d); while (n > 0) { x = addDays(x, 1); if (x.getDay() % 6) n--; } return iso(x); }
+function rsPrazoTxt(r) { var d = new Date(r.prazo); return DSEM[d.getDay()] + ", " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + ", às " + hm(r.prazo); }
+function rowReserva(r) {
+  var venc = rsVencida(r), b = "", sub = "", chip = "", dev = r.status === "desistiu" && Number(r.devolver) > 0 && !r.devolvido_em;
+  if (r.status === "aguardando") {
+    chip = '<span class="chip ' + (venc ? "r" : "w") + '">' + rsResta(r) + "</span>"; sub = "falta " + [r.contrato_em ? "" : r.turma ? "termo" : "contrato", r.pago_em ? "" : Number(r.valor) ? "sinal" : "1ª parcela"].filter(Boolean).join(" e ");
+    b = venc ? '<button class="sm p" data-rs="libera" data-id="' + r.id + '">Liberar vaga</button><button class="sm" data-rs="mais" data-id="' + r.id + '">+ 24 h</button>' : (r.contrato_em ? "" : '<button class="sm" data-rs="contrato" data-id="' + r.id + '">Assinou</button>') + (r.pago_em ? "" : '<button class="sm p" data-rs="pago" data-id="' + r.id + '">Pagou</button>') + '<button class="sm ghost" data-rs="msg" data-id="' + r.id + '">Mensagem</button>';
+  } else if (r.status === "reservada") {
+    chip = '<span class="chip g">garantida</span>'; sub = Number(r.valor) ? "sinal de " + brl(r.valor) + " pago" : r.pago_em ? "assinado e pago" : "vaga combinada";
+    b = '<button class="sm p" data-rs="cliente" data-id="' + r.id + '">Virou cliente</button>' + (Number(r.valor) ? '<button class="sm ghost" data-rs="msg" data-id="' + r.id + '">Mensagem</button>' : "");
+  } else if (dev) { var dd = diff(tI(), r.devolver_ate); chip = '<span class="chip ' + (dd <= 1 ? "r" : "w") + '">devolver</span>'; sub = "devolver " + brl(r.devolver) + " até " + fmtD(r.devolver_ate); b = '<button class="sm p" data-rs="devolvi" data-id="' + r.id + '">Devolvi</button>'; }
+  else chip = '<span class="chip b">' + (r.status === "cliente" ? "cliente" : r.status === "desistiu" ? "desistiu" : "liberada") + "</span>";
+  return '<div class="row"><div class="m" data-rsedit="' + r.id + '" style="cursor:pointer"><b>' + esc(r.nome) + "</b> " + chip + "<p>" + (sub || esc(r.handle || "")) + '</p></div><div class="e" style="flex-direction:row;flex-wrap:nowrap">' + b + "</div></div>";
+}
+function rsAtivas(ini) { return D.reservas.filter(function (r) { return (r.turma || null) === ini && (rsOcupa(r) || r.status === "aguardando" || (r.status === "desistiu" && Number(r.devolver) > 0 && !r.devolvido_em)); }); }
+function cardTurmas() {
+  var t0 = tI(), ts = TURMAS.filter(function (t) { return t.fim >= t0; }), ag = rsAtivas(null).filter(function (r) { return r.status !== "cliente"; });
+  var h = '<section class="card full"><h2>Turmas e <em>reservas</em> <button class="sm p" data-rs="nova">+ Reserva</button></h2><p class="sub" style="margin-top:0">A vaga só é da pessoa com assinatura e pagamento. Quem disse "fechei" tem 48 horas.</p>';
+  if (ag.length) h += '<div class="md"><p style="margin:12px 0 0"><b>Começar agora</b></p>' + ag.map(rowReserva).join("") + "</div>";
+  return h + ts.map(function (t) {
+    var l = Math.max(0, rsLivres(t)), ab = t.abre <= t0;
+    return '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + turmaNome(t.ini) + '</b><span class="sub" style="margin:0">' + fmtD(t.ini) + " a " + fmtDY(t.fim) + '</span><span class="chip ' + (!l ? "r" : ab ? "g" : "") + '" style="margin-left:auto">' + (!l ? "cheia" : ab ? plural(l, "vaga livre", "vagas livres") : "abre " + fmtD(t.abre)) + "</span></div>" + rsAtivas(t.ini).map(rowReserva).join("") + "</div>";
+  }).join("") + "</section>";
+}
+function cardReservasHoje() {
+  var em10 = iso(addDays(today(), 10)), l = D.reservas.filter(function (r) { return r.status === "aguardando" || (r.status === "desistiu" && Number(r.devolver) > 0 && !r.devolvido_em) || (r.status === "reservada" && r.turma && r.turma <= em10); });
+  return l.length ? '<section class="card"><h2>Reservas de <em>vaga</em> <small>' + l.length + "</small></h2>" + l.map(rowReserva).join("") + "</section>" : "";
+}
+function rsMsgs(r) {
+  var n = first(r.nome), T = turmaDe(r.turma), oi = "Oi" + (n ? ", " + n : "") + "!", sinal = Number(r.valor) || 0, mes = r.turma ? MESN[+r.turma.slice(5, 7) - 1] : "", nova = T && T.pg === "nova";
+  var pz = r.prazo ? rsPrazoTxt(r) : "[dia e hora]";
+  return {
+    fechou: sinal ? oi + " Que bom ter você! 🚀\n\nPara garantir a sua vaga na turma de " + mes + ", que começa em " + fmtDY(r.turma) + ", faltam dois passos:\n1. Assinar o termo de reserva, que te mando aqui\n2. Fazer o Pix do sinal de " + brl(sinal) + "\n\nO sinal é descontado da 1ª parcela, e o valor do plano fica garantido: " + (nova ? "R$ 500 no 1º mês e R$ 650 nos meses 2 e 3" : "R$ 450 no 1º mês e R$ 600 nos meses 2 e 3") + ".\n\nConsigo segurar a vaga até " + pz + ". Depois disso, preciso liberar para a próxima pessoa. Posso te mandar o termo agora?"
+      : oi + " Que bom ter você! 🚀\n\nPara garantir a sua vaga, faltam dois passos:\n1. Assinar o contrato, que te mando aqui\n2. Fazer o Pix da 1ª parcela\n\nConsigo segurar a vaga até " + pz + ". Depois disso, preciso liberar para a próxima pessoa. Posso te mandar o contrato agora?",
+    lembra: oi + " Passando para lembrar da sua vaga na mentoria. Ela está separada para você até " + pz + ".\n\nFalta só " + ([r.contrato_em ? "" : sinal ? "assinar o termo" : "assinar o contrato", r.pago_em ? "" : sinal ? "fazer o Pix do sinal" : "fazer o Pix da 1ª parcela"].filter(Boolean).join(" e ") || "confirmar") + ". Ficou alguma dúvida que eu possa resolver?",
+    venceu: oi + " O prazo da sua vaga terminou, então liberei para a próxima pessoa da lista.\n\nSem problema nenhum! Se ainda quiser entrar, me chama que eu vejo se há vaga ou te aviso quando a próxima turma abrir.",
+    garantida: oi + " Tudo certo: recebi o termo assinado e o sinal. A sua vaga na turma de " + mes + " está garantida ✅\n\nInício: " + (r.turma ? fmtDY(r.turma) : "") + "\nAntes disso, te mando o contrato completo e a gente combina o dia e o horário das sessões. Até lá!",
+    contrato: oi + " A turma de " + mes + " está chegando: começamos em " + (r.turma ? fmtDY(r.turma) : "") + ".\n\nSegue o contrato completo da mentoria. Para começar, falta assinar e fazer o Pix do restante da 1ª parcela: " + brl((nova ? 500 : 450) - sinal) + " (já com o sinal de " + brl(sinal) + " descontado).\n\nQual dia e horário ficam melhores para as suas sessões?",
+    desistiu: oi + " Tudo bem, obrigado por me avisar. " + (Number(r.devolver) > 0 ? "Vou te devolver " + brl(r.devolver) + " por Pix até " + fmtD(r.devolver_ate) + ", como está no termo. Me confirma a sua chave?" : "Sua reserva está cancelada.") + "\n\nQuando fizer sentido, as portas estão abertas!"
+  };
+}
+function rsPagina(r) {
+  if (r.status === "desistiu") return ["desistiu"]; if (r.status === "expirada" || rsVencida(r)) return ["venceu"]; if (r.status === "reservada") return Number(r.valor) ? ["contrato", "garantida"] : []; return ["fechou", "lembra"];
+}
+var RS_T = { fechou: "Segurar a vaga (48 h)", lembra: "Lembrete do prazo", venceu: "Prazo venceu", garantida: "Vaga garantida", contrato: "Contrato completo e 1ª parcela", desistiu: "Desistência" };
+function rsSalva(r, d, msg) { Object.assign(r, d); saveCache(); render(); return grava({ t: "update", col: "reservas", id: r.id, data: d }).then(function (x) { if (!x.ok) { toast("Não salvou. Tente de novo."); load(); } else if (msg) toast(msg); }); }
+function openRsMsg(r) {
+  var m = rsMsgs(r), l = rsPagina(r); if (!l.length) { toast("Vaga combinada: sem mensagem pronta"); return; }
+  sheet('<h2>Mensagem · ' + esc(first(r.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' + l.map(function (k) { return '<p style="margin:14px 0 6px"><b>' + RS_T[k] + '</b></p><p class="sub" style="white-space:pre-line">' + esc(m[k]) + '</p><button class="sm p" data-rscopy="' + k + '" data-id="' + r.id + '">Copiar</button>'; }).join(""));
+}
+function openReserva(r) {
+  var hj = tI(), ops = TURMAS.filter(function (t) { return t.ini >= hj || (r && r.turma === t.ini); });
+  sheet('<h2>' + (r ? "Reserva · " + esc(first(r.nome)) : "Nova reserva") + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-rs"><div class="f"><label for="rs-n">Nome</label><input id="rs-n" required value="' + esc(r ? r.nome : "") + '"></div><div class="f2"><div class="f"><label for="rs-h">Instagram</label><input id="rs-h" placeholder="@perfil" value="' + esc(r && r.handle || "") + '"></div><div class="f"><label for="rs-w">WhatsApp</label><input id="rs-w" inputmode="tel" value="' + esc(r && r.whatsapp || "") + '"></div></div>' +
+    '<div class="f"><label for="rs-t">Quando começa</label><select id="rs-t"' + (r ? " disabled" : "") + '><option value="">Agora (contrato + 1ª parcela)</option>' + ops.map(function (t) { var l = rsLivres(t, r && r.id), fe = t.abre > hj; return '<option value="' + t.ini + '"' + (r && r.turma === t.ini ? " selected" : "") + (!r && (l <= 0 || fe) ? " disabled" : "") + ">" + turmaNome(t.ini) + " · " + fmtDY(t.ini) + (l <= 0 ? " · cheia" : fe ? " · abre " + fmtD(t.abre) : " · " + plural(l, "vaga", "vagas")) + "</option>"; }).join("") + "</select></div>" +
+    (r ? "" : '<label style="display:flex;gap:10px;align-items:center;color:var(--paper);font-size:.9rem"><input type="checkbox" id="rs-f" style="width:22px;min-height:22px"> Vaga já combinada, sem sinal nem prazo</label>') +
+    '<div class="f"><label for="rs-o">Anotações</label><textarea id="rs-o">' + esc(r && r.notas || "") + '</textarea></div><p class="sub" id="rs-i"></p><button class="p" type="submit">' + (r ? "Salvar" : "Segurar por 48 horas") + "</button>" +
+    (r && r.status === "reservada" ? '<button type="button" data-rs="desiste" data-id="' + r.id + '">A pessoa desistiu</button><button type="button" data-rs="naoinicia" data-id="' + r.id + '">Eu não vou conseguir iniciar</button>' : "") + (r && r.status === "aguardando" ? '<button type="button" data-rs="' + (r.pago_em || r.contrato_em ? "desiste" : "libera") + '" data-id="' + r.id + '">A pessoa desistiu</button>' : "") + "</form>");
+  function info() { if (r) { $("rs-i").textContent = [r.contrato_em ? "Assinou em " + fmtD(r.contrato_em) : "", r.pago_em ? "Pagou em " + fmtD(r.pago_em) : ""].filter(Boolean).join(" · "); return; } var f = $("rs-f").checked, t = $("rs-t").value; $("f-rs").querySelector("[type=submit]").textContent = f ? "Guardar a vaga" : "Segurar por 48 horas"; $("rs-i").textContent = f ? "" : t ? "Sinal de " + brl(SINAL) + ", descontado da 1ª parcela." : "Sem sinal: a vaga é garantida com o contrato e a 1ª parcela."; }
+  $("f-rs").addEventListener("change", info); info();
+  $("f-rs").addEventListener("submit", function (e) {
+    e.preventDefault(); var d = { nome: $("rs-n").value.trim(), handle: $("rs-h").value.trim() || null, whatsapp: $("rs-w").value.trim() || null, notas: $("rs-o").value.trim() || null };
+    if (r) { closeSheet(); rsSalva(r, d, "Reserva salva"); return; }
+    var t = $("rs-t").value || null, fixa = $("rs-f").checked; if (fixa && !t) { toast("Escolha a turma"); return; }
+    var row = Object.assign({ id: novoId(), owner: user.id, turma: t, valor: t && !fixa ? SINAL : 0, status: fixa ? "reservada" : "aguardando", prazo: fixa ? null : new Date(Date.now() + 48 * 36e5).toISOString(), criado_em: new Date().toISOString() }, d);
+    D.reservas.push(row); saveCache(); closeSheet(); render();
+    grava({ t: "insert", col: "reservas", data: row }).then(function (x) { if (!x.ok) { toast("Não salvou. Tente de novo."); load(); return; } toast(fixa ? "Vaga guardada" : "Vaga segura por 48 horas"); if (!fixa) openRsMsg(row); });
+  });
+}
+function rsLanca(r, tipo, valor, desc) { return ctNovo("gastos", { tipo: tipo, descricao: desc, valor: valor, data: tI(), categoria: "Reservas", uso: "trabalho" }); }
+function rsAcao(a, r) {
+  if (a === "nova") { openReserva(null); return; } if (!r) return;
+  if (a === "libera" && r.pago_em && Number(r.valor)) a = "desiste"; /* já pagou: devolve antes de liberar */
+  if (a === "msg") openRsMsg(r);
+  else if (a === "mais") rsSalva(r, { prazo: new Date(Date.now() + 24 * 36e5).toISOString(), avisado: false }, "Mais 24 horas");
+  else if (a === "libera") { closeSheet(); rsSalva(r, { status: "expirada" }, "Vaga liberada").then(function () { openRsMsg(r); }); }
+  else if (a === "contrato" || a === "pago") {
+    var d = {}; d[a === "pago" ? "pago_em" : "contrato_em"] = tI(); var ok = a === "pago" ? r.contrato_em : r.pago_em; if (ok) d.status = "reservada";
+    if (a === "pago" && Number(r.valor)) rsLanca(r, "entrada", Number(r.valor), "Sinal da reserva · " + r.nome);
+    rsSalva(r, d, ok ? "Vaga garantida ✅" : a === "pago" ? "Pagamento registrado. Falta assinar." : "Assinatura registrada. Falta pagar."); 
+  }
+  else if (a === "desiste" || a === "naoinicia") {
+    var pago = r.pago_em ? Number(r.valor) : 0, em7 = a === "naoinicia" || !r.contrato_em || diff(r.contrato_em, tI()) <= 7, dv = em7 ? pago : pago / 2;
+    if (!confirm((a === "desiste" ? first(r.nome) + " desistiu" : "Você não vai iniciar") + (pago ? "? Devolver " + brl(dv) + (em7 ? " (100% do sinal)" : " (50% do sinal)") + " até " + fmtD(uteis(tI(), 5)) + "." : "? A vaga será liberada."))) return;
+    closeSheet(); rsSalva(r, { status: "desistiu", devolver: dv, devolver_ate: dv ? uteis(tI(), 5) : null }, "Vaga liberada").then(function () { openRsMsg(r); });
+  }
+  else if (a === "devolvi") { rsLanca(r, "saida", Number(r.devolver), "Devolução do sinal · " + r.nome); rsSalva(r, { devolvido_em: tI() }, "Devolução registrada"); }
+  else if (a === "cliente") openCliente(null, "novo", { nome: r.nome, handle: r.handle, whatsapp: r.whatsapp, notas: r.notas, _rs: r });
+}
 /* ---------- recibos e comprovantes (27/12/2026) ----------
    Comprovante do Pix no bucket privado "comprovantes" (<uid>/<pagamento>-<hora>.<ext>); recibo em PDF feito no aparelho.
    CPF/CNPJ só no banco (clientes.documento, config.recibo), nunca no código. */
@@ -950,7 +1056,9 @@ function openDetalhe(id, keepScroll) {
 function openCliente(c, modo, prosp) {
   if (precisaRede()) return;
   modo = modo || (c ? "editar" : "novo"); var novo = modo === "novo", ren = modo === "renovar";
-  var base = c || { nome: prosp ? prosp.nome : "", handle: prosp ? prosp.handle : "" };
+  var rsv = prosp && prosp._rs; if (rsv) prosp = Object.assign({}, prosp);
+  var base = c || { nome: prosp ? prosp.nome : "", handle: prosp ? prosp.handle : "" }; if (rsv) { base.whatsapp = rsv.whatsapp; base.notas = rsv.notas; }
+  function plano(f) { var r = calcPlano(f), v = rsv ? Number(rsv.valor) : 0; if (v && r.parcelas.length) { r.parcelas[0][0] -= v; r.parcelas[0][2] += " (sinal de " + brl(v) + " já pago)"; } return r; }
   var ini = ren ? (c.fim && c.fim > tI() ? c.fim : tI()) : tI(), ed1 = D.clientes.filter(function (x) { return x.edicao && (x.status || "ativo") === "ativo" && x.servico === "mentoria" && (!c || x.id !== c.id); }).length;
   var limCont = cfg("teto_continuidade", 3), nCont = D.clientes.filter(function (x) { return x.plano === "continuidade" && (x.status || "ativo") === "ativo" && (!x.fim || x.fim >= tI()) && (!c || x.id !== c.id); }).length;
   var h = '<h2>' + (novo ? "Novo cliente" : ren ? "Renovar · " + esc(first(c.nome)) : "Editar · " + esc(first(c.nome))) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-c">';
@@ -977,11 +1085,12 @@ function openCliente(c, modo, prosp) {
   var sh = sheet(h), f = $("f-c"); if ($("c-as")) asanaProjetosSelect($("c-as"), c && c.asana_projeto);
   function val() { var o = {}; ["plano", "pagamento", "radar", "cmeses", "valor", "meses", "plano_nome", "inicio", "venc"].forEach(function (k) { if (f.elements[k]) o[k] = f.elements[k].value; }); o.edicao = f.elements.edicao && f.elements.edicao.checked; return o; }
   function prev() {
-    if (!f.elements.plano) return; var k = f.elements.plano.value, r = calcPlano(val());
+    if (!f.elements.plano) return; var k = f.elements.plano.value, r = plano(val());
     [].forEach.call(f.querySelectorAll("[data-only]"), function (el) { el.hidden = el.dataset.only.split(" ").indexOf(k) < 0; });
     var e = f.querySelector("[data-ed]"); if (e) e.textContent = k === "mensal" ? "R$ 600/mês" : "R$ 540/mês";
     $("c-prev").textContent = "Vai gerar " + plural(r.parcelas.length, "parcela", "parcelas") + ": " + r.parcelas.map(function (p) { return brl(p[0]) + " em " + fmtD(p[1]); }).join(", ") + (r.sessoes ? "\n" + plural(r.sessoes, "sessão", "sessões") : "") + (k === "kit" ? " · abatimento na mentoria até " : " · ciclo até ") + fmtDY(r.fim) + "\nConta na meta: " + brl(r.valor_mensal) + "/mês";
   }
+  if (rsv && f.elements.plano) { f.elements.plano.value = "trimestral"; var tm = turmaDe(rsv.turma); if (tm) { f.elements.pagamento.value = tm.pg; f.elements.inicio.value = tm.ini; f.elements.venc.value = tm.ini; } }
   f.addEventListener("input", prev); f.addEventListener("change", prev); prev();
   f.addEventListener("submit", function (e) {
     e.preventDefault(); var btn = f.querySelector("button[type=submit]"); btn.disabled = true;
@@ -992,7 +1101,7 @@ function openCliente(c, modo, prosp) {
       sb.from("clientes").update(data).eq("id", c.id).select().single().then(function (r) { if (r.error) return fail(r.error.message); Object.assign(find("clientes", c.id), r.data); saveCache(); render(); openDetalhe(c.id); toast("Salvo"); });
       return;
     }
-    var r = calcPlano(val()), row = { plano: r.plano, plano_nome: r.plano_nome, servico: r.servico, inicio: r.inicio, fim: r.fim, valor_mensal: r.valor_mensal, edicao: r.edicao, sessoes_contratadas: r.sessoes, status: "ativo" };
+    var r = plano(val()), row = { plano: r.plano, plano_nome: r.plano_nome, servico: r.servico, inicio: r.inicio, fim: r.fim, valor_mensal: r.valor_mensal, edicao: r.edicao, sessoes_contratadas: r.sessoes, status: "ativo" };
     if (novo) { row.nome = txt("nome"); row.handle = txt("handle"); row.whatsapp = txt("whatsapp"); row.notas = txt("notas"); }
     else row.renovacao_em = tI();
     var q = novo ? sb.from("clientes").insert(row).select().single() : sb.from("clientes").update(row).eq("id", c.id).select().single();
@@ -1001,6 +1110,7 @@ function openCliente(c, modo, prosp) {
       var cli = x.data, pags = r.parcelas.map(function (p) { return { cliente_id: cli.id, valor: p[0], vencimento: p[1], descricao: p[2], status: "pendente" }; });
       return (pags.length ? sb.from("pagamentos").insert(pags) : Promise.resolve({})).then(function (y) {
         if (y.error) toast("Cliente salvo, mas as parcelas não: " + y.error.message);
+        if (rsv) return sb.from("reservas").update({ status: "cliente", cliente_id: cli.id }).eq("id", rsv.id);
         return prosp ? sb.from("prospects").update({ cliente_id: cli.id, etapa: "fechou" }).eq("id", prosp.id) : null;
       }).then(function () { return load(); }).then(function () { openDetalhe(cli.id); toast(novo ? "Cliente cadastrado com " + plural(pags.length, "parcela", "parcelas") : "Renovado até " + fmtDY(r.fim)); gol(novo ? "Cliente novo · " + first(cli.nome) : "Renovação · " + first(cli.nome), brl(mrr()) + " / " + brl(cfg("meta_mensal", 4000)), "Por mês"); });
     });
@@ -2196,7 +2306,7 @@ function ckToggle(k) {
   saveCache(); grava({ t: "upsert", col: "checklist", data: { owner: user.id, dia: dI, itens: row.itens }, onConflict: "owner,dia" }).then(function (r) { if (!r.ok) { toast("Não salvou"); load(); } });
 }
 document.addEventListener("click", function (e) {
-  var el = e.target.closest("button,[data-open],[data-cli],[data-vedit],[data-kedit],[data-eedit],[data-gs],[data-ctg],[data-ctfixa],[data-ctfin],[data-ctcomp]"); if (!el) return;
+  var el = e.target.closest("button,[data-rsedit],[data-open],[data-cli],[data-vedit],[data-kedit],[data-eedit],[data-gs],[data-ctg],[data-ctfixa],[data-ctfin],[data-ctcomp]"); if (!el) return;
   if (ctClique(el.dataset, el)) return;
   if (el.dataset.gs) { abreBusca(el.dataset.gs, el.dataset.gid); return; }
   if (el.tagName === "BUTTON" && el.dataset.open) { var po = find("prospects", el.dataset.open); if (po) openProspect(po); return; }
@@ -2241,6 +2351,9 @@ document.addEventListener("click", function (e) {
   if (ds.knew) { openKpi(null, null, ui.resMes); return; }
   if (ds.knewc) { openKpi(null, ds.knewc); return; }
   if (ds.ccopy) { var cc3 = find("clientes", ds.ccopy); if (cc3) copy(textoCiclo(cc3, true).join("\n"), "Resumo copiado"); return; }
+  if (ds.rs) { rsAcao(ds.rs, ds.id && find("reservas", ds.id)); return; }
+  if (ds.rscopy) { var rq = find("reservas", ds.id); if (rq) copy(rsMsgs(rq)[ds.rscopy], "Mensagem copiada"); return; }
+  if (ds.rsedit) { var re = find("reservas", ds.rsedit); if (re) openReserva(re); return; }
   if (ds.rec) {
     var rp = ds.id && find("pagamentos", ds.id);
     if (ds.rec === "dados") openMeusDados(); else if (ds.rec === "ano") { ui.recAno = +ds.ano; ui.recTodos = false; render(); } else if (ds.rec === "todos") { ui.recTodos = !ui.recTodos; render(); }
