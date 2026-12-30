@@ -685,10 +685,28 @@ function openMeusDados(depois) {
     grava({ t: "update", col: "config", key: "owner", data: { recibo: d } }).then(function (r) { if (!r.ok) { toast("Não salvou. Tente de novo."); return; } if (D.config) D.config.recibo = d; saveCache(); closeSheet(); render(); toast("Dados salvos"); if (depois) depois(); });
   });
 }
+/* descrição do serviço no recibo, pelo nome da parcela e pelo plano do cliente; dá para editar na hora */
+function servicoRecibo(p, c) {
+  var d = p.descricao || "", pre = d.split(" · ")[0], t = (d + " " + (c.plano_nome || "")).toLowerCase(), k = d.toLowerCase(), base;
+  if (/kit de largada/.test(k)) base = "Kit de Largada para Instagram";
+  else if (/m[ií]dia kit/.test(k)) base = "criação de mídia kit para marcas";
+  else if (/cobertura/.test(k)) base = "preparação de cobertura de evento para o Instagram";
+  else if (/avulsa/.test(k)) base = "sessão avulsa de mentoria de Instagram";
+  else if (/continuidade/.test(k)) base = "mentoria de Instagram, plano Continuidade";
+  else if (c.servico === "gestao" && c.plano !== "radar") base = "gestão de Instagram" + (c.edicao ? " com edição de vídeos" : "") + (/radar/.test(t) ? " e Radar de Pauta" : "");
+  else if (/radar/.test(k)) base = "Radar de Pauta, com notícias e ideias de conteúdo";
+  else if (/trimestral/.test(k)) base = "mentoria de Instagram, plano Intensiva Trimestral";
+  else if (/mensal/.test(k)) base = "mentoria de Instagram, Pacote Mensal";
+  else if (c.servico === "mentoria") base = "mentoria de Instagram" + (c.plano_nome ? ", " + c.plano_nome : "");
+  else return d || c.plano_nome || "serviços de marketing digital";
+  var m = d.match(/(?:m[eê]s|parcela)\s*(\d+)(?:\s*\/\s*(\d+))?/i);
+  if (m) { var tot = Number(m[2]) || D.pagamentos.filter(function (x) { return x.cliente_id === p.cliente_id && (x.descricao || "").split(" · ")[0] === pre && x.vencimento >= (c.inicio || "0"); }).length; base += ", " + (/^p/i.test(m[0]) ? "parcela " : "mês ") + m[1] + (tot >= Number(m[1]) && tot > 1 ? " de " + tot : ""); }
+  return base;
+}
 function openRecibo(p) {
   var m = meuRecibo(); if (!m.doc || !m.nome) { toast("Primeiro, preencha os seus dados"); openMeusDados(function () { openRecibo(p); }); return; }
   var c = find("clientes", p.cliente_id) || {}, pdf = null, vez = 0;
-  sheet('<h2>Recibo · ' + esc(first(c.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-rb"><div class="f"><label for="rb-n">Nome completo ou empresa</label><input id="rb-n" value="' + esc(c.nome_completo || c.nome || "") + '"></div><div class="f"><label for="rb-d">CPF ou CNPJ</label><input id="rb-d" value="' + esc(docFmt(c.documento)) + '" placeholder="Pode deixar em branco"></div><div class="f"><label for="rb-s">Referente a</label><input id="rb-s" maxlength="110" value="' + esc(p.descricao || c.plano_nome || "Serviços de marketing digital") + '"></div><img id="rb-img" alt="Prévia do recibo" style="width:100%;border-radius:10px;border:1px solid var(--line);margin:6px 0"><div class="f2"><button class="p" type="submit">Compartilhar</button><button type="button" id="rb-down">Baixar PDF</button></div><p class="sub">Recibo comprova o pagamento, mas não substitui a nota fiscal quando ela for obrigatória.</p></form>');
+  sheet('<h2>Recibo · ' + esc(first(c.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-rb"><div class="f"><label for="rb-n">Nome completo ou empresa</label><input id="rb-n" value="' + esc(c.nome_completo || c.nome || "") + '"></div><div class="f"><label for="rb-d">CPF ou CNPJ</label><input id="rb-d" value="' + esc(docFmt(c.documento)) + '" placeholder="Pode deixar em branco"></div><div class="f"><label for="rb-s">Referente a</label><input id="rb-s" maxlength="150" value="' + esc(servicoRecibo(p, c)) + '"></div><img id="rb-img" alt="Prévia do recibo" style="width:100%;border-radius:10px;border:1px solid var(--line);margin:6px 0"><div class="f2"><button class="p" type="submit">Compartilhar</button><button type="button" id="rb-down">Baixar PDF</button></div><p class="sub">Só para você saber: o recibo comprova o pagamento, mas não substitui a nota fiscal quando ela for obrigatória.</p></form>');
   function pinta() { var v = ++vez; pdf = null; desenhaRecibo(p, { nome: $("rb-n").value.trim(), doc: $("rb-d").value.trim(), ref: $("rb-s").value.trim() }).then(function (cv) { if (v !== vez || !$("rb-img")) return; var u = cv.toDataURL("image/jpeg", .92); $("rb-img").src = u; pdf = pdfDeJpeg(u, cv.width, cv.height); }); }
   var t; $("f-rb").addEventListener("input", function () { clearTimeout(t); pdf = null; t = setTimeout(pinta, 250); }); pinta();
   function pronto() {
@@ -720,7 +738,6 @@ function desenhaRecibo(p, o) {
     y = Math.max(y + 100, 620); x.font = "400 30px " + S; x.fillText(m.cidade + ", " + parse(tI()).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" }) + ".", M, y);
     x.fillStyle = "#1B1B18"; x.fillRect(M, 800, 560, 2); x.font = "600 30px " + S; x.fillText(m.nome, M, 844);
     x.fillStyle = "#6B6B63"; x.font = "400 25px " + S; x.fillText((docLimpo(m.doc).length === 14 ? "CNPJ " : "CPF ") + docFmt(m.doc) + " · gbocriativo", M, 882);
-    x.font = "400 21px " + S; x.fillText("Este recibo comprova o pagamento e não substitui a nota fiscal.", M, 946);
     return cv;
   });
 }
