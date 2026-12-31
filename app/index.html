@@ -140,16 +140,16 @@ label{font-size:.8rem;color:var(--muted)}
 @keyframes sp-out2{to{opacity:0}}
 @keyframes sp-exit{0%{clip-path:polygon(0 0,130% 0,100% 100%,-30% 100%)}100%{clip-path:polygon(130% 0,130% 0,100% 100%,100% 100%);visibility:hidden}}
 /* abertura "o traço do campo" (2,2 s, 1 vez por sessão; tocar pula) — escolhida em 25/12/2026. O script logo após o #splash desenha cada quadro. */
-#splash{position:fixed;inset:0;z-index:50;cursor:pointer;overflow:hidden;display:grid;grid-template-rows:1fr 1fr;font-family:var(--font)}
-#splash p{margin:0}#splash .s-a,#splash .s-b{display:flex;flex-direction:column;justify-content:space-between;padding:calc(30px + env(safe-area-inset-top)) 28px 30px;transition:transform .6s cubic-bezier(.7,0,.2,1)}
-#splash .s-a{background:linear-gradient(150deg,#2461d6,#133a86);color:#fff}#splash .s-b{background:#0d0e11;color:#f3f2ee;justify-content:center;padding:26px 28px calc(30px + env(safe-area-inset-bottom))}
-#splash .s-lg{width:62px;height:65px;animation:s-in .5s cubic-bezier(.2,.8,.2,1) both}#splash .s-oi{font-size:clamp(2.1rem,9.4vw,2.7rem);font-weight:650;letter-spacing:-.035em;line-height:1.06;text-wrap:balance;animation:s-in .55s .06s cubic-bezier(.2,.8,.2,1) both}#splash .s-dt{color:#d6e4ff;font-size:1rem;margin-top:10px;animation:s-in .55s .14s both}
+#splash{position:fixed;inset:0;z-index:50;cursor:pointer;overflow:hidden;display:grid;grid-template-columns:47fr 53fr;font-family:var(--font)}
+#splash p{margin:0}#splash .s-a,#splash .s-b{display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:calc(34px + env(safe-area-inset-top)) 20px calc(38px + env(safe-area-inset-bottom));transition:transform .6s cubic-bezier(.7,0,.2,1)}
+#splash .s-a{background:linear-gradient(150deg,#2461d6,#133a86);color:#fff}#splash .s-b{background:#0d0e11;color:#f3f2ee;justify-content:center}
+#splash .s-lg{width:62px;height:65px;animation:s-in .5s cubic-bezier(.2,.8,.2,1) both}#splash .s-oi{font-size:clamp(1.55rem,7.9vw,2.4rem);font-weight:650;letter-spacing:-.035em;line-height:1.06;text-wrap:balance;animation:s-in .55s .06s cubic-bezier(.2,.8,.2,1) both}#splash .s-dt{color:#d6e4ff;font-size:.9rem;line-height:1.35;margin-top:10px;animation:s-in .55s .14s both}
 #splash .s-ed{display:inline-block;margin-top:14px;font-weight:650;color:#ffd666;animation:s-in .55s .24s both}#splash .s-r small{color:#a2a5ad;font-size:.86rem}
-#splash .s-r p{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid #25272d;font-size:1.02rem;animation:s-in .45s cubic-bezier(.2,.8,.2,1) both}#splash .s-r span{color:#a2a5ad}#splash .s-r b{font-weight:600;text-align:right}
-#splash.abre .s-a{transform:translateY(-101%)}#splash.abre .s-b{transform:translateY(101%)}
+#splash .s-r p{padding:15px 0;border-bottom:1px solid #25272d;animation:s-in .45s cubic-bezier(.2,.8,.2,1) both}#splash .s-r span{display:block;color:#a2a5ad;font-size:.8rem}#splash .s-r b{display:block;font-weight:600;font-size:1.12rem;line-height:1.3;margin-top:3px}
+#splash.abre .s-a{transform:translateX(-101%)}#splash.abre .s-b{transform:translateX(101%)}
 :root[data-tema=claro] #splash .s-b{background:#fff;color:#18180f}:root[data-tema=claro] #splash .s-r p{border-color:#e2e0d7}:root[data-tema=claro] #splash .s-r span,:root[data-tema=claro] #splash .s-r small{color:#6a695e}
 @keyframes s-in{from{opacity:0;transform:translateY(16px)}}
-@media (min-width:900px){#splash{grid-template:none;grid-template-columns:46fr 54fr}#splash .s-a{padding:64px}#splash .s-b{padding:64px clamp(48px,7vw,130px)}#splash .s-lg{width:112px;height:118px}#splash .s-oi{font-size:clamp(2.8rem,4.2vw,4.4rem)}#splash .s-dt{font-size:1.2rem;margin-top:14px}#splash .s-ed{font-size:1.1rem}#splash .s-r small{font-size:1rem}#splash .s-r p{font-size:clamp(1.2rem,1.5vw,1.6rem);padding:21px 0}#splash.abre .s-a{transform:translateX(-101%)}#splash.abre .s-b{transform:translateX(101%)}}
+@media (min-width:900px){#splash{grid-template-columns:46fr 54fr}#splash .s-a{padding:64px}#splash .s-b{padding:64px clamp(48px,7vw,130px)}#splash .s-lg{width:112px;height:118px}#splash .s-oi{font-size:clamp(2.8rem,4.2vw,4.4rem)}#splash .s-dt{font-size:1.2rem;margin-top:14px}#splash .s-ed{font-size:1.1rem}#splash .s-r small{font-size:1rem}#splash .s-r p{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:clamp(1.2rem,1.5vw,1.6rem);padding:21px 0}#splash .s-r span,#splash .s-r b{font-size:inherit;margin:0}#splash .s-r b{text-align:right}}
 @media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 /* ---------- computador ---------- */
 @media (min-width:900px){
