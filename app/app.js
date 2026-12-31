@@ -11,7 +11,7 @@ var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, a
 /* ---------- estado ---------- */
 var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [], roteiros: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
-var VERSAO = "82";
+var VERSAO = "83";
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
 var PLANOS = { mensal: 660, trimestral: 550 };
@@ -286,8 +286,8 @@ function openNovo() {
 }
 /* resumo da abertura: guardado no aparelho e atualizado se a tela de entrada ainda estiver aberta */
 function abertura() {
-  var priv = document.body.classList.contains("priv"), m = tI().slice(0, 7), px = D.sessoes.filter(function (s) { return s.status === "agendada" && s.inicio >= new Date().toISOString(); }).sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })[0], n = hjLista(pendentesSessao().sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })[0] || px).length;
-  var d = { dia: tI(), nome: nomeUser(), l: [px ? ["Próxima sessão", first(cname(px.cliente_id)) + ", " + quando(px.inicio) + " às " + hm(px.inicio)] : null, ["Para resolver", n ? String(n) : "Tudo em dia"], priv ? null : ["Recebido em " + ctNome(m), brl(recMes(m))]].filter(Boolean) };
+  var nv = videosAbertos().length, px = D.sessoes.filter(function (s) { return s.status === "agendada" && s.inicio >= new Date().toISOString(); }).sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })[0], n = hjLista(pendentesSessao().sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })[0] || px).length;
+  var d = { dia: tI(), nome: nomeUser(), l: [px ? ["Próxima sessão", first(cname(px.cliente_id)) + ", " + quando(px.inicio) + " às " + hm(px.inicio)] : null, ["Para resolver", n ? String(n) : "Tudo em dia"], ["Na edição", nv ? plural(nv, "vídeo", "vídeos") : "Em dia"]].filter(Boolean) };
   return d;
 }
 function guardaAbertura() {

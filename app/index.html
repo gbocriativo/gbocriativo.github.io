@@ -730,7 +730,7 @@ var s=document.getElementById("splash"),$=function(i){return document.getElement
 window.__marca=s.querySelector(".s-a").innerHTML.replace(/ id="[^"]*"/g,"");
 function conta(el,atraso){var x=el.textContent,m=x.match(/^(R\$\s*)?([\d.]+)$/);if(!m)return;var v=Number(m[2].replace(/\./g,""));if(v<2)return;var ini=performance.now()+atraso*1e3;(function q(){if(!el.isConnected)return;var k=Math.max(0,Math.min(1,(performance.now()-ini)/650)),e=1-Math.pow(1-k,3);el.textContent=k<1?(m[1]||"")+Math.round(v*e).toLocaleString("pt-BR"):x;if(k<1)requestAnimationFrame(q)})()}
 /* linhas do resumo: usadas na abertura e no desbloqueio */
-window.__resumo=function(r,l,base){var t=document.createElement("small");r.textContent="";t.textContent="Hoje você tem";t.style.animationDelay=Math.max(0,base-.08)+"s";r.appendChild(t);l.forEach(function(x,i){var p=document.createElement("p"),a=document.createElement("span"),b=document.createElement("b"),at=base+i*(pc?.11:.12);a.textContent=x[0];b.textContent=x[1];p.appendChild(a);p.appendChild(b);p.style.setProperty("--d",at.toFixed(2)+"s");r.appendChild(p);if(pc)conta(b,at+.05)})};
+window.__resumo=function(r,l,base){l=l.filter(function(x){return !/^Recebido/.test(x[0])});var t=document.createElement("small");r.textContent="";t.textContent="Hoje você tem";t.style.animationDelay=Math.max(0,base-.08)+"s";r.appendChild(t);l.forEach(function(x,i){var p=document.createElement("p"),a=document.createElement("span"),b=document.createElement("b"),at=base+i*(pc?.11:.12);a.textContent=x[0];b.textContent=x[1];p.appendChild(a);p.appendChild(b);p.style.setProperty("--d",at.toFixed(2)+"s");r.appendChild(p);if(pc)conta(b,at+.05)})};
 try{if(!sessionStorage.getItem("gbo-splash"))window.__nova=true;if(sessionStorage.getItem("gbo-splash")){s.remove();return}sessionStorage.setItem("gbo-splash","1")}catch(e){}
 var hj=new Date(),h=hj.getHours(),md=(hj.getMonth()+1)*100+hj.getDate(),oi=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite",ok=false,cheio=false,travado=false,d=null,t0=performance.now();
 function solta(){if(ok)return;ok=true;window.__splashFim=true;window.dispatchEvent(new Event("gbo-splash-fim"))}
@@ -751,6 +751,6 @@ setTimeout(function(){if(morto)return;if(preso())return fim();solta();s.classLis
 <div id="app"><div class="login"><img src="icons/gb3-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=82"></script>
+<script src="app.js?v=83"></script>
 </body>
 </html>
