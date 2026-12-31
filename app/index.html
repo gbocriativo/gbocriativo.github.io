@@ -8,8 +8,8 @@
 <script>try{if(localStorage.getItem("gbo-tema")==="claro"){document.documentElement.dataset.tema="claro";document.querySelector('meta[name="theme-color"]').content="#f4f3ee"}}catch(e){}</script>
 <title>gbocriativo</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/gb2-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/gb2-apple.png">
 <link rel="preload" href="vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{--ink:#0e0e0c;--panel:#181815;--side:#121210;--line:#2e2d27;--paper:#f4f2ea;--muted:#a9a698;--blue:#3b82f6;--blue-soft:rgba(59,130,246,.16);--orange:#f08c0e;--good:#7ddc8a;--warn:#f2c14e;--bad:#ff5e6c;
@@ -143,13 +143,13 @@ label{font-size:.8rem;color:var(--muted)}
 :is(#splash,#lock){position:fixed;inset:0;z-index:50;cursor:pointer;overflow:hidden;display:grid;grid-template-rows:1fr 1fr;font-family:var(--font)}
 :is(#splash,#lock) p{margin:0}:is(#splash,#lock) .s-a,:is(#splash,#lock) .s-b{display:flex;flex-direction:column;justify-content:space-between;padding:calc(30px + env(safe-area-inset-top)) 28px 30px;transition:transform .6s cubic-bezier(.7,0,.2,1)}
 :is(#splash,#lock) .s-a{background:linear-gradient(150deg,#2461d6,#133a86);color:#fff}:is(#splash,#lock) .s-b{background:#0d0e11;color:#f3f2ee;justify-content:center;padding:26px 28px calc(30px + env(safe-area-inset-bottom))}
-:is(#splash,#lock) .s-lg{width:62px;height:65px;animation:s-in .5s cubic-bezier(.2,.8,.2,1) both}:is(#splash,#lock) .s-oi{font-size:clamp(2.1rem,9.4vw,2.7rem);font-weight:650;letter-spacing:-.035em;line-height:1.06;text-wrap:balance;animation:s-in .55s .06s cubic-bezier(.2,.8,.2,1) both}:is(#splash,#lock) .s-dt{color:#d6e4ff;font-size:1rem;margin-top:10px;animation:s-in .55s .14s both}
+:is(#splash,#lock) .s-lg{width:53px;height:72px;animation:s-in .5s cubic-bezier(.2,.8,.2,1) both}:is(#splash,#lock) .s-oi{font-size:clamp(2.1rem,9.4vw,2.7rem);font-weight:650;letter-spacing:-.035em;line-height:1.06;text-wrap:balance;animation:s-in .55s .06s cubic-bezier(.2,.8,.2,1) both}:is(#splash,#lock) .s-dt{color:#d6e4ff;font-size:1rem;margin-top:10px;animation:s-in .55s .14s both}
 :is(#splash,#lock) .s-ed{display:inline-block;margin-top:14px;font-weight:650;color:#ffd666;animation:s-in .55s .24s both}:is(#splash,#lock) .s-r small{color:#a2a5ad;font-size:.86rem}
 :is(#splash,#lock) .s-r p{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid #25272d;font-size:1.02rem;animation:s-in .45s var(--d,0s) cubic-bezier(.2,.8,.2,1) both}:is(#splash,#lock) .s-r span{color:#a2a5ad}:is(#splash,#lock) .s-r b{font-weight:600;text-align:right}
 :is(#splash,#lock).abre .s-a{transform:translateY(-101%)}:is(#splash,#lock).abre .s-b{transform:translateY(101%)}
 :root[data-tema=claro] :is(#splash,#lock) .s-b{background:#fff;color:#18180f}:root[data-tema=claro] :is(#splash,#lock) .s-r p{border-color:#e2e0d7}:root[data-tema=claro] :is(#splash,#lock) .s-r span,:root[data-tema=claro] :is(#splash,#lock) .s-r small{color:#6a695e}
 @keyframes s-in{from{opacity:0;transform:translateY(16px)}}
-@media (min-width:900px){:is(#splash,#lock){grid-template:none;grid-template-columns:46fr 54fr}:is(#splash,#lock) .s-a{padding:64px}:is(#splash,#lock) .s-b{padding:64px clamp(48px,7vw,130px)}:is(#splash,#lock) .s-lg{width:112px;height:118px}:is(#splash,#lock) .s-oi{font-size:clamp(2.8rem,4.2vw,4.4rem)}:is(#splash,#lock) .s-dt{font-size:1.2rem;margin-top:14px}:is(#splash,#lock) .s-ed{font-size:1.1rem}:is(#splash,#lock) .s-r small{font-size:1rem}:is(#splash,#lock) .s-r p{font-size:clamp(1.2rem,1.5vw,1.6rem);padding:21px 0}:is(#splash,#lock).abre .s-a{transform:translateX(-101%)}:is(#splash,#lock).abre .s-b{transform:translateX(101%)}}
+@media (min-width:900px){:is(#splash,#lock){grid-template:none;grid-template-columns:46fr 54fr}:is(#splash,#lock) .s-a{padding:64px}:is(#splash,#lock) .s-b{padding:64px clamp(48px,7vw,130px)}:is(#splash,#lock) .s-lg{width:95px;height:128px}:is(#splash,#lock) .s-oi{font-size:clamp(2.8rem,4.2vw,4.4rem)}:is(#splash,#lock) .s-dt{font-size:1.2rem;margin-top:14px}:is(#splash,#lock) .s-ed{font-size:1.1rem}:is(#splash,#lock) .s-r small{font-size:1rem}:is(#splash,#lock) .s-r p{font-size:clamp(1.2rem,1.5vw,1.6rem);padding:21px 0}:is(#splash,#lock).abre .s-a{transform:translateX(-101%)}:is(#splash,#lock).abre .s-b{transform:translateX(101%)}}
 .s-cx{display:none}
 @media (prefers-reduced-motion:no-preference){
 :is(#splash,#lock) .s-a{background:none;position:relative;z-index:1}:is(#splash,#lock) .s-a::before{content:"";position:absolute;inset:0;background:linear-gradient(150deg,#2461d6,#133a86);transform-origin:0 0;animation:var(--az,s-ay) .72s .62s cubic-bezier(.76,0,.18,1) both}:is(#splash,#lock) .s-a>*{position:relative}
@@ -162,8 +162,8 @@ main.anim>.hj2{animation:none}main.anim .hj2 .card{animation:sobe .5s .14s cubic
 main.anim .hb-h{animation-delay:.24s}main.anim .hb-1{animation-delay:.32s}main.anim>.hb-2{animation:none}main.anim .hb-2 .card{animation:sobe .55s cubic-bezier(.16,1,.3,1) both;animation-delay:.44s}main.anim .hb-2 .hj-b .card{animation-delay:.52s}main.anim .hb-2 .card+.card{animation-delay:.6s}main.anim #hb-g svg{animation:s-gr .95s .4s cubic-bezier(.6,0,.2,1) both}
 }
 @media (min-width:900px) and (prefers-reduced-motion:no-preference){:is(#splash,#lock){--az:s-az;--lg:s-lg}:is(#splash,#lock) .s-cp{right:-24%;top:-14%;width:112%}}
-@keyframes s-ay{from{transform:scaleY(2.02)}}@keyframes s-lc{0%{opacity:0;transform:translate(calc(50vw - 59px),calc(50vh - 63px - env(safe-area-inset-top))) scale(1.3)}26%,46%{opacity:1;transform:translate(calc(50vw - 59px),calc(50vh - 63px - env(safe-area-inset-top))) scale(1.7)}}
-@keyframes s-az{from{transform:scaleX(2.2)}}@keyframes s-lg{0%{opacity:0;transform:translate(calc(50vw - 120px),calc(50vh - 123px)) scale(1.05)}26%,46%{opacity:1;transform:translate(calc(50vw - 120px),calc(50vh - 123px)) scale(1.35)}}@keyframes s-ds{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes s-li{from{opacity:0;transform:translateY(105%)}}@keyframes s-lt{from{opacity:0;transform:translateX(46px)}}@keyframes s-rg{from{transform:scaleX(0)}}@keyframes s-gr{from{clip-path:inset(-20px 100% -20px 0)}to{clip-path:inset(-20px -20px -20px 0)}}
+@keyframes s-ay{from{transform:scaleY(2.02)}}@keyframes s-lc{0%{opacity:0;transform:translate(calc(50vw - 54.5px),calc(50vh - 66px - env(safe-area-inset-top))) scale(1.3)}26%,46%{opacity:1;transform:translate(calc(50vw - 54.5px),calc(50vh - 66px - env(safe-area-inset-top))) scale(1.7)}}
+@keyframes s-az{from{transform:scaleX(2.2)}}@keyframes s-lg{0%{opacity:0;transform:translate(calc(50vw - 111.5px),calc(50vh - 128px)) scale(1.05)}26%,46%{opacity:1;transform:translate(calc(50vw - 111.5px),calc(50vh - 128px)) scale(1.35)}}@keyframes s-ds{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes s-li{from{opacity:0;transform:translateY(105%)}}@keyframes s-lt{from{opacity:0;transform:translateX(46px)}}@keyframes s-rg{from{transform:scaleX(0)}}@keyframes s-gr{from{clip-path:inset(-20px 100% -20px 0)}to{clip-path:inset(-20px -20px -20px 0)}}
 :is(#splash,#lock).some{opacity:0;transition:opacity .5s}
 @media (prefers-reduced-motion:reduce){:is(#splash,#lock) *{animation:none!important}}
 /* ---------- computador ---------- */
@@ -192,6 +192,7 @@ h1{font-size:1.8rem}
 body.locked #app,body.locked nav,body.locked #sheet,body.locked #toast{visibility:hidden}
 
 /* ================= tema "placar esportivo" (dez/2026) ================= */
+@font-face{font-family:"gbo nome";src:url(vendor/fonts/outfit-nome.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:Inter;src:url(vendor/fonts/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url(vendor/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url(vendor/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
@@ -199,7 +200,7 @@ body.locked #app,body.locked nav,body.locked #sheet,body.locked #toast{visibilit
 :root{--cond:"Barlow Condensed","Arial Narrow",sans-serif;--ink:#0b0b0a;--panel:#161614;--line:#2a2924;--blue2:#1d4fb8;--glow:rgba(59,130,246,.35)}
 html,body{background:var(--ink)}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(900px 420px at 15% -10%,rgba(59,130,246,.16),transparent 60%),radial-gradient(600px 300px at 110% 0%,rgba(240,140,14,.07),transparent 60%),repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 1px,transparent 1px 26px)}
-header .t{font-family:var(--cond);font-weight:800;font-style:italic;font-size:1.45rem;letter-spacing:.01em;line-height:1}
+header .t{font-family:"gbo nome",Inter,sans-serif;font-weight:700;font-style:normal;font-size:1.28rem;letter-spacing:-.025em;line-height:1.15}
 header img{box-shadow:0 0 0 1px rgba(59,130,246,.35),0 6px 20px -8px var(--glow)}
 h1{font-family:var(--cond);font-weight:800;font-style:italic;text-transform:uppercase;font-size:2.05rem;letter-spacing:.01em;line-height:1.05}
 h1::before{content:"";display:inline-block;width:7px;height:.8em;background:linear-gradient(180deg,var(--blue),var(--blue2));transform:skewX(-18deg);margin-right:10px;border-radius:1px;box-shadow:0 0 14px var(--glow);flex:none}
@@ -703,11 +704,12 @@ main>.hb-1{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,330px);
 .tv{display:flex!important;align-items:center;gap:14px;padding:14px 18px!important;margin-bottom:16px!important}.tv>div{flex:1}.tv p{margin:1px 0 0;color:var(--muted);font-size:.88rem}.tv-i{width:40px;height:40px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:none}.tv-i svg{width:21px;height:21px}
 @media (min-width:900px){.lk-fp{width:116px;height:116px}.lk-fp svg{width:74px;height:74px}.lk-dica{font-size:1.15rem}.lk-sair{bottom:40px}}
 @media (prefers-reduced-motion:reduce){#lock *{animation:none!important}}
+.login h1.nm{font:700 2rem/1.2 "gbo nome",Inter,sans-serif;letter-spacing:-.025em;text-transform:none}.login h1.nm::after{content:none}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="s-a"><svg class="s-lg" viewBox="45 40 330 345"><g transform="translate(200,200) skewX(-11) translate(-200,-200)"><path d="M114,150 H170 Q214,150 214,194 V250 Q214,294 170,294 H114 Q70,294 70,250 V194 Q70,150 114,150 Z M124,194 H160 Q170,194 170,204 V240 Q170,250 160,250 H124 Q114,250 114,240 V204 Q114,194 124,194 Z" fill="#fff" fill-rule="evenodd"/><path d="M230,150 H286 Q330,150 330,194 V250 Q330,294 286,294 H230 Q186,294 186,250 V194 Q186,150 230,150 Z M240,194 H276 Q286,194 286,204 V240 Q286,250 276,250 H240 Q230,250 230,240 V204 Q230,194 240,194 Z" fill="#fff" fill-rule="evenodd"/><path d="M178,64 L222,52 V340 Q222,372 190,372 H184 L178,328 Z" fill="#fff"/><path d="M184,372 H98 Q76,372 76,350 V316 L120,310 V328 H184 Z" fill="#fff"/><path d="M178,328 L222,340 Q222,372 190,372 H184 Z" fill="#a9c6ff"/></g></svg><div class="s-cx"><svg class="s-cp" viewBox="0 0 400 400"><circle cx="200" cy="200" r="90" pathLength="1"/><path pathLength="1" d="M200 0V400"/><path pathLength="1" d="M0 90H80V310H0"/><path pathLength="1" d="M400 90H320V310H400"/><path pathLength="1" d="M0 0H400V400H0Z"/></svg></div><div class="s-tx"><p class="s-oi" id="sp-oi"></p><p class="s-dt" id="sp-dt"></p><p class="s-ed" id="sp-ed" hidden></p></div></div><div class="s-b"><div class="s-r" id="sp-r"></div></div></div>
+<div id="splash" aria-hidden="true"><div class="s-a"><svg class="s-lg" viewBox="112 82 257 348" aria-hidden="true"><path d="M246 146V362Q246 430 178 430H124Q112 430 112 418V386Q112 374 124 374H170Q190 374 190 354V349A103 103 0 0 1 246 146Z" fill="#fff"/><path d="M266 352V94Q266 82 278 82H310Q322 82 322 94V149A103 103 0 0 1 266 352Z" fill="#b4d0ff"/></svg><div class="s-cx"><svg class="s-cp" viewBox="0 0 400 400"><circle cx="200" cy="200" r="90" pathLength="1"/><path pathLength="1" d="M200 0V400"/><path pathLength="1" d="M0 90H80V310H0"/><path pathLength="1" d="M400 90H320V310H400"/><path pathLength="1" d="M0 0H400V400H0Z"/></svg></div><div class="s-tx"><p class="s-oi" id="sp-oi"></p><p class="s-dt" id="sp-dt"></p><p class="s-ed" id="sp-ed" hidden></p></div></div><div class="s-b"><div class="s-r" id="sp-r"></div></div></div>
 <script>/* abertura "saudação" (31/12/2026): duas partes com o resumo do dia, que se abrem e mostram o app, 1 vez por sessão. Cerca de 3 s: tela azul com o logo, o azul recolhe (para a esquerda no computador, para cima no celular), os textos entram e os números contam */
 (function(){
 var s=document.getElementById("splash"),$=function(i){return document.getElementById(i)},calmo=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,pc=!calmo;
@@ -732,9 +734,9 @@ var preso=function(){return document.body.classList.contains("locked")};
 setTimeout(function(){if(preso())fim()},pc?1980:1100);
 setTimeout(function(){if(morto)return;if(preso())return fim();solta();s.classList.add(calmo?"some":"abre");setTimeout(fim,pc?760:620)},pc?2350:1650);
 })();</script>
-<div id="app"><div class="login"><img src="icons/icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
+<div id="app"><div class="login"><img src="icons/gb2-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=77"></script>
+<script src="app.js?v=78"></script>
 </body>
 </html>

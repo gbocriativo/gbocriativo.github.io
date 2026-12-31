@@ -70,12 +70,13 @@ def montar(d):
         o = d["olho"]; olho = f'<section class="tema"><div class="pt"><p class="eb" style="color:{C["laranja"]}">Fique de olho</p><b>{e(o.get("titulo"))}</b><p>{e(o.get("texto"))}</p></div></section>'
     fontes = ", ".join(f'<a href="{e(f.get("link"))}">{e(f.get("nome"))}</a>' for f in d.get("fontes", []))
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>
+@font-face{{font-family:"gbo nome";src:url(data:font/woff2;base64,d09GMgABAAAAAAUEABAAAAAACcQAAASpAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGjYbggAcVgZgP1NUQVQqAGwRCAqGVIUuATYCJAMwCxoABCAFg2IHIAwHG+oHQB4FbtODIamt1FV99ZTacHSMKH6M/dxDVFKF5kk0FOhEOqRCg0inJLEEX0pYKGMs95I8kypKBFUJCMawEzUSaHyN7fF4+veSDnCSicnkagCz1kPKD4Pz3M90kWLZYgMdWWRSJW22NxpoBdiAPi6Sq6/ogD7wx6MByo3qVZ4q5t8/SsEgrAONExGXJllZJknyRLIkqK4AQb9+DGxTXFgJtlesoQtsBch/grqU6brAHApKMGkmawVSFNA0eUOMpEga+igPWZ7wPBR5KJF3knkoldfS+aIvr5l5PNgnx5ME+Qb5TL7lC0C+5Aekyn2L35Ek45LSMrKjFjYASA9IhjspvgMmMQPiVyoFCw+93saqLxWyDMv4/Ggr2B5IoN1itQC2fKPUBTAVALdoUf/EPiAcgG7dOl78+4NxIl6uOeoHOwRYZUHavTcmIViEXSuUBoRAI1C99gagQQdMwsu8Kc8BMM4eznSTUFDh6Bh0S2AVKxYK+Z8FmZs5mZ6pmZLJ5L5/Uf4rQckDs8A0KKgDANAJ0MHXQa7loTGMjZhVzOx9nR3sedZlS7CNSMelLkddu4YGXr9uNfrqVR+Yc+VK9ejraOCmU5ajTmyAl40nq1BNNbKyjAFfNJ9a4AWCaTOxsp0qqLk7vblAZYXR9MpVuxIkEYnd4VV7rqRH+DUrrxLHdVTxkJcrV6q7YNm9nmrXlcbvWOPZaYW7vLNRh9DA/aJvL7wc6LMOqqjWCVkJm29BwsnQymnL5u+xMsnFHbIhd2JVZ9lgVRvjtePGV0pmQ5mdps3Le0vgDwro4kCaH3YpLIZfEugwkk7NYqjF1gRhfZgiN/sM7T/Y1ehq7D7tGaz20WUhscKUsymx/LJAWqSuRAI3aLS4NlPhbnQ1Dpb1J2w2k9Rm5/VeTEFA6O4v6Jkt0ufmiXW+31WY3BwkZlnsoA8ZcYiiDqcTvk+wVramJQTwl9IeCWRT07wsv6jkrMTYPh4qV1XfaScLRJ090ytfCBSZqZ0CYWqHIkPAFAfE8MN3dvmjnIYTr8f5+o5/Tfj9nu/rPeE1TP3MfFYQEvDAP+B9QMD9AP8L0NVf0IMv0ufmirTd+YWF3bNFuhBMD1AwivReQlGbrEmX2kyRW7yLn8LqY7WyrqnUXxhfr5t12ynoHNw/zFxvKhlkHAR/Z58uHT0l96VZ5FUlWFYO+kj93w/g5hsENTdrieHHyBa7tK/m7v8A77ef/gP8NtZYgRJk27BrgG4GFM5oXnsGUXoDkLt8sL3CdasA9zdjQn1guuUWlAkjLctn2QOxf2Y8FFoHUPuFgg9AwaBJOFDuRf2e4NSZAfdAiCpNK6im6IPqBpypjVzUhDk/qEnNYigV5rXAIZGvjS9SmnSdgABHoycdFQUlAwIjBoNGqKQkQyhhZCCnyjG7lA5HTUbCgJDNtlXi6OgRQigZGGjopYgWTUFlwRu1iSLB6RRdbyMVLg58JDFOFwO90DRFz95VpUs5GQWjDiwdWhRajBip5HRYCqllsZHwall/dapW6hBKSxBcDnkOp4NegxhRkkVhJGpSo9oXriGbS0jxcTpI4YDMMeYufkL/hz7yxgIA) format("woff2");font-weight:700;font-display:swap}}
 *{{box-sizing:border-box;margin:0;padding:0}}
 html,body{{background:{C['bg']};}}
 body{{font-family:Poppins,sans-serif;color:{C['txt']};width:720px;padding:44px 40px 36px;font-size:15px;line-height:1.55;
  background:radial-gradient(circle at 100% 0, rgba(46,106,234,.16), transparent 340px),{C['bg']};}}
 a{{color:{C['azul2']};text-decoration:none}}
-.logo{{font-weight:700;font-size:17px;letter-spacing:-.2px}} .logo span{{color:{C['azul']}}}
+.logo{{display:flex;align-items:center;gap:8px;font:700 20px/1.2 "gbo nome",Poppins,sans-serif;letter-spacing:-.025em}} .logo svg{{height:28px;width:21px}} .logo span{{color:{C['azul']}}}
 .eb{{color:{C['azul2']};font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}}
 header{{margin:34px 0 26px}}
 h1{{font-size:38px;line-height:1.1;font-weight:700;letter-spacing:-.5px}}
@@ -111,7 +112,7 @@ h1{{font-size:38px;line-height:1.1;font-weight:700;letter-spacing:-.5px}}
 footer{{border-top:1px solid {C['line']};padding-top:16px;color:{C['mut2']};font-size:11.5px}}
 footer p+p{{margin-top:8px}}
 </style></head><body>
-<div class="logo"><span>gbo</span>criativo</div>
+<div class="logo"><svg class="lg-s" viewBox="112 82 257 348" aria-hidden="true"><path d="M246 146V362Q246 430 178 430H124Q112 430 112 418V386Q112 374 124 374H170Q190 374 190 354V349A103 103 0 0 1 246 146Z" fill="#3b82f6"/><path d="M266 352V94Q266 82 278 82H310Q322 82 322 94V149A103 103 0 0 1 266 352Z" fill="#fff"/></svg><b>gbo<span>criativo</span></b></div>
 <header><p class="eb">{e(d.get('tipo') or 'Radar diário')}</p><h1>{e(d.get('data'))}</h1>
 <p class="sub">{e(d.get('sub') or 'Economia, investimentos, imóveis, mundo, Rio, Nova Iguaçu, tecnologia, esporte, marketing e redes sociais, em cerca de 10 minutos.')}</p></header>
 <div class="res"><p class="eb">Em 30 segundos</p><h2>O que mais importa hoje</h2><ul>{resumo}</ul></div>
