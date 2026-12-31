@@ -25,16 +25,26 @@ function grupo(h: Hit): string | null {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
-    const jwt = (req.headers.get("authorization") ?? "").replace("Bearer ", "");
-    const { data: { user } } = await db.auth.getUser(jwt);
-    if (!user) return json({ error: "login" }, 401);
-    const { data: dono } = await db.from("app_secrets").select("valor").eq("nome", "asana_owner").maybeSingle();
-    if (!dono || dono.valor !== user.id) return json({ error: "forbidden" }, 403);
+    // O próprio banco também pode chamar (teste), com o mesmo x-cron-secret das outras funções.
+    const cron = req.headers.get("x-cron-secret");
+    if (cron) {
+      const { data: s } = await db.from("app_secrets").select("valor").eq("nome", "cron_secret").maybeSingle();
+      if (!s?.valor || s.valor !== cron) return json({ error: "forbidden" }, 403);
+    } else {
+      const jwt = (req.headers.get("authorization") ?? "").replace("Bearer ", "");
+      const { data: { user } } = await db.auth.getUser(jwt);
+      if (!user) return json({ error: "login" }, 401);
+      const { data: dono } = await db.from("app_secrets").select("valor").eq("nome", "asana_owner").maybeSingle();
+      if (!dono || dono.valor !== user.id) return json({ error: "forbidden" }, 403);
+    }
 
     const chave = Deno.env.get("GOATCOUNTER_TOKEN");
     if (!chave) return json({ ok: false, motivo: "sem_chave" });
-    const q = new URLSearchParams({ start: diaBR(29) + "T00:00:00Z", end: diaBR(0) + "T23:00:00Z", limit: "100", group: "day" });
-    const r = await fetch("https://gbocriativo.goatcounter.com/api/v0/stats/hits?" + q, { headers: { Authorization: "Bearer " + chave.trim(), "Content-Type": "application/json" } });
+    // Dias no horário de Brasília (UTC-3).
+    const q = new URLSearchParams({ start: diaBR(29) + "T03:00:00Z", end: diaBR(-1) + "T02:00:00Z", limit: "100", group: "day" });
+    const pede = () => fetch("https://gbocriativo.goatcounter.com/api/v0/stats/hits?" + q, { headers: { Authorization: "Bearer " + chave.trim(), "Content-Type": "application/json" } });
+    let r = await pede();
+    if (!r.ok && r.status !== 401 && r.status !== 403) { await new Promise((f) => setTimeout(f, 1500)); r = await pede(); }
     if (!r.ok) return json({ ok: false, motivo: r.status === 401 || r.status === 403 ? "chave_invalida" : "contador_" + r.status });
     const j = await r.json() as { hits?: Hit[] };
     const d7 = diaBR(6), d14 = diaBR(13);
