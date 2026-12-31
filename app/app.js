@@ -11,7 +11,7 @@ var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, a
 /* ---------- estado ---------- */
 var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
-var VERSAO = "76";
+var VERSAO = "77";
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
 var PLANOS = { mensal: 660, trimestral: 550 };
@@ -274,7 +274,7 @@ function desenhaReceita() {
 function hojePC(her, L, cont) {
   var m = tI().slice(0, 7), rec = recMes(m), ant = recMes(ctSoma(m, -1)), meta = cfg("meta_mensal", 4000) || 1, mrr = soma(ativos(), function (c) { return c.valor_mensal; }), pv = previsao(), pr = D.prospects.filter(function (p) { return p.etapa === "proposta"; }).length, cv = D.prospects.filter(function (p) { return p.etapa === "conversando"; }).length, fut = [0, 1, 2, 3].reduce(function (a, n) { return a + prevMes(ctSoma(m, n)); }, 0);
   buscaVisitas(); var vs = VIS.d && VIS.d.ok ? VIS.d : null, sh = D.sessoes.filter(function (s) { return s.status === "agendada" && dLocal(s.inicio) === tI(); }).length, dt = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }), dv = ant ? Math.round((rec - ant) / ant * 100) : null;
-  var h = '<div class="full hb-h"><div><h1>' + esc(oiHora()) + "</h1><p>" + dt.charAt(0).toUpperCase() + dt.slice(1).replace("-feira", "") + ". " + [sh ? plural(sh, "sessão hoje", "sessões hoje") : "Sem sessões hoje", L.length ? plural(L.length, "item para resolver", "itens para resolver") : "nada pendente"].join(" e ") + '.</p></div><button data-vnew="1">+ Vídeo</button><button class="p" data-act="novo">+ Novo</button></div>';
+  var h = '<div class="full hb-h"><div><h1>' + esc(oiHora()) + "</h1><p>" + dt.charAt(0).toUpperCase() + dt.slice(1).replace("-feira", "") + ". " + [sh ? plural(sh, "sessão hoje", "sessões hoje") : "Sem sessões hoje", L.length ? plural(L.length, "item para resolver", "itens para resolver") : "nada pendente"].join(" e ") + '.</p></div><button data-vnew="1">+ Vídeo</button><button class="p" data-act="novo">+ Novo</button></div>' + cardTrava();
   h += '<section class="card full hb-1"><div><small>Recebido em ' + ctNome(m) + '</small><p class="hb-v">' + brl(rec) + (dv == null ? "" : "<span>" + (dv === 0 ? "igual a " : Math.abs(dv) + "% " + (dv > 0 ? "acima de " : "abaixo de ")) + ctNome(ctSoma(m, -1)) + "</span>") + '</p><div id="hb-g"></div></div><div class="hb-k"><a href="#fin"><small>Previsto até ' + ctNome(ctSoma(m, 3)) + "</small><b>" + brl(fut) + '</b></a><a href="#clientes"><small>Contratos por mês, ' + Math.round(mrr / meta * 100) + "% da meta</small><b>" + brl(mrr) + '</b><span class="bar b"><i style="width:' + Math.min(100, mrr / meta * 100) + '%"></i></span></a><a href="#prosp"><small>Conversas em aberto</small><b>' + (pr + cv) + (pr ? ", com " + plural(pr, "proposta", "propostas") : "") + '</b></a><a href="#prosp">' + (vs ? "<small>Visitas ao portfólio, 7 dias</small><b>" + nf(vs.portfolio.d7) + "</b>" : "<small>DMs na semana</small><b>" + dmsSemana() + " de " + cfg("meta_dms", 25) + "</b>") + "</a></div></section>";
   return h + '<div class="full hb-2"><div class="hj-a">' + hjHeroi(her) + cont.lista + '</div><div class="hj-b">' + hbClientes() + cardAgora() + cont.mais + "</div></div>";
 }
@@ -2392,7 +2392,7 @@ function navN(k) { return k === "prosp" ? hoje().length + leadsNovos().length : 
 function navSvg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' + d + "</svg>"; }
 function navUser() {
   var n = nomeUser() || "Minha conta", I = function (a, r, d) { return '<button class="ghost ico" data-act="' + a + '" aria-label="' + r + '" title="' + r + '">' + navSvg(d) + "</button>"; };
-  return '<div class="nu"><span class="ed-av" style="background:#2f6fe0;color:#fff">' + esc(iniciais(n)) + "</span><b>" + esc(n) + "</b>" + I("tema", temaClaro() ? "Usar modo escuro" : "Usar modo claro", '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>') + I("refresh", "Atualizar", '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>') + I("settings", "Ajustes", '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>') + "</div>";
+  return '<div class="nu"><span class="ed-av" style="background:#2f6fe0;color:#fff">' + esc(iniciais(n)) + "</span><b>" + esc(n) + "</b>" + I("tema", temaClaro() ? "Usar modo escuro" : "Usar modo claro", '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>') + (lockCfg() ? I("lock-now", "Bloquear agora", '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>') : "") + I("refresh", "Atualizar", '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>') + I("settings", "Ajustes", '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>') + "</div>";
 }
 function navHTML(v) {
   var fora = NAV.filter(function (n) { return NAV_BAIXO.indexOf(n[0]) < 0; }), nf0 = fora.reduce(function (a, n) { return a + navN(n[0]); }, 0);
@@ -2474,6 +2474,10 @@ function openProspect(p, etapa) {
     });
   });
 }
+function cardBio() {
+  var c = lockCfg(), pc = ehPC(), op = function (l, v) { return l.map(function (o) { return '<option value="' + o[0] + '"' + (v === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join(""); };
+  return '<section class="card" id="bio-card"><h2>Bloqueio do app <small>' + (c ? (c.pin ? "com PIN" : "ligado") : "desligado") + '</small></h2><p class="sub" style="margin-bottom:10px">' + (pc ? "Ninguém abre o app neste computador sem a sua senha. Vale só neste navegador." : "Pede a digital ou o rosto deste aparelho para abrir o app.") + "</p>" + (c ? '<div class="f2" style="margin-bottom:10px"><div class="f"><label for="lk-min">Ao sair e voltar</label><select id="lk-min">' + op([[0, "Pedir sempre"], [1, "Depois de 1 minuto"], [5, "Depois de 5 minutos"], [15, "Depois de 15 minutos"]], lockMin()) + '</select></div><div class="f"><label for="lk-idle">Com o app parado</label><select id="lk-idle">' + op([[0, "Não bloquear"], [2, "Depois de 2 minutos"], [5, "Depois de 5 minutos"], [15, "Depois de 15 minutos"], [30, "Depois de 30 minutos"]], Number(c.idle) || 0) + '</select></div></div><div class="pq-b"><button data-act="lock-now">Bloquear agora</button><button data-act="bio-off">Desligar</button></div>' : '<div style="display:grid;gap:8px"><button class="p" data-act="bio-on">' + (pc ? "Usar o PIN, o rosto ou a digital do Windows" : "Ativar digital neste aparelho") + '</button><button data-act="pin-on">Criar um PIN só do app</button></div>') + "</section>";
+}
 function openSettings() {
   if (!navigator.onLine) toast("Sem internet: mudanças nos ajustes precisam de conexão");
   var c = D.config || {};
@@ -2481,7 +2485,7 @@ function openSettings() {
   var perm = "Notification" in window ? Notification.permission : "indisponível";
   sh.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="st-t"><h2 id="st-t">Ajustes <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' +
     '<section class="card"><h2>Notificações neste aparelho <small>' + (perm === "granted" ? "ativas" : perm === "denied" ? "bloqueadas" : "desligadas") + '</small></h2><p class="sub" style="margin-bottom:10px">O resumo chega todo dia às 7h45. Ative em cada aparelho que quiser receber.</p><div style="display:grid;gap:8px"><button class="p" data-act="push-on">' + (perm === "granted" ? "Reativar neste aparelho" : "Ativar notificações") + '</button><button data-act="push-preview">Ver o resumo de hoje agora</button></div>' + (perm === "denied" ? '<p class="sub" style="margin-top:8px">O navegador bloqueou. Libere em Configurações do site › Notificações.</p>' : "") + "</section>" +
-    '<section class="card" id="bio-card"><h2>Bloqueio com digital <small>' + (lockCfg() ? "ligado" : "desligado") + '</small></h2><p class="sub" style="margin-bottom:10px">Pede a digital ou o rosto deste aparelho para abrir o app.</p>' + (lockCfg() ? '<div class="f" style="margin-bottom:8px"><label for="lk-min">Quando pedir</label><select id="lk-min">' + [[0, "Sempre que abrir ou voltar ao app"], [1, "Depois de 1 minuto fora"], [5, "Depois de 5 minutos fora"], [15, "Depois de 15 minutos fora"]].map(function (o) { return '<option value="' + o[0] + '"' + (lockMin() === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select></div><button data-act="bio-off" style="width:100%">Desligar neste aparelho</button>' : '<button class="p" data-act="bio-on" style="width:100%">Ativar digital neste aparelho</button>') + "</section>" +
+    cardBio() +
     '<form id="f-cfg"><div class="f2"><div class="f"><label for="c-dms">Meta de DMs por semana</label><input id="c-dms" name="meta_dms" type="number" min="0" inputmode="numeric" value="' + esc(cfg("meta_dms", 25)) + '"></div><div class="f"><label for="c-conv">Conversas por mês</label><input id="c-conv" name="meta_conversas" type="number" min="0" inputmode="numeric" value="' + esc(cfg("meta_conversas", 8)) + '"></div></div><div class="f"><label for="c-mes">Meta de receita por mês (R$)</label><input id="c-mes" name="meta_mensal" type="number" min="0" inputmode="numeric" value="' + esc(cfg("meta_mensal", 4000)) + '"></div>' +
     [["push_resumo", "Resumo da manhã (7h45)"], ["push_sessao", "Aviso 1 hora antes de cada mentoria"], ["push_parcela", "Parcelas: véspera, dia e atraso"], ["push_datas", "Renovação, depoimento e fim de contrato"], ["push_edicao", "Vídeos na fila e prazos de edição"], ["push_semana", "Resumo da semana na sexta às 17h"], ["push_mes", "Fechamento do mês no dia 1"], ["push_leads", "Diagnóstico e WhatsApp vindos do site"], ["push_contas", "Minhas contas: véspera, dia e atraso"]].map(function (x) { return '<label style="display:flex;gap:10px;align-items:center;color:var(--paper);font-size:.9rem"><input type="checkbox" name="' + x[0] + '" style="width:22px;min-height:22px"' + (c[x[0]] !== false ? " checked" : "") + "> " + x[1] + "</label>"; }).join("") +
     '<button class="p" type="submit">Salvar ajustes</button></form><a class="btn" href="' + SITE + '" target="_blank" rel="noopener">Abrir o site da mentoria</a><button data-act="backup">Baixar cópia de segurança dos dados</button><button data-act="logout">Sair da conta</button><p class="sub">App gbocriativo, versão ' + VERSAO + '</p></div>';
@@ -2522,36 +2526,74 @@ function unb64u(s) { return b64(s); }
 function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
 function bioDisponivel() { return window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; }) : Promise.resolve(false); }
 function marcaAtivo() { try { localStorage.setItem("gbo-last", String(Date.now())); } catch (e) {} }
-function precisaTravar() { var c = lockCfg(); if (!c || !c.id) return false; var last = Number(localStorage.getItem("gbo-last") || 0); var m = lockMin(); return !last || (m === 0 ? Date.now() - last > 3000 : Date.now() - last > m * 60000); }
+function precisaTravar() { var c = lockCfg(); if (!c || !(c.id || c.pin)) return false; if (ehPC() && window.__nova && !precisaTravar.viu) { precisaTravar.viu = 1; return true; } var last = Number(localStorage.getItem("gbo-last") || 0); var m = lockMin(); return !last || (m === 0 ? Date.now() - last > 3000 : Date.now() - last > m * 60000); }
+/* bloqueio no computador (31/12/2026): Windows Hello ou PIN só do app, trava por tempo parado e "Bloquear agora" */
+function novaTrava(o) { o.min = ehPC() ? 5 : 0; o.idle = ehPC() ? 5 : 0; return o; }
+function ligouTrava() { marcaAtivo(); localStorage.removeItem("gbo-pin-err"); closeSheet(); render(); toast("Bloqueio ligado neste aparelho"); }
+function hashPin(pin, sal) { return crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]).then(function (k) { return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unb64u(sal), iterations: 250000 }, k, 256); }).then(b64u); }
+function openPin() {
+  sheet('<h2>PIN do app <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub">Só números, de 4 a 8. Vale só neste aparelho. ' + (ehPC() ? "Guarde bem: entrar com o Google não pula o PIN. Se esquecer, limpe os dados deste site no navegador." : "Se esquecer, entre de novo com o Google.") + '</p><form id="f-pin"><div class="f2"><div class="f"><label for="pin-a">PIN</label><input id="pin-a" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required></div><div class="f"><label for="pin-b">Repita o PIN</label><input id="pin-b" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required></div></div><button class="p" type="submit">Salvar e ligar o bloqueio</button></form>');
+  $("pin-a").focus();
+  $("f-pin").addEventListener("submit", function (e) {
+    e.preventDefault(); var a = $("pin-a").value, b = $("pin-b").value;
+    if (!/^\d{4,8}$/.test(a)) { toast("Use de 4 a 8 números"); return; } if (a !== b) { toast("Os dois PINs estão diferentes"); return; }
+    if (/^(\d)\1+$/.test(a) || "0123456789".indexOf(a) >= 0) { toast("Escolha um PIN menos óbvio"); return; }
+    var sal = b64u(rnd(16)); hashPin(a, sal).then(function (h) { localStorage.setItem(lockKey(), JSON.stringify(novaTrava({ pin: { s: sal, h: h } }))); ligouTrava(); });
+  });
+}
+function pinErr() { try { return JSON.parse(localStorage.getItem("gbo-pin-err")) || { n: 0, ate: 0 }; } catch (e) { return { n: 0, ate: 0 }; } }
+function tentaPin() {
+  var c = lockCfg(), i = $("lk-pin"), q = document.querySelector("#lock .lk-dica"), e = pinErr(); if (!c || !c.pin) { soltar(); return; }
+  if (e.ate > Date.now()) { q.textContent = "Muitas tentativas. Espere " + Math.ceil((e.ate - Date.now()) / 1000) + " s"; i.value = ""; return; }
+  if (!i.value || tentaPin.busy) return; tentaPin.busy = true;
+  hashPin(i.value, c.pin.s).then(function (h) {
+    tentaPin.busy = false; i.value = "";
+    if (h === c.pin.h) { localStorage.removeItem("gbo-pin-err"); soltar(); return; }
+    e.n++; if (e.n >= 5) e.ate = Date.now() + Math.min(900, 30 * Math.pow(2, e.n - 5)) * 1000; localStorage.setItem("gbo-pin-err", JSON.stringify(e));
+    q.textContent = e.ate > Date.now() ? "Muitas tentativas. Espere " + Math.ceil((e.ate - Date.now()) / 1000) + " s" : "PIN errado. Tente de novo"; i.focus();
+  });
+}
+/* tempo parado: ninguém mexeu no app por alguns minutos */
+var ultimaAcao = Date.now();
+["pointermove", "pointerdown", "keydown", "wheel", "touchstart"].forEach(function (n) { window.addEventListener(n, function () { if (Date.now() - ultimaAcao < 1e9 && !paradoDemais()) ultimaAcao = Date.now(); else if (user) travar(true); }, { passive: true, capture: true }); });
+function paradoDemais() { var c = user && lockCfg(); return !!(c && c.idle && Date.now() - ultimaAcao > c.idle * 60000); }
+setInterval(function () { if (paradoDemais() && !$("lock")) travar(true); }, 10000);
+function cardTrava() {
+  if (!ehPC() || lockCfg() || localStorage.getItem("gbo-lk-nao")) return "";
+  return '<section class="card full tv"><span class="tv-i">' + navSvg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>') + '</span><div><b>Proteja o app neste computador</b><p>Quem mexer aqui só entra com a sua senha. Leva um minuto.</p></div><button class="p" data-act="settings-lock">Proteger</button><button class="ghost" data-act="lk-nao">Agora não</button></section>';
+}
 function bioAtivar() {
   bioDisponivel().then(function (ok) {
-    if (!ok) { toast("Este aparelho não tem digital ou rosto disponível para o navegador"); return; }
+    if (!ok) { toast(ehPC() ? "O Windows Hello não está ligado. Crie um PIN do app" : "Este aparelho não tem digital ou rosto disponível. Crie um PIN do app"); openPin(); return; }
     return navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: "gbocriativo" }, user: { id: new TextEncoder().encode(user.id), name: user.email || "gbocriativo", displayName: "gbocriativo" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000, attestation: "none" } })
-      .then(function (cred) { localStorage.setItem(lockKey(), JSON.stringify({ id: b64u(cred.rawId), min: 0 })); marcaAtivo(); closeSheet(); toast("Pronto! O app vai pedir a digital ao abrir"); });
-  }).catch(function (e) { console.warn(e); var n = e && e.name; toast(n === "NotAllowedError" ? "A digital foi cancelada ou o tempo acabou. Tente de novo." : n === "InvalidStateError" ? "Este aparelho já tem a digital cadastrada. Tente de novo." : n === "NotSupportedError" ? "Este navegador não aceita digital para sites. Use o Chrome." : "Não consegui ativar (" + (n || "erro") + ")"); });
+      .then(function (cred) { localStorage.setItem(lockKey(), JSON.stringify(novaTrava({ id: b64u(cred.rawId) }))); ligouTrava(); });
+  }).catch(function (e) { console.warn(e); var n = e && e.name; toast(n === "NotAllowedError" ? "Foi cancelado ou o tempo acabou. Tente de novo." : n === "InvalidStateError" ? "Este aparelho já tem a digital cadastrada. Tente de novo." : n === "NotSupportedError" ? "Este navegador não aceita digital para sites. Use o Chrome." : "Não consegui ativar (" + (n || "erro") + ")"); });
 }
-function bioDesativar() { localStorage.removeItem(lockKey()); closeSheet(); toast("Bloqueio com digital desligado"); }
+function bioDesativar() { localStorage.removeItem(lockKey()); closeSheet(); render(); toast("Bloqueio desligado neste aparelho"); }
 /* a tela da digital continua a abertura: mesmo lado azul, com a digital no lado escuro; ao liberar, o resumo entra e as duas partes se abrem */
-function travar() {
-  if ($("lock")) return;
+function travar(quieto) {
+  if ($("lock")) return; var cf = lockCfg() || {}, pin = !cf.id && !!cf.pin, pcT = ehPC(), cad = '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
   document.body.classList.add("locked"); var sp = $("splash");
   var d = document.createElement("div"); d.id = "lock"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "App bloqueado");
-  d.innerHTML = '<div class="s-a">' + (window.__marca || "") + '</div><div class="s-b"><div class="lk-b"><button class="lk-fp" data-act="unlock" aria-label="Desbloquear com a digital"><svg class="dg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3M8.5 8.6A5 5 0 0 1 17 12v1.5M7 12a5 5 0 0 1 .2-1.4M7 16c.6-1.2 1-2.6 1-4M12 18c.8-1.6 1.2-3.4 1.2-5.2M16.6 17.4c.3-.9.4-1.9.4-2.9M5 8.3A8 8 0 0 1 19.8 10M4.2 13.5a8 8 0 0 0 .3 2"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="m5.5 12.5 4.2 4.2L18.5 8"/></svg></button><p class="lk-dica" role="status">Toque para desbloquear</p></div><div class="s-r"></div><button class="lk-sair" data-act="lock-out">Entrar de novo com Google</button></div>';
+  d.innerHTML = '<div class="s-a">' + (window.__marca || "") + '</div><div class="s-b"><div class="lk-b"><button class="lk-fp" data-act="unlock" aria-label="Desbloquear"><svg class="dg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">' + (pcT || pin ? cad : '<path d="M12 11v3M8.5 8.6A5 5 0 0 1 17 12v1.5M7 12a5 5 0 0 1 .2-1.4M7 16c.6-1.2 1-2.6 1-4M12 18c.8-1.6 1.2-3.4 1.2-5.2M16.6 17.4c.3-.9.4-1.9.4-2.9M5 8.3A8 8 0 0 1 19.8 10M4.2 13.5a8 8 0 0 0 .3 2"/>') + '</svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="m5.5 12.5 4.2 4.2L18.5 8"/></svg></button>' + (pin ? '<form class="lk-f" id="lk-f"><label for="lk-pin">Seu PIN</label><input id="lk-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"><button type="submit">Entrar</button></form>' : '') + '<p class="lk-dica" role="status">' + (pin ? "" : pcT ? "Clique e use o PIN, o rosto ou a digital do Windows" : "Toque para desbloquear") + '</p></div><div class="s-r"></div><button class="lk-sair" data-act="lock-out">' + (pcT ? "Sair da conta" : "Entrar de novo com Google") + '</button></div>';
   document.body.appendChild(d);
   var dt = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }).replace("-feira", ""), q = function (x) { return d.querySelector(x); };
   if (q(".s-oi")) { q(".s-oi").textContent = oiHora(); q(".s-dt").textContent = dt.charAt(0).toUpperCase() + dt.slice(1); var ed = document.querySelector("#splash .s-ed"); if (ed && !ed.hidden) { q(".s-ed").textContent = ed.textContent; q(".s-ed").hidden = false; } }
-  if (sp && !window.__splashFim) { d.dataset.ini = "1"; window.addEventListener("gbo-splash-fim", function () { d.classList.add("pede"); setTimeout(destravar, 450); }, { once: true }); }
-  else { d.classList.add("pede"); setTimeout(destravar, 550); }
+  var pede = function () { if (pin) { $("lk-pin").focus(); } else if (!quieto) destravar(); };
+  if (pin) $("lk-f").addEventListener("submit", function (e) { e.preventDefault(); tentaPin(); });
+  if (sp && !window.__splashFim) { d.dataset.ini = "1"; window.addEventListener("gbo-splash-fim", function () { d.classList.add("pede"); setTimeout(pede, 450); }, { once: true }); }
+  else { d.classList.add("pede"); setTimeout(pede, 550); }
 }
 function destravar() {
   var c = lockCfg(); if (!c) { soltar(); return; }
+  if (!c.id) { tentaPin(); return; }
   if (destravar.busy) return; destravar.busy = true;
   navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: unb64u(c.id) }], userVerification: "required", timeout: 60000 } })
-    .then(function () { soltar(); }, function (e) { console.warn(e); var q = document.querySelector("#lock .lk-dica"); if (q) q.textContent = "Toque na digital para tentar de novo"; })
+    .then(function () { soltar(); }, function (e) { console.warn(e); var q = document.querySelector("#lock .lk-dica"); if (q) q.textContent = ehPC() ? "Não deu certo. Clique no cadeado para tentar de novo" : "Toque na digital para tentar de novo"; })
     .then(function () { destravar.busy = false; });
 }
 function soltar() {
-  var l = $("lock"); marcaAtivo(); if (!l) { document.body.classList.remove("locked"); return; } if (l.classList.contains("certo")) return;
+  var l = $("lock"); marcaAtivo(); ultimaAcao = Date.now(); if (!l) { document.body.classList.remove("locked"); return; } if (l.classList.contains("certo")) return;
   var ini = l.dataset.ini === "1", abre = function () { document.body.classList.remove("locked"); animaEntrada(); l.style.pointerEvents = "none"; l.classList.add(semMov ? "some" : "abre"); setTimeout(function () { l.remove(); }, semMov ? 520 : 780); };
   l.classList.add("certo"); l.querySelector(".lk-dica").textContent = "Liberado";
   if (!ini || !loaded || !window.__resumo) { setTimeout(abre, 330); return; }
@@ -2693,6 +2735,10 @@ document.addEventListener("click", function (e) {
     case "unlock": destravar(); break;
     case "lock-out": sb.auth.signOut().then(function () { try { localStorage.removeItem(cacheKey()); localStorage.removeItem("gbo-abre"); } catch (x) {} location.reload(); }); break;
     case "bio-on": bioAtivar(); break;
+    case "pin-on": openPin(); break;
+    case "lock-now": closeSheet(); travar(true); break;
+    case "lk-nao": localStorage.setItem("gbo-lk-nao", "1"); render(); toast("Quando quiser, está em Ajustes"); break;
+    case "settings-lock": openSettings(); break;
     case "bio-off": bioDesativar(); break;
     case "logout": sb.auth.signOut().then(function () { try { localStorage.removeItem(cacheKey()); localStorage.removeItem("gbo-abre"); } catch (x) {} location.reload(); }); break;
     case "google": sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }).then(function (r) { if (r.error) $("login-msg").textContent = "O login com Google ainda não está configurado. Use o link por e-mail."; }); break;
@@ -2704,12 +2750,12 @@ document.addEventListener("submit", function (e) {
   sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } }).then(function (r) { msg.textContent = r.error ? "Não deu: " + r.error.message : "Pronto! Abra o link que chegou no seu e-mail neste aparelho."; });
 });
 document.addEventListener("change", function (e) { var k = e.target.dataset && e.target.dataset.vconf; if (!k) return; var v = find("videos", e.target.dataset.id), o = Object.assign({}, v.conferido || {}); o[k] = e.target.checked; upd("videos", v.id, { conferido: o }); });
-document.addEventListener("change", function (e) { if (e.target.id === "lk-min") { var c = lockCfg(); if (c) { c.min = Number(e.target.value); localStorage.setItem(lockKey(), JSON.stringify(c)); toast(c.min === 0 ? "Vai pedir a digital sempre" : "Vai pedir depois de " + c.min + " min fora"); } } });
+document.addEventListener("change", function (e) { var q = { "lk-min": "min", "lk-idle": "idle" }[e.target.id]; if (!q) return; var c = lockCfg(); if (c) { c[q] = Number(e.target.value); localStorage.setItem(lockKey(), JSON.stringify(c)); ultimaAcao = Date.now(); toast("Salvo"); } });
 document.addEventListener("change", function (e) { if (e.target.classList && e.target.classList.contains("es-st")) { var o = {}; o[e.target.dataset.id] = e.target.value; esSalvar({ cursos: o }, e.target.value === "concluido" ? "Curso concluído! Não esqueça do certificado." : "Status salvo"); } });
 document.addEventListener("input", function (e) { if (e.target.id === "lk-nome" || e.target.id === "lk-q") { var qi = e.target.id; ui[qi === "lk-q" ? "lkQ" : "lkNome"] = e.target.value; var pos = e.target.selectionStart; render(); var i = $(qi); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
 document.addEventListener("input", function (e) { if (e.target.id === "gs") mostraBusca(e.target.value); });
 document.addEventListener("input", function (e) { if (e.target.id === "busca") { ui.busca = e.target.value; render(); } });
-document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && user) { e.preventDefault(); openBusca(); } });
+document.addEventListener("keydown", function (e) { if ($("lock")) return; if (e.key === "Escape") closeSheet(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && user) { e.preventDefault(); openBusca(); } });
 window.addEventListener("hashchange", function () { closeSheet(); render(); window.scrollTo(0, 0); });
 window.addEventListener("online", function () { online = true; render(); load(); });
 window.addEventListener("offline", function () { online = false; render(); });
@@ -2723,7 +2769,7 @@ document.addEventListener("visibilitychange", function () {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 sb.auth.onAuthStateChange(function (ev, session) {
   var was = user && user.id; user = session ? session.user : null;
-  if (user && user.id !== was) { if (freshLogin) marcaAtivo(); else if (precisaTravar()) travar(); loaded = loadCache(); render(); load(); }
+  if (user && user.id !== was) { /* no computador o Google costuma ficar logado: entrar de novo não pula o bloqueio */ if (freshLogin && !(ehPC() && lockCfg())) marcaAtivo(); else if ((freshLogin && ehPC()) || precisaTravar()) travar(); loaded = loadCache(); render(); load(); }
   else if (!user) render();
 });
 sb.auth.getSession().then(function (r) { if (!r.data.session) render(); });

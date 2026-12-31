@@ -189,7 +189,7 @@ h1{font-size:1.8rem}
 .card:hover{border-color:#3a3932}
 }
 @media (min-width:1500px){main{grid-template-columns:repeat(3,minmax(0,1fr))}}
-body.locked #app,body.locked nav{visibility:hidden}
+body.locked #app,body.locked nav,body.locked #sheet,body.locked #toast{visibility:hidden}
 
 /* ================= tema "placar esportivo" (dez/2026) ================= */
 @font-face{font-family:Inter;src:url(vendor/fonts/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
@@ -699,6 +699,8 @@ main>.hb-1{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,330px);
 .lk-fp{width:92px;height:92px;min-height:0;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(59,130,246,.13);border:1.5px solid rgba(59,130,246,.6);color:var(--blue);transition:background .2s,border-color .2s,color .2s}#lock.pede .lk-fp{animation:lk-pulso 2.2s ease-out .6s infinite}.lk-fp svg{width:58px;height:58px}#lock.certo .lk-fp svg{width:46px;height:46px}.lk-fp .ok{display:none}
 #lock.certo .lk-fp{animation:none;background:#1b7f45;border-color:#1b7f45;color:#fff}#lock.certo .lk-fp .dg{display:none}#lock.certo .lk-fp .ok{display:block;stroke-dasharray:1;animation:s-ds .3s ease-out both}
 .lk-dica{font-size:1rem;font-weight:500;color:inherit;text-align:center}.lk-sair{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:none!important;border:0;color:#a2a5ad;font-weight:500;font-size:.86rem;min-height:44px;white-space:nowrap}#lock.certo .lk-sair{visibility:hidden}:root[data-tema=claro] .lk-sair{color:#6a695e}
+.lk-f{display:grid;grid-template-columns:1fr auto;gap:8px;width:min(290px,76vw)}.lk-f label{grid-column:1/-1;color:#a2a5ad;font-size:.88rem;text-align:left}.lk-f input{min-height:50px;font-size:1.3rem;letter-spacing:.32em;background:#17191e;border-color:#30333b;color:#f3f2ee}.lk-f button{min-height:50px;background:#2f6fe0;border-color:#2f6fe0;color:#fff}.lk-dica:empty{display:none}#lock.certo .lk-f{visibility:hidden}:root[data-tema=claro] .lk-f input{background:#f4f3ee;border-color:#d8d6cc;color:#18180f}
+.tv{display:flex!important;align-items:center;gap:14px;padding:14px 18px!important;margin-bottom:16px!important}.tv>div{flex:1}.tv p{margin:1px 0 0;color:var(--muted);font-size:.88rem}.tv-i{width:40px;height:40px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:none}.tv-i svg{width:21px;height:21px}
 @media (min-width:900px){.lk-fp{width:116px;height:116px}.lk-fp svg{width:74px;height:74px}.lk-dica{font-size:1.15rem}.lk-sair{bottom:40px}}
 @media (prefers-reduced-motion:reduce){#lock *{animation:none!important}}
 [hidden]{display:none!important}
@@ -713,7 +715,7 @@ window.__marca=s.querySelector(".s-a").innerHTML.replace(/ id="[^"]*"/g,"");
 function conta(el,atraso){var x=el.textContent,m=x.match(/^(R\$\s*)?([\d.]+)$/);if(!m)return;var v=Number(m[2].replace(/\./g,""));if(v<2)return;var ini=performance.now()+atraso*1e3;(function q(){if(!el.isConnected)return;var k=Math.max(0,Math.min(1,(performance.now()-ini)/650)),e=1-Math.pow(1-k,3);el.textContent=k<1?(m[1]||"")+Math.round(v*e).toLocaleString("pt-BR"):x;if(k<1)requestAnimationFrame(q)})()}
 /* linhas do resumo: usadas na abertura e no desbloqueio */
 window.__resumo=function(r,l,base){var t=document.createElement("small");r.textContent="";t.textContent="Hoje você tem";t.style.animationDelay=Math.max(0,base-.08)+"s";r.appendChild(t);l.forEach(function(x,i){var p=document.createElement("p"),a=document.createElement("span"),b=document.createElement("b"),at=base+i*(pc?.11:.12);a.textContent=x[0];b.textContent=x[1];p.appendChild(a);p.appendChild(b);p.style.setProperty("--d",at.toFixed(2)+"s");r.appendChild(p);if(pc)conta(b,at+.05)})};
-try{if(sessionStorage.getItem("gbo-splash")){s.remove();return}sessionStorage.setItem("gbo-splash","1")}catch(e){}
+try{if(!sessionStorage.getItem("gbo-splash"))window.__nova=true;if(sessionStorage.getItem("gbo-splash")){s.remove();return}sessionStorage.setItem("gbo-splash","1")}catch(e){}
 var hj=new Date(),h=hj.getHours(),md=(hj.getMonth()+1)*100+hj.getDate(),oi=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite",ok=false,cheio=false,travado=false,d=null,t0=performance.now();
 function solta(){if(ok)return;ok=true;window.__splashFim=true;window.dispatchEvent(new Event("gbo-splash-fim"))}
 var morto=false;function fim(){morto=true;solta();window.__abre=null;if(s.parentNode)s.remove()}
@@ -733,6 +735,6 @@ setTimeout(function(){if(morto)return;if(preso())return fim();solta();s.classLis
 <div id="app"><div class="login"><img src="icons/icon-512.png" alt=""><p class="sub">Carregando…</p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=76"></script>
+<script src="app.js?v=77"></script>
 </body>
 </html>
