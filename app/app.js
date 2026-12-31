@@ -1422,7 +1422,7 @@ function buscaGeral(q) {
   D.sessoes.forEach(function (s) { var c = find("clientes", s.cliente_id); if (tem(c && c.nome, s.notas, s.resumo, tarefasDe(s).map(function (t) { return t.t; }).join(" "))) out.push({ k: "ses", id: s.id, t: "Sessão · " + (c ? c.nome : ""), s: fmtDY(dLocal(s.inicio)) + " às " + hm(s.inicio) + " · " + s.status }); });
   D.pagamentos.forEach(function (p) { if (tem(cname(p.cliente_id), p.descricao, String(p.valor))) out.push({ k: "pag", id: p.id, t: cname(p.cliente_id) + " · " + brl(p.valor), s: "Parcela · " + (p.descricao || "") + " · " + fmtDY(p.vencimento) + " · " + p.status }); });
   D.videos.forEach(function (v) { if (tem(cname(v.cliente_id), v.titulo, v.obs)) out.push({ k: "vid", id: v.id, t: v.titulo || "Vídeo", s: "Edição · " + cname(v.cliente_id) + " · " + v.status }); });
-  D.roteiros.forEach(function (r) { if (tem(cname(r.cliente_id), r.titulo, r.ideia, rtTexto(r))) out.push({ k: "rot", id: r.id, t: r.titulo, s: "Roteiro · " + cname(r.cliente_id) + " · " + RTE.filter(function (e) { return e[0] === r.status; })[0][1] }); });
+  D.roteiros.forEach(function (r) { if (tem(cname(r.cliente_id), r.titulo, r.ideia, r.legenda, rtTexto(r))) out.push({ k: "rot", id: r.id, t: r.titulo, s: "Roteiro · " + cname(r.cliente_id) + " · " + RTE.filter(function (e) { return e[0] === r.status; })[0][1] }); });
   D.gastos.forEach(function (g) { if (tem(g.descricao, g.categoria)) out.push({ k: "gas", id: g.id, t: g.descricao, s: "Minhas contas · " + g.categoria + " · " + fmtDY(g.data) }); });
   return out.slice(0, 40);
 }
@@ -1581,7 +1581,7 @@ function openVid(v) {
   var ps = ["Recebido", "Editando", "Com o cliente", "Aprovado", "Postado"], at = { recebido: 0, editando: 1, ajuste: 1, cliente: 2, aprovado: 3, postado: 4 }[e];
   var h = "<h2>" + esc(v.titulo || "Vídeo sem título") + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub ed-s">' + esc([c.nome, v.tipo, "versão " + (v.versao || 1), "recebido " + quando(v.recebido)].filter(Boolean).join(" · ")) + '</p><ol class="ed-p">' + ps.map(function (x, i) { return "<li" + (i < at ? ' class="ok"' : i === at ? ' class="at" aria-current="step"' : "") + ">" + (i === 1 && e === "ajuste" ? "Ajuste" : x) + "</li>"; }).join("") + "</ol>" + (e === "aprovado" || e === "postado" ? "" : '<div class="ed-pz">' + chipV(v) + "</div>");
   if (v.obs) h += '<p class="msg">' + esc(v.obs) + "</p>";
-  var rv = D.roteiros.filter(function (r) { return r.video_id === v.id; })[0]; if (rv) h += '<button data-rt="abre" data-id="' + rv.id + '">Ver o roteiro</button>';
+  var rv = D.roteiros.filter(function (r) { return r.video_id === v.id; })[0]; if (rv) h += '<div class="ed-b" style="margin-top:0"><button data-rt="abre" data-id="' + rv.id + '">Ver o roteiro</button>' + (String(rv.legenda || "").trim() ? '<button data-rt="legcopia" data-id="' + rv.id + '">Copiar legenda</button>' : "") + "</div>";
   if (v.ajuste_txt && v.versao > 1) h += '<p class="msg"><b>Ajuste pedido:</b> ' + esc(v.ajuste_txt) + "</p>";
   if (e === "recebido" || ed) h += '<section class="card"><h2>1. Editar no Claude</h2><p class="sub">Copie o pedido e cole na conversa de vídeos de ' + n + '.</p><div class="ed-b">' + (e === "recebido" ? '<button class="p" data-vped="' + v.id + '">Copiar pedido e começar</button>' : '<button data-vped="' + v.id + '">Copiar pedido</button>') + "</div></section>";
   if (ed) h += '<section class="card"><h2>2. Conferir</h2>' + EDC.map(function (x) { return '<label class="ed-k"><input type="checkbox" data-vconf="' + x[0] + '" data-id="' + v.id + '"' + (cf[x[0]] ? " checked" : "") + "> " + x[1] + "</label>"; }).join("") + "</section>";
@@ -1720,16 +1720,20 @@ function openRt(r) {
     var cb = st === "cliente", tm = cb ? rtCobra(r) : rtMsg(r);
     h += '<section class="card" id="rt-env"' + (rtTexto(r).trim() ? "" : " hidden") + "><h2>" + (cb ? "Cobrar resposta" : st === "aprovado" ? "Enviar de novo" : "Enviar para " + n) + '</h2><p class="msg rt-pv" id="rt-pv">' + esc(tm) + '</p><div class="ed-b">' + (zap ? '<a class="btn ed-z" id="rt-wa" target="_blank" rel="noopener" href="' + esc(zap + "?text=" + encodeURIComponent(tm)) + '">Abrir WhatsApp de ' + n + "</a>" : '<button class="p" data-rt="copia"' + id + ">Copiar para o WhatsApp</button>") + "</div>" + (zap ? '<button class="ghost" data-rt="copia"' + id + ' style="width:100%">Copiar o texto</button>' : '<p class="sub">Salve o WhatsApp de ' + n + " na ficha para abrir a conversa direto.</p>") + (st === "ideia" || st === "escrevendo" ? '<button class="p" data-rt="enviei"' + id + ' style="width:100%;margin-top:8px">Já enviei</button>' : "") + "</section>";
   }
+  h += '<section class="card rt"><h2>Legenda do post</h2><textarea id="rt-legenda" data-rtc="legenda" rows="5" maxlength="2200" aria-label="Legenda do post" placeholder="O texto que vai embaixo do vídeo">' + esc(r.legenda || "") + '</textarea><p class="sub rt-lc" id="rt-lc">' + rtLegInfo(r) + '</p><div class="ed-b rt-lb" id="rt-lb"' + (String(r.legenda || "").trim() ? "" : " hidden") + '><button data-rt="legcopia"' + id + ">Copiar</button>" + (zap ? '<a class="btn" id="rt-lw" target="_blank" rel="noopener" href="' + esc(zap + "?text=" + encodeURIComponent(r.legenda || "")) + '">Enviar</a>' : "") + "</div></section>";
   h += '<div class="pq-b"><button data-rt="ler"' + id + '>Modo leitura</button><button data-rt="dupl"' + id + '>Duplicar</button></div><details class="pq-d"' + (ui.rtDados ? " open" : "") + '><summary>Cliente, formato e duração</summary><form id="f-rd"><div class="f"><label for="rd-c">Cliente</label><select id="rd-c">' + D.clientes.filter(function (x) { return (x.status || "ativo") === "ativo" || x.id === r.cliente_id; }).map(function (x) { return '<option value="' + x.id + '"' + (x.id === r.cliente_id ? " selected" : "") + ">" + esc(x.nome) + "</option>"; }).join("") + '</select></div><div class="f2"><div class="f"><label for="rd-f">Formato</label><select id="rd-f">' + rtFormatos(r.cliente_id, r.formato).map(function (x) { return "<option" + (x === r.formato ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + '</select></div><div class="f"><label for="rd-s">Duração (s)</label><input id="rd-s" type="number" inputmode="numeric" min="10" max="600" value="' + (r.meta_seg || 60) + '"></div></div><div class="f"><label for="rd-e">Etapa</label><select id="rd-e">' + RTE.map(function (e) { return '<option value="' + e[0] + '"' + (e[0] === st ? " selected" : "") + ">" + e[1] + "</option>"; }).join("") + '</select></div><div class="f"><label for="rd-i">Ideia e informações</label><textarea id="rd-i" rows="3">' + esc(r.ideia || "") + '</textarea></div><button class="p" type="submit">Salvar dados</button><button type="button" class="danger" data-rt="apaga"' + id + ">Apagar roteiro</button></form></details>";
   sheet(h); $("sheet").dataset.rtid = r.id;
   var cresce = function (t) { t.style.height = "auto"; t.style.height = Math.min(520, t.scrollHeight + 4) + "px"; };
-  document.querySelectorAll("#sheet [data-rtc]").forEach(function (t) { cresce(t); t.addEventListener("input", function () { var d = {}; d[t.dataset.rtc] = t.value; if (r.status === "ideia" && t.value.trim()) d.status = "escrevendo"; rtMuda(r, d); cresce(t); rtRefaz(r); }); });
+  document.querySelectorAll("#sheet [data-rtc]").forEach(function (t) { cresce(t); t.addEventListener("input", function () { var d = {}; d[t.dataset.rtc] = t.value; if (r.status === "ideia" && t.dataset.rtc !== "legenda" && t.value.trim()) d.status = "escrevendo"; rtMuda(r, d); cresce(t); rtRefaz(r); }); });
   $("rt-ti").addEventListener("input", function () { var v = $("rt-ti").value.trim(); if (v) { rtMuda(r, { titulo: v }); rtRefaz(r); } });
   $("rt-ti").addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
   $("f-rd").addEventListener("submit", function (e) { e.preventDefault(); var s = $("rd-e").value, ag = new Date().toISOString(), d = { cliente_id: $("rd-c").value, formato: $("rd-f").value || null, meta_seg: Math.max(10, Math.min(600, Number($("rd-s").value) || 60)), ideia: $("rd-i").value.trim() || null, status: s }; if (s !== st) { if (s === "cliente") d.enviado_em = ag; if (s === "aprovado") d.aprovado_em = ag; if (s === "gravado") d.gravado_em = ag; } rtPoe(r, d, "Dados salvos"); });
 }
+/* o Instagram aceita 2.200 caracteres e corta a legenda perto de 125, com "mais" */
+function rtLegInfo(r) { var n = String(r.legenda || "").length; return n ? nf(n) + " de 2.200 caracteres" + (n > 125 ? ". Antes do “mais” aparece só o começo, até perto de: “…" + String(r.legenda).slice(95, 125).replace(/\s+/g, " ").trim() + "”" : "") : "Escreva aqui a legenda deste post."; }
 /* atualiza tempo e prévia sem redesenhar a janela, para o cursor não pular */
 function rtRefaz(r) {
+  var lz = wa((find("clientes", r.cliente_id) || {}).whatsapp); if ($("rt-lc")) { $("rt-lc").textContent = rtLegInfo(r); $("rt-lb").hidden = !String(r.legenda || "").trim(); if ($("rt-lw")) $("rt-lw").href = lz + "?text=" + encodeURIComponent(r.legenda || ""); }
   if ($("rt-bar")) $("rt-bar").innerHTML = rtBarra(r); var e = $("rt-env"); if (!e || r.status === "cliente") return;
   e.hidden = !rtTexto(r).trim(); var m = rtMsg(r), z = wa((find("clientes", r.cliente_id) || {}).whatsapp); $("rt-pv").textContent = m; if ($("rt-wa")) $("rt-wa").href = z + "?text=" + encodeURIComponent(m);
 }
@@ -1752,9 +1756,9 @@ function rtPedido(r) {
 }
 /* separa a resposta colada pelos títulos; aceita negrito, #, números e variações dos nomes */
 function rtLe(t) {
-  var K = { gancho: "gancho", abertura: "gancho", desenvolvimento: "corpo", corpo: "corpo", "chamada final": "final", chamada: "final", cta: "final", encerramento: "final", "na tela": "tela", tela: "tela" }, o = {}, at = null;
+  var K = { gancho: "gancho", abertura: "gancho", desenvolvimento: "corpo", corpo: "corpo", "chamada final": "final", chamada: "final", cta: "final", encerramento: "final", "na tela": "tela", tela: "tela", legenda: "legenda" }, o = {}, at = null;
   String(t || "").replace(/\r/g, "").split("\n").forEach(function (l) {
-    var m = l.match(/^[\s#*_\-\d.)]*(gancho|abertura|desenvolvimento|corpo|chamada final|chamada|cta|encerramento|na tela|tela)\b[^:\n]{0,30}?[*_\s]*(?::[*_]*\s*(.*))?$/i);
+    var m = l.match(/^[\s#*_\-\d.)]*(gancho|abertura|desenvolvimento|corpo|chamada final|chamada|cta|encerramento|na tela|tela|legenda)\b[^:\n]{0,30}?[*_\s]*(?::[*_]*\s*(.*))?$/i);
     if (m && (m[2] != null || l.replace(/[^A-Za-zÀ-ÿ ]/g, "").trim().length < 24)) { at = K[m[1].toLowerCase()]; o[at] = (o[at] ? o[at] + "\n" : "") + (m[2] || "").replace(/[*_]+$/, ""); }
     else if (at) o[at] += "\n" + l;
   });
@@ -1780,6 +1784,7 @@ function rtAcao(a, ds, el) {
     if (/\[conferir/i.test(t)) toast("Atenção: há trechos marcados com [conferir]");
   }
   else if (a === "copia") copy(r.status === "cliente" ? rtCobra(r) : rtMsg(r), "Texto copiado");
+  else if (a === "legcopia") copy(r.legenda || "", "Legenda copiada");
   else if (a === "enviei") { if (/\[conferir/i.test(rtTexto(r)) && !el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Ainda há [conferir] no texto. Enviei assim mesmo"; return; } rtPoe(r, { status: "cliente", enviado_em: ag, pedido: null }, "Enviado ✓ Agora é esperar a resposta"); }
   else if (a === "aprovou") rtPoe(r, { status: "aprovado", aprovado_em: ag, pedido: null }, "Aprovado ✓");
   else if (a === "pediu") {
@@ -1791,7 +1796,7 @@ function rtAcao(a, ds, el) {
     var v = { id: novoId(), owner: user.id, cliente_id: r.cliente_id, titulo: r.titulo, tipo: r.formato, recebido: ag, obs: null, status: "recebido", ajuste_usado: false }; el.disabled = true;
     grava({ t: "insert", col: "videos", data: v }).then(function (x) { if (!x.ok) { el.disabled = false; toast("Não salvou: " + x.error.message); return; } D.videos.push(v); rtMuda(r, { status: "gravado", gravado_em: ag, video_id: v.id }); rtFlush(); render(); var n = videosSemana().length, l = cfg("limite_videos", 3); openVid(v); toast(n > l ? "Na Edição. Atenção: " + n + " vídeos na semana, acima do limite de " + l : "Na Edição ✓ Prazo de 48 h úteis"); });
   }
-  else if (a === "dupl") rtInsere({ id: novoId(), owner: user.id, cliente_id: r.cliente_id, titulo: r.titulo.slice(0, 132) + " (cópia)", formato: r.formato || null, meta_seg: r.meta_seg || 60, modo: r.modo, ideia: r.ideia || null, gancho: r.gancho || null, corpo: r.corpo || null, final: r.final || null, tela: r.tela || null, livre: r.livre || null, status: rtTexto(r).trim() ? "escrevendo" : "ideia", criado_em: ag, atualizado_em: ag }, "Cópia criada. Troque o cliente nos dados, se precisar").then(function () { ui.rtDados = false; });
+  else if (a === "dupl") rtInsere({ id: novoId(), owner: user.id, cliente_id: r.cliente_id, titulo: r.titulo.slice(0, 132) + " (cópia)", formato: r.formato || null, meta_seg: r.meta_seg || 60, modo: r.modo, ideia: r.ideia || null, gancho: r.gancho || null, corpo: r.corpo || null, final: r.final || null, tela: r.tela || null, livre: r.livre || null, legenda: r.legenda || null, status: rtTexto(r).trim() ? "escrevendo" : "ideia", criado_em: ag, atualizado_em: ag }, "Cópia criada. Troque o cliente nos dados, se precisar").then(function () { ui.rtDados = false; });
   else if (a === "ler") rtLer(r);
   else if (a === "apaga") {
     if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; }
