@@ -1103,8 +1103,8 @@ function desenhaCase(c, nome, desc) {
 }
 function closeSheet() { var s = $("sheet"); if (s) s.remove(); det = null; }
 /* ---------- resultados do ciclo (ficha do cliente) ---------- */
-function cicloStats(c) {
-  var ini = c.inicio || "0000", fim = c.fim || "9999", sems = c.inicio && c.fim ? Math.max(1, Math.round(diff(c.inicio, c.fim) / 7)) : null;
+function cicloStats(c, tudo) {
+  var ini = tudo ? "0000" : c.inicio || "0000", fim = tudo ? "9999" : c.fim || "9999", sems = !tudo && c.inicio && c.fim ? Math.max(1, Math.round(diff(c.inicio, c.fim) / 7)) : null;
   var ks = D.kpis.filter(function (k) { return k.cliente_id === c.id && k.semana >= iso(addDays(parse(ini) || new Date(0), -6)) && k.semana <= fim; }).sort(function (a, b) { return a.semana < b.semana ? -1 : 1; });
   function soma(k) { var t = 0, ok = false; ks.forEach(function (x) { if (x[k] != null) { t += Number(x[k]); ok = true; } }); return ok ? t : null; }
   function media(arr, k) { var v = arr.filter(function (x) { return x[k] != null; }); return v.length ? v.reduce(function (a, x) { return a + Number(x[k]); }, 0) / v.length : null; }
@@ -1115,26 +1115,28 @@ function cicloStats(c) {
     comp: n >= 2 ? { alcance: [media(ini2, "alcance"), media(fim2, "alcance")], visualizacoes: [media(ini2, "visualizacoes"), media(fim2, "visualizacoes")], engajamento: [media(ini2, "engajamento"), media(fim2, "engajamento")] } : null };
 }
 function varPct(a, b, pp) { if (a == null || b == null || (!pp && !Number(a))) return null; return pp ? b - a : (b - a) / a * 100; }
-function cardCiclo(c) {
-  var s = cicloStats(c), ment = c.servico === "mentoria", nome = esc(first(c.nome));
-  var h = '<section class="card"><h2>Resultados do <em>ciclo</em> <small>' + (c.inicio ? fmtD(c.inicio) + " a " + fmtD(c.fim) : "todo o período") + "</small></h2>";
-  if (!s.n) {
-    h += '<p class="sub">Ainda não há números de ' + nome + " neste ciclo. Registre as semanas (Insights do Instagram) para chegar na renovação com provas: alcance, visualizações, seguidores e o post de destaque.</p>";
-  } else {
-    h += '<p class="sub" style="margin:0 0 8px">' + plural(s.n, "semana registrada", "semanas registradas") + (s.sems ? " de " + s.sems : "") + (s.sems && s.n < s.sems - 1 ? " · faltam semanas, os totais ficam menores que o real" : "") + "</p>";
-    function tile(l, v, sub) { return '<div class="tile"><div class="k">' + l + '</div><div class="v">' + v + '</div>' + (sub ? '<p class="sub">' + sub + "</p>" : "") + "</div>"; }
-    function sv(k, pp) { if (!s.comp) return ""; var a = s.comp[k][0], b = s.comp[k][1], d = varPct(a, b, pp); if (d == null) return ""; return 'início → fim: <span style="color:' + (d >= 0 ? "var(--good)" : "var(--bad)") + '">' + (d >= 0 ? "+" : "") + nf(d, pp ? 1 : 0) + (pp ? " p.p." : "%") + "</span>"; }
-    h += '<div class="tiles">' + tile("Visualizações", kf(s.views), sv("visualizacoes")) + tile("Alcance semanal", kf(s.comp ? s.comp.alcance[1] : s.ks[0].alcance), sv("alcance")) + tile("Seguidores ganhos", s.seg != null ? (s.seg > 0 ? "+" : "") + nf(s.seg) : "—", "") + tile("Engajamento médio", s.engM != null ? nf(s.engM, 1) + "%" : "—", sv("engajamento", true)) + "</div>";
-    if (s.best) h += '<div class="row" style="margin-top:8px"><span class="chip b">melhor</span><div class="m"><b>Semana de ' + fmtD(s.best.semana) + " · " + kf(s.best.alcance) + " alcançados</b>" + (s.best.nota ? "<p>" + esc(s.best.nota) + "</p>" : "") + "</div></div>";
+/* evolução: começo × agora, no ciclo ou em todo o acompanhamento (31/12/2026) */
+function dvTxt(d, pp) { return d == null ? "" : '<em class="' + (d >= 0 ? "up" : "dn") + '">' + (d >= 0 ? "+" : "") + nf(d, pp || Math.abs(d) < 10 ? 1 : 0) + (pp ? " p.p." : "%") + "</em>"; }
+function cardCiclo(c, naTela) {
+  var sc = cicloStats(c), st = cicloStats(c, true), tudo = sc.n < 2 && st.n >= 2, s = tudo ? st : sc, ment = c.servico === "mentoria", nome = esc(first(c.nome));
+  var h = '<section class="card"><h2>' + (tudo ? "Desde o começo" : "Neste ciclo") + " <small>" + (tudo ? plural(s.n, "semana", "semanas") : c.inicio ? fmtD(c.inicio) + " a " + fmtD(c.fim) : "") + "</small></h2>";
+  if (!s.n) h += '<p class="sub">Ainda não há números de ' + nome + ". Importe a planilha ou digite as semanas: é isso que vai provar o resultado na renovação.</p>";
+  else {
+    if (tudo && c.inicio) h += '<p class="sub" style="margin:0 0 8px">O ciclo atual começou em ' + fmtD(c.inicio) + " e ainda não tem números suficientes para comparar.</p>";
+    if (s.comp) h += '<div class="ev"><div class="ev-h"><span></span><small>Começo</small><small>Agora</small><small>Mudou</small></div>' + [["alcance", "Alcance"], ["visualizacoes", "Visualizações"], ["engajamento", "Engajamento"]].map(function (m) { var a = s.comp[m[0]][0], b = s.comp[m[0]][1], e = m[0] === "engajamento", f = function (x) { return x == null ? "—" : e ? nf(x, 1) + "%" : kf(x); }; return "<div><span>" + m[1] + "</span><small>" + f(a) + "</small><b>" + f(b) + "</b>" + (dvTxt(varPct(a, b, e), e) || "<em>—</em>") + "</div>"; }).join("") + '</div><p class="sub">' + (s.n >= 4 ? "Média das 2 primeiras e das 2 últimas semanas." : "Primeira e última semana.") + "</p>";
+    var L = [["Visualizações somadas", kf(s.views)], ["Seguidores ganhos", s.seg != null ? (s.seg > 0 ? "+" : "") + nf(s.seg) : "—"]];
+    if (s.best) L.push(["Melhor semana", fmtD(s.best.semana) + ", com " + kf(s.best.alcance) + " alcançados"]);
+    h += '<dl class="ev-l">' + L.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join("") + "</dl>" + (s.best && s.best.nota ? '<p class="sub">' + esc(s.best.nota) + "</p>" : "");
+    if (!tudo && s.sems && s.n < Math.min(s.sems, Math.floor(Math.max(0, diff(c.inicio, tI())) / 7))) h += '<p class="sub">Faltam semanas neste ciclo, então os totais estão menores que o real.</p>';
   }
   var extra = [];
   if (ment) { var u = usoSessoes(c); extra.push(plural(u.usadas, "sessão feita", "sessões feitas") + (u.total ? " de " + u.total : "")); }
   if (c.edicao && s.vids) extra.push(plural(s.vids, "vídeo entregue", "vídeos entregues"));
   var ind = D.prospects.filter(function (p) { return p.indicado_por === c.id; });
   if (ind.length) extra.push(plural(ind.length, "indicação", "indicações") + " (" + ind.filter(function (p) { return p.etapa === "fechou" || (p.cliente_id && find("clientes", p.cliente_id)); }).length + " fecharam)");
-  if (extra.length) h += '<p class="sub" style="margin:8px 0 0">' + extra.join(" · ") + "</p>";
-  h += '<div class="seg" style="margin-top:10px"><button class="sm p" data-planilha="' + c.id + '">Importar planilha</button><button class="sm" data-knewc="' + c.id + '">+ Semana</button>' + (s.n ? '<button class="sm" data-ccopy="' + c.id + '">Copiar resumo</button><button class="sm" data-case="' + c.id + '">Gerar case</button>' : "") + '<button class="sm" data-vres="' + c.id + '">Gráficos e planilha</button><button class="sm" data-kit="' + c.id + '">Proposta de renovação</button></div></section>';
-  return h;
+  if (extra.length) h += '<p class="sub">' + extra.join(" · ") + "</p>";
+  if (!naTela) h += '<div class="pq-b" style="margin-top:12px"><button data-planilha="' + c.id + '">Importar planilha</button><button data-knewc="' + c.id + '">+ Semana</button>' + (st.n ? '<button data-vres="' + c.id + '">Ver gráficos</button>' : "") + "</div>";
+  return h + '</section><section class="card"><h2>Mostrar para ' + nome + '</h2><div class="pq-b">' + (sc.n ? '<button data-ccopy="' + c.id + '">Resumo do ciclo</button><button data-case="' + c.id + '">Gerar case</button>' : "") + '<button data-kit="' + c.id + '">Proposta de renovação</button></div></section>';
 }
 function textoCiclo(c, comCabecalho) {
   var s = cicloStats(c), L = [];
@@ -1623,28 +1625,43 @@ var MESN = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
 function kTipo(m) { return m ? { m: true, t: "kpis_mes", d: "mes" } : { m: false, t: "kpis", d: "semana" }; }
 function mesNome(s, curto) { var n = MESN[+s.slice(5, 7) - 1]; return curto ? n.slice(0, 3) + "/" + s.slice(2, 4) : n + " de " + s.slice(0, 4); }
 function kLista(cid, T) { return D[T.t].filter(function (k) { return k.cliente_id === cid; }).sort(function (a, b) { return a[T.d] < b[T.d] ? -1 : 1; }); }
+var RES_M = [["alcance", "Alcance"], ["visualizacoes", "Visualizações"], ["interacoes", "Interações"], ["engajamento", "Engajamento"], ["seguidores", "Seguidores"]];
+function resV(k, m) { return !k || k[m] == null ? "—" : m === "engajamento" ? nf(k[m], 1) + "%" : m === "seguidores" ? (k[m] > 0 ? "+" : "") + nf(k[m]) : kf(k[m]); }
+function resFrases(ks, T) {
+  var n = ks.length, L = ks[n - 1], F = [], u = T.m ? "mês" : "semana", com = ks.filter(function (k) { return k.alcance != null; }), best = com.slice().sort(function (a, b) { return b.alcance - a.alcance; })[0], med = function (l, m) { var v = l.filter(function (k) { return k[m] != null; }); return v.length ? v.reduce(function (a, k) { return a + Number(k[m]); }, 0) / v.length : null; };
+  if (best && n >= 3) F.push(best === L ? "<b>Melhor " + u + " até agora em alcance:</b> " + kf(best.alcance) + "." : "<b>Recorde de alcance:</b> " + (T.m ? mesNome(best.mes) : "semana de " + fmtD(best.semana)) + ", com " + kf(best.alcance) + (best.nota ? " (" + esc(best.nota) + ")" : "") + ".");
+  if (n >= 8 && !T.m) { var d = varPct(med(ks.slice(-8, -4), "alcance"), med(ks.slice(-4), "alcance")); if (d != null) F.push("<b>Últimas 4 semanas:</b> alcance médio " + (Math.abs(d) < 3 ? "parecido com o" : (d > 0 ? nf(d) + "% acima" : nf(-d) + "% abaixo") + " do") + " das 4 anteriores."); }
+  if (n >= 3 && L.engajamento != null) { var me = med(ks.slice(0, -1), "engajamento"); if (me != null) F.push("<b>Engajamento:</b> " + nf(L.engajamento, 1) + "%, " + (Math.abs(L.engajamento - me) < .15 ? "dentro da" : L.engajamento > me ? "acima da" : "abaixo da") + " média de " + nf(me, 1) + "%."); }
+  return F;
+}
+function resFalta(cs) {
+  var al = iso(addDays(weekStart(new Date()), -7));
+  return cs.map(function (c) { var l = kLista(c.id, kTipo(false)), u = l.length ? l[l.length - 1].semana : ""; return { c: c, u: u, f: (!u || u < al) && !(c.inicio && c.inicio > iso(addDays(parse(al), 6)) && !u) }; }).filter(function (x) { return x.f; });
+}
 V.res = function () {
   var cs = D.clientes.filter(function (c) { return (c.status || "ativo") !== "encerrado"; });
   if (!cs.length) return '<h1>Resultados</h1><p class="empty">Cadastre um cliente primeiro.</p>';
   if (!ui.res || !find("clientes", ui.res)) ui.res = (cs.filter(function (x) { return D.kpis.concat(D.kpis_mes).some(function (k) { return k.cliente_id === x.id; }); })[0] || cs[0]).id;
-  var c = find("clientes", ui.res), T = kTipo(ui.resMes), ks = kLista(c.id, T);
-  var h = '<h1>Resultados <span style="display:flex;gap:6px"><button class="sm" data-planilha="' + c.id + '">Importar planilha</button><button class="sm p" data-knew="1">' + (T.m ? "+ Mês" : "+ Semana") + '</button></span></h1><div class="seg">' + cs.map(function (x) { return '<button data-res="' + x.id + '" aria-pressed="' + (x.id === c.id) + '">' + esc(first(x.nome)) + "</button>"; }).join("") + '</div><div class="seg"><button data-resper="" aria-pressed="' + !T.m + '">Semanal</button><button data-resper="1" aria-pressed="' + T.m + '">Mensal</button></div>';
-  if (ks.length) {
-    var L = ks[ks.length - 1], B = ks[ks.length - 2];
-    function dl(k, pp) { if (!B || L[k] == null || B[k] == null || !Number(B[k])) return T.m ? "sem mês anterior" : "sem semana anterior"; var dv = pp ? L[k] - B[k] : (L[k] - B[k]) / B[k] * 100; return '<span style="color:' + (dv >= 0 ? "var(--good)" : "var(--bad)") + '">' + (dv >= 0 ? "+" : "") + nf(dv, 1) + (pp ? " p.p." : "%") + "</span> vs. anterior"; }
-    h += '<p class="sub" style="margin-top:-4px">' + (T.m ? mesNome(L.mes).replace(/^./, function (x) { return x.toUpperCase(); }) : "Semana de " + fmtDY(L.semana)) + "</p>";
-    h += '<div class="tiles">' + [["alcance", "Contas alcançadas"], ["visualizacoes", "Visualizações"], ["interacoes", "Interações"], ["engajamento", "Engajamento"]].map(function (m) { return '<div class="tile"><div class="k">' + m[1] + '</div><div class="v">' + (m[0] === "engajamento" ? (L.engajamento != null ? nf(L.engajamento, 1) + "%" : "—") : kf(L[m[0]])) + '</div><p class="sub">' + dl(m[0], m[0] === "engajamento") + "</p></div>"; }).join("") + "</div>";
-    var lbl = ks.map(function (k) { return T.m ? mesNome(k.mes, true) : fmtD(k.semana); });
-    h += '<section class="card"><h2>Alcance e <em>visualizações</em></h2>' + chart(lbl, ks.map(function (k) { return k.alcance; }), ks.map(function (k) { return k.visualizacoes; })) + '<p class="sub"><span style="color:var(--blue)">●</span> Alcance &nbsp; <span style="color:var(--orange)">●</span> Visualizações</p></section>';
-    h += '<section class="card"><h2>Engajamento</h2>' + chart(lbl, ks.map(function (k) { return k.engajamento; }), null, true) + "</section>";
-    h += '<section class="card full"><h2>' + (T.m ? "Meses" : "Semanas") + ' <button class="sm" data-kcopy="' + c.id + '">Copiar resumo</button></h2>' + ks.slice().reverse().map(function (k) { return '<div class="row" data-kedit="' + k.id + '" style="cursor:pointer"><span class="cd">' + (T.m ? mesNome(k.mes, true) : fmtD(k.semana)) + '</span><div class="m"><b>' + kf(k.alcance) + " alcance · " + kf(k.visualizacoes) + " views</b><p>" + kf(k.interacoes) + " interações · " + (k.engajamento != null ? nf(k.engajamento, 1) + "%" : "—") + " eng." + (k.seguidores != null ? " · " + (k.seguidores > 0 ? "+" : "") + nf(k.seguidores) + " seg." : "") + (k.nota ? " · " + esc(k.nota) : "") + "</p></div></div>"; }).join("") + "</section>";
-  } else h += '<p class="empty">Sem números ' + (T.m ? "mensais " : "") + "de " + esc(first(c.nome)) + ' ainda. Toque em Importar planilha e escolha o Excel ' + (T.m ? "mensal de KPIs, ou em + Mês" : "semanal de KPIs, ou em + Semana") + ' para digitar.</p>';
+  var c = find("clientes", ui.res), T = kTipo(ui.resMes), ks = kLista(c.id, T), n = ks.length, m = ui.resK || "alcance", nome = esc(first(c.nome));
+  var h = '<h1>Resultados</h1><div class="full pq-a"><button class="p" data-planilha="' + c.id + '">Importar planilha</button><button data-knew="1">' + (T.m ? "+ Mês" : "+ Semana") + '</button></div><div class="full rs-f"><div class="seg pills">' + cs.map(function (x) { return '<button data-res="' + x.id + '" aria-pressed="' + (x.id === c.id) + '">' + esc(first(x.nome)) + "</button>"; }).join("") + '</div><div class="rs-t"><button data-resper="" aria-pressed="' + !T.m + '">Semanal</button><button data-resper="1" aria-pressed="' + T.m + '">Mensal</button></div></div><div class="full hj2"><div class="hj-a">';
+  if (n) {
+    var vis = ks.slice(-12), ix = vis.filter(function (k) { return k.id === ui.resP; })[0] || vis[vis.length - 1], B = ks[ks.indexOf(ix) - 1], pp = m === "engajamento", nm = RES_M.filter(function (x) { return x[0] === m; })[0][1], mx = Math.max.apply(null, vis.map(function (k) { return Number(k[m]) || 0; })) || 1;
+    var qd = function (k) { return T.m ? mesNome(k.mes) : "semana de " + fmtD(k.semana); }, dv = B && m !== "seguidores" && ix[m] != null && B[m] != null ? varPct(Number(B[m]), Number(ix[m]), pp) : null;
+    h += '<section class="card fn rs-h"><div class="rs-c"><small>' + nm + ", " + qd(ix) + '</small><button class="sm ghost" data-kedit="' + ix.id + '">Editar</button></div><b class="big">' + resV(ix, m) + "</b><p>" + (dv == null ? (B ? (T.m ? "mês" : "semana") + " anterior: " + resV(B, m) : "primeiro registro") : dvTxt(dv, pp) + " em relação " + (T.m ? "ao mês anterior" : "à semana anterior")) + (ix.nota ? " · " + esc(ix.nota) : "") + "</p>";
+    h += '<div class="rs-b" role="group" aria-label="' + nm + (T.m ? " por mês" : " por semana") + '" style="--n:' + vis.length + '">' + vis.map(function (k, i) { var a = k === ix, lb = i === 0 || i === vis.length - 1 || a && i > 1 && i < vis.length - 2; return '<button data-resp="' + k.id + '" aria-pressed="' + a + '" aria-label="' + qd(k) + ": " + resV(k, m) + '" title="' + qd(k) + ": " + resV(k, m) + '"><i style="height:' + Math.max(2, Math.round((Number(k[m]) || 0) / mx * 120)) + 'px"></i><small>' + (lb ? (T.m ? mesNome(k.mes, true) : fmtD(k.semana)) : "") + "</small></button>"; }).join("") + "</div>";
+    h += '<div class="rs-m">' + RES_M.map(function (x) { return '<button data-resk="' + x[0] + '" aria-pressed="' + (x[0] === m) + '"><small>' + x[1] + "</small><b>" + resV(ix, x[0]) + "</b></button>"; }).join("") + "</div></section>";
+    var fr = resFrases(ks, T); if (fr.length) h += '<section class="card"><h2>O que os números mostram <button class="sm" data-kcopy="' + c.id + '">Copiar resumo</button></h2><ul class="rs-u">' + fr.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></section>";
+    else h += '<button data-kcopy="' + c.id + '">Copiar resumo ' + (T.m ? "do mês" : "da semana") + "</button>";
+  } else h += '<section class="card"><h2>Sem números ' + (T.m ? "mensais " : "") + "de " + nome + '</h2><p class="sub">Toque em Importar planilha e escolha o Excel ' + (T.m ? "mensal" : "semanal") + " de KPIs, ou digite em " + (T.m ? "+ Mês" : "+ Semana") + ".</p></section>";
+  var ft = resFalta(cs);
+  if (ft.length) h += '<section class="card hj-l"><h2>Falta atualizar <small>' + plural(ft.length, "cliente", "clientes") + "</small></h2>" + ft.map(function (x) { return hjLinha({ q: x.u ? fmtD(x.u) : "—", av: 1, t: esc(first(x.c.nome)), s: x.u ? "Última semana registrada" : "Nenhuma semana registrada", abre: 'data-res="' + x.c.id + '"', b: ['data-planilha="' + x.c.id + '"', "Importar"] }); }).join("") + "</section>";
+  h += '</div><div class="hj-b">' + cardCiclo(c, true);
+  var xK = !n ? "" : '<section class="card"><h2>Lista</h2>' + ks.slice().reverse().map(function (k) { return hjLinha({ q: T.m ? mesNome(k.mes, true) : fmtD(k.semana), t: kf(k.alcance) + " de alcance", s: kf(k.visualizacoes) + " views · " + resV(k, "engajamento") + " eng." + (k.seguidores != null ? " · " + resV(k, "seguidores") + " seg." : "") + (k.nota ? " · " + esc(k.nota) : ""), b: ['data-kedit="' + k.id + '"', "Editar"] }); }).join("") + "</section>", xE = "";
   if (c.servico === "mentoria") {
     var ev = D.evolucao.filter(function (e) { return e.cliente_id === c.id; }), base = ev.filter(function (e) { return e.tipo === "base"; })[0], meses = ev.filter(function (e) { return e.tipo === "mes"; }), ult = meses[meses.length - 1];
-    function cmp(k, l, dec, suf) { var a = base && base[k], b = ult && ult[k]; return '<div class="tile"><div class="k">' + l + '</div><div class="v" style="font-size:1.1rem">' + (a != null ? nf(a, dec) + (suf || "") : "—") + " → " + (b != null ? nf(b, dec) + (suf || "") : "—") + '</div><p class="sub">' + (a != null && b != null && Number(a) ? '<span style="color:' + (b >= a ? "var(--good)" : "var(--bad)") + '">' + (b >= a ? "+" : "") + nf((b - a) / a * 100, 0) + "%</span>" : "antes → agora") + "</p></div>"; }
-    h += '<section class="card full"><h2>Antes e depois da <em>mentoria</em> <button class="sm" data-enew="' + c.id + '">+ Registro</button></h2>' + (base || ult ? '<div class="tiles">' + cmp("views_reel", "Views por reel", 0) + cmp("envios_reel", "Envios por reel", 1) + cmp("nao_seg", "Alcance não seguidores", 1, "%") + cmp("seguidores", "Seguidores ganhos", 0) + "</div>" : '<p class="sub">Registre a <b>linha de base</b> (antes da mentoria) e depois um registro por mês. Use só números que dá para comprovar com print.</p>') + ev.map(function (e) { return '<div class="row" data-eedit="' + e.id + '" style="cursor:pointer"><span class="chip ' + (e.tipo === "base" ? "w" : "b") + '">' + (e.tipo === "base" ? "base" : "mês") + '</span><div class="m"><b>' + esc(e.periodo) + "</b><p>" + nf(e.views_reel) + " views/reel · " + nf(e.envios_reel, 1) + " envios · " + (e.nao_seg != null ? nf(e.nao_seg, 1) + "% não seg." : "—") + (e.nota ? " · " + esc(e.nota) : "") + "</p></div></div>"; }).join("") + "</section>";
+    xE = '<section class="card"><h2>Antes e depois</h2>' + (base || ult ? '<div class="ev"><div class="ev-h"><span></span><small>Antes</small><small>Agora</small><small>Mudou</small></div>' + [["views_reel", "Views por reel", 0, ""], ["envios_reel", "Envios por reel", 1, ""], ["nao_seg", "Não seguidores", 1, "%"], ["seguidores", "Seguidores ganhos", 0, ""]].map(function (x) { var a = base && base[x[0]], b = ult && ult[x[0]], f = function (y) { return y == null ? "—" : nf(y, x[2]) + x[3]; }; return "<div><span>" + x[1] + "</span><small>" + f(a) + "</small><b>" + f(b) + "</b>" + (a != null && b != null && dvTxt(varPct(Number(a), Number(b), x[3] === "%"), x[3] === "%") || "<em>—</em>") + "</div>"; }).join("") + "</div>" : '<p class="sub">Registre como o perfil estava antes da mentoria e depois um registro por mês. Use só números que dá para comprovar com print.</p>') + ev.map(function (e) { return hjLinha({ q: e.tipo === "base" ? "Antes" : "Mês", t: esc(e.periodo), s: nf(e.views_reel) + " views por reel" + (e.nota ? " · " + esc(e.nota) : ""), b: ['data-eedit="' + e.id + '"', "Editar"] }); }).join("") + '<button data-enew="' + c.id + '" style="width:100%;margin-top:10px">+ Registro</button></section>';
   }
-  return h;
+  return h + acord([["rs-ev", "Antes e depois da mentoria", ev && ev.length ? plural(ev.length, "registro", "registros") : "sem registro", xE, 0], ["rs-l", T.m ? "Todos os meses" : "Todas as semanas", String(n), xK, 0]], "Registros") + "</div></div>";
 };
 function resumoSemana(c) {
   var T = kTipo(ui.resMes), ks = kLista(c.id, T), L = ks[ks.length - 1], B = ks[ks.length - 2]; if (!L) return "";
@@ -2387,7 +2404,7 @@ function openMais() {
 }
 function temaClaro() { return document.documentElement.dataset.tema === "claro"; }
 function trocaTema() { var c = !temaClaro(); if (c) document.documentElement.dataset.tema = "claro"; else delete document.documentElement.dataset.tema; try { localStorage.setItem("gbo-tema", c ? "claro" : "escuro"); } catch (e) {} var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = c ? "#f4f3ee" : "#0b0b0a"; render(); }
-var LEAD = { clientes: "Contratos, sessões e renovações de quem está com você.", edicao: "Os vídeos de cada cliente, do recebido ao postado.", res: "Números da semana e do mês dos clientes.", semana: "Rotina, estudos e horas da semana.", msgs: "Mensagens prontas e links para copiar.", contas: "Gastos, planejamento, compras e parcelas." };
+var LEAD = { clientes: "Contratos, sessões e renovações de quem está com você.", edicao: "Os vídeos de cada cliente, do recebido ao postado.", semana: "Rotina, estudos e horas da semana.", msgs: "Mensagens prontas e links para copiar.", contas: "Gastos, planejamento, compras e parcelas." };
 var NOME_ABA = { edicao: "Edição", res: "Resultados", semana: "Semana", msgs: "Mensagens", contas: "Minhas contas" };
 function eyebrow(v) { var n = NAV.filter(function (x) { return x[0] === v; })[0]; return '<p class="eyb"><i></i><b>gbocriativo</b> / ' + esc((n && n[1]) || NOME_ABA[v] || v) + "</p>"; }
 function route() { var v = (location.hash || "#hoje").slice(1); return V[v] ? v : "hoje"; }
@@ -2396,7 +2413,7 @@ function render() {
   document.body.classList.remove("out");
   var v = route(), hj = hoje().length;
   var keep = document.activeElement && document.activeElement.id === "busca";
-  $("app").innerHTML = '<header><img src="icons/icon-192.png" alt=""><div><div class="t">gbo<span>criativo</span></div><div class="d">' + esc(user.email || "") + '</div></div><div class="acts"><button class="ghost ico" data-act="tema" aria-label="' + (temaClaro() ? "Usar modo escuro" : "Usar modo claro") + '">' + '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>' + '</button><button class="ghost ico" data-act="busca" aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="ghost ico" data-act="refresh" aria-label="Atualizar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button><button class="ghost ico" data-act="settings" aria-label="Ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></div></header>' + (function () { var n = filaGet().length; if (!online) return '<p class="offline">Sem internet. Pode continuar usando: ' + (n ? plural(n, "alteração guardada", "alterações guardadas") + " no aparelho, enviadas" : "o que você marcar fica guardado no aparelho e é enviado") + " quando a conexão voltar.</p>"; return n ? '<p class="offline" style="border-color:var(--blue);color:var(--paper)">Enviando ' + plural(n, "alteração feita sem internet", "alterações feitas sem internet") + "…</p>" : ""; })() + '<main id="view">' + (loaded ? (v === "hoje" || v === "fin" || v === "prosp" ? "" : eyebrow(v)) + V[v]() : '<p class="empty">Carregando seus dados…</p>') + '</main>' + navHTML(v);
+  $("app").innerHTML = '<header><img src="icons/icon-192.png" alt=""><div><div class="t">gbo<span>criativo</span></div><div class="d">' + esc(user.email || "") + '</div></div><div class="acts"><button class="ghost ico" data-act="tema" aria-label="' + (temaClaro() ? "Usar modo escuro" : "Usar modo claro") + '">' + '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>' + '</button><button class="ghost ico" data-act="busca" aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="ghost ico" data-act="refresh" aria-label="Atualizar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button><button class="ghost ico" data-act="settings" aria-label="Ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></div></header>' + (function () { var n = filaGet().length; if (!online) return '<p class="offline">Sem internet. Pode continuar usando: ' + (n ? plural(n, "alteração guardada", "alterações guardadas") + " no aparelho, enviadas" : "o que você marcar fica guardado no aparelho e é enviado") + " quando a conexão voltar.</p>"; return n ? '<p class="offline" style="border-color:var(--blue);color:var(--paper)">Enviando ' + plural(n, "alteração feita sem internet", "alterações feitas sem internet") + "…</p>" : ""; })() + '<main id="view">' + (loaded ? (v === "hoje" || v === "fin" || v === "prosp" || v === "res" ? "" : eyebrow(v)) + V[v]() : '<p class="empty">Carregando seus dados…</p>') + '</main>' + navHTML(v);
   if (keep) { var b = $("busca"); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
   if (loaded) { var h1 = document.querySelector("#view > h1"); if (h1 && LEAD[v] && !(h1.nextElementSibling && h1.nextElementSibling.classList.contains("lead"))) h1.insertAdjacentHTML("afterend", '<p class="lead">' + LEAD[v] + "</p>"); }
   if (loaded && v === "prosp") miniPrevias();
@@ -2558,7 +2575,7 @@ function ckToggle(k) {
   saveCache(); grava({ t: "upsert", col: "checklist", data: { owner: user.id, dia: dI, itens: row.itens }, onConflict: "owner,dia" }).then(function (r) { if (!r.ok) { toast("Não salvou"); load(); } });
 }
 document.addEventListener("click", function (e) {
-  var el = e.target.closest("button,[data-vdet],[data-doc],[data-rsedit],[data-open],[data-cli],[data-vedit],[data-kedit],[data-eedit],[data-gs],[data-ctg],[data-ctfixa],[data-ctfin],[data-ctcomp]"); if (!el) return;
+  var el = e.target.closest("button,[data-vdet],[data-doc],[data-rsedit],[data-open],[data-res],[data-cli],[data-vedit],[data-kedit],[data-eedit],[data-gs],[data-ctg],[data-ctfixa],[data-ctfin],[data-ctcomp]"); if (!el) return;
   if (ctClique(el.dataset, el)) return;
   if (el.dataset.gs) { abreBusca(el.dataset.gs, el.dataset.gid); return; }
   if (el.tagName === "BUTTON" && el.dataset.open) { var po = find("prospects", el.dataset.open); if (po) openProspect(po); return; }
@@ -2606,8 +2623,10 @@ document.addEventListener("click", function (e) {
   if (ds.edcli != null) { ui.edCli = ds.edcli; render(); window.scrollTo(0, 0); return; }
   if (ds.edest) { openEstilo(find("clientes", ds.edest)); return; }
   if (ds.vdel || ds.kdel || ds.edel) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; } var tb = ds.vdel ? "videos" : ds.kdel ? kTipo(ds.kmes).t : "evolucao", rid = ds.vdel || ds.kdel || ds.edel; grava({ t: "delete", col: tb, id: rid }).then(function (r) { if (!r.ok) { toast("Não apagou"); return; } D[tb] = D[tb].filter(function (x) { return x.id !== rid; }); saveCache(); closeSheet(); render(); toast("Apagado"); }); return; }
-  if (ds.res) { ui.res = ds.res; render(); return; }
-  if (ds.resper != null) { ui.resMes = !!ds.resper; render(); return; }
+  if (ds.res) { ui.res = ds.res; ui.resP = null; render(); return; }
+  if (ds.resk) { ui.resK = ds.resk; render(); return; }
+  if (ds.resp) { ui.resP = ds.resp; render(); return; }
+  if (ds.resper != null) { ui.resMes = !!ds.resper; ui.resP = null; render(); return; }
   if (ds.knew) { openKpi(null, null, ui.resMes); return; }
   if (ds.knewc) { openKpi(null, ds.knewc); return; }
   if (ds.ccopy) { var cc3 = find("clientes", ds.ccopy); if (cc3) copy(textoCiclo(cc3, true).join("\n"), "Resumo copiado"); return; }
