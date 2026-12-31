@@ -11,7 +11,7 @@ var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, a
 /* ---------- estado ---------- */
 var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [], roteiros: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
-var VERSAO = "83";
+var VERSAO = "84";
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
 var PLANOS = { mensal: 660, trimestral: 550 };
@@ -268,7 +268,7 @@ function desenhaReceita() {
   var el = $("hb-g"); if (!el) return; var L = serieReceita(), W = el.clientWidth, H = 218, n = L.length; if (!W) return;
   var mx = Math.max.apply(null, L.map(function (x) { return x.r + x.p; }).concat([100])), st = Math.pow(10, Math.floor(Math.log10(mx))), pa = [1, 2, 5, 10].map(function (q) { return q * st / 2; }).filter(function (q) { return mx / q <= 3.2; })[0] || st, top = Math.ceil(mx / pa) * pa;
   var X = function (i) { return 48 + i * (W - 72) / (n - 1); }, Y = function (v) { return H - 28 - v / top * (H - 46); }, ic = L.map(function (x) { return x.cur; }).indexOf(true), A = L.slice(0, ic + 1).map(function (x, i) { return X(i).toFixed(1) + "," + Y(x.r).toFixed(1); }), B = [A[ic]].concat(L.slice(ic + 1).map(function (x, i) { return X(ic + 1 + i).toFixed(1) + "," + Y(x.p).toFixed(1); })), g = "";
-  for (var v = 0; v <= top + 1; v += pa) g += '<path class="gr" d="M48 ' + Y(v).toFixed(1) + "H" + W + '"/><text x="0" y="' + (Y(v) + 4).toFixed(1) + '">' + nf(v) + "</text>";
+  for (var v = 0; v <= top + 1; v += pa) g += '<path class="gr" d="M48 ' + Y(v).toFixed(1) + "H" + W + '"/><text class="yv" x="0" y="' + (Y(v) + 4).toFixed(1) + '">' + nf(v) + "</text>";
   el.innerHTML = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="Recebido por mês e previsto: ' + L.map(function (x) { return ctNome(x.k) + " " + brl(x.cur || x.r ? x.r : x.p); }).join(", ") + '"><defs><linearGradient id="hb-f" x2="0" y2="1"><stop stop-color="var(--blue)" stop-opacity=".32"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></linearGradient></defs>' + g + '<polygon fill="url(#hb-f)" points="' + X(0) + "," + Y(0) + " " + A.join(" ") + " " + X(ic) + "," + Y(0) + '"/><polyline class="ln" points="' + A.join(" ") + '"/><polyline class="ln pv" points="' + B.join(" ") + '"/><line id="hb-x" y1="10" y2="' + Y(0) + '" hidden/>' + L.map(function (x, i) { return '<circle class="' + (x.cur ? "at" : "") + '" cx="' + X(i) + '" cy="' + Y(x.k > L[ic].k ? x.p : x.r) + '" r="' + (x.cur ? 5.5 : 3) + '"/><text x="' + X(i) + '" y="' + (H - 5) + '" text-anchor="middle"' + (x.cur ? ' class="at"' : "") + ">" + ctNome(x.k, true) + "</text>"; }).join("") + '</svg><div id="hb-d" hidden></div>';
   var sv = el.firstChild, dc = $("hb-d"), ln = $("hb-x");
   sv.onmousemove = function (e) { var r = sv.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left - 48) / ((W - 72) / (n - 1))))), x = L[i]; ln.removeAttribute("hidden"); ln.setAttribute("x1", X(i)); ln.setAttribute("x2", X(i)); dc.hidden = false; dc.innerHTML = "<b>" + ctNome(x.k) + "</b>" + (x.k <= L[ic].k ? "<span>Recebido " + brl(x.r) + "</span>" : "") + (x.p ? "<span>Previsto " + brl(x.p) + "</span>" : ""); dc.style.left = Math.min(W - 150, Math.max(0, X(i) - 70)) + "px"; };
@@ -277,7 +277,7 @@ function desenhaReceita() {
 function hojePC(her, L, cont) {
   var m = tI().slice(0, 7), rec = recMes(m), ant = recMes(ctSoma(m, -1)), meta = cfg("meta_mensal", 4000) || 1, mrr = soma(ativos(), function (c) { return c.valor_mensal; }), pv = previsao(), pr = D.prospects.filter(function (p) { return p.etapa === "proposta"; }).length, cv = D.prospects.filter(function (p) { return p.etapa === "conversando"; }).length, fut = [0, 1, 2, 3].reduce(function (a, n) { return a + prevMes(ctSoma(m, n)); }, 0);
   buscaVisitas(); var vs = VIS.d && VIS.d.ok ? VIS.d : null, sh = D.sessoes.filter(function (s) { return s.status === "agendada" && dLocal(s.inicio) === tI(); }).length, dt = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }), dv = ant ? Math.round((rec - ant) / ant * 100) : null;
-  var h = '<div class="full hb-h"><div><h1>' + esc(oiHora()) + "</h1><p>" + dt.charAt(0).toUpperCase() + dt.slice(1).replace("-feira", "") + ". " + [sh ? plural(sh, "sessão hoje", "sessões hoje") : "Sem sessões hoje", L.length ? plural(L.length, "item para resolver", "itens para resolver") : "nada pendente"].join(" e ") + '.</p></div><button data-vnew="1">+ Vídeo</button><button class="p" data-act="novo">+ Novo</button></div>' + cardTrava();
+  var h = '<div class="full hb-h"><div><h1>' + esc(oiHora()) + "</h1><p>" + dt.charAt(0).toUpperCase() + dt.slice(1).replace("-feira", "") + ". " + [sh ? plural(sh, "sessão hoje", "sessões hoje") : "Sem sessões hoje", L.length ? plural(L.length, "item para resolver", "itens para resolver") : "nada pendente"].join(" e ") + '.</p></div>' + olhoBtn() + '<button data-vnew="1">+ Vídeo</button><button class="p" data-act="novo">+ Novo</button></div>' + cardTrava();
   h += '<section class="card full hb-1"><div><small>Recebido em ' + ctNome(m) + '</small><p class="hb-v">' + brl(rec) + (dv == null ? "" : "<span>" + (dv === 0 ? "igual a " : Math.abs(dv) + "% " + (dv > 0 ? "acima de " : "abaixo de ")) + ctNome(ctSoma(m, -1)) + "</span>") + '</p><div id="hb-g"></div></div><div class="hb-k"><a href="#fin"><small>Previsto até ' + ctNome(ctSoma(m, 3)) + "</small><b>" + brl(fut) + '</b></a><a href="#clientes"><small>Contratos por mês, ' + Math.round(mrr / meta * 100) + "% da meta</small><b>" + brl(mrr) + '</b><span class="bar b"><i style="width:' + Math.min(100, mrr / meta * 100) + '%"></i></span></a><a href="#prosp"><small>Conversas em aberto</small><b>' + (pr + cv) + (pr ? ", com " + plural(pr, "proposta", "propostas") : "") + '</b></a><a href="#prosp">' + (vs ? "<small>Visitas ao portfólio, 7 dias</small><b>" + nf(vs.portfolio.d7) + "</b>" : "<small>DMs na semana</small><b>" + dmsSemana() + " de " + cfg("meta_dms", 25) + "</b>") + "</a></div></section>";
   return h + '<div class="full hb-2"><div class="hj-a">' + hjHeroi(her) + cont.lista + '</div><div class="hj-b">' + hbClientes() + cardAgora() + cont.mais + "</div></div>";
 }
@@ -300,7 +300,7 @@ V.hoje = function () {
   var fut = D.sessoes.filter(function (s) { return s.status === "agendada" && s.inicio >= agora; }).sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })[0];
   var her = pendentesSessao().sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })[0] || fut, L = hjLista(her), max = 7, todos = ui.hjTudo || L.length <= max + 1;
   var rec = soma(D.pagamentos.filter(function (x) { return x.status === "pago" && (x.pago_em || x.vencimento || "").slice(0, 7) === m; })), prev = soma(D.pagamentos.filter(function (x) { return x.status !== "pago" && (x.vencimento || "").slice(0, 7) === m; })), meta = cfg("meta_mensal", 4000), pc = meta ? Math.round(rec / meta * 100) : 0;
-  var dt = new Date().toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", ""), h = '<h1 class="hj-h">' + dt.charAt(0).toUpperCase() + dt.slice(1) + " <small>" + new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long" }) + '</small></h1><div class="full hj2"><div class="hj-a">' + hjHeroi(her);
+  var dt = new Date().toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", ""), h = '<h1 class="hj-h">' + dt.charAt(0).toUpperCase() + dt.slice(1) + " <small>" + new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long" }) + '</small>' + olhoBtn() + '</h1><div class="full hj2"><div class="hj-a">' + hjHeroi(her);
   var lista = '<section class="card hj-l"><h2>Para resolver <small>' + (L.length || "em dia") + "</small></h2>" + (L.length ? (todos ? L : L.slice(0, max)).map(hjLinha).join("") + (todos ? "" : '<button class="ghost hj-m" data-hjtudo="1">Ver mais ' + (L.length - max) + "</button>") : '<p class="sub">Nada com prazo para hoje.</p>') + "</section>" + cardReservasHoje();
   if (!ehPC()) h += lista;
   var va = videosAbertos(), ren = ativos().filter(function (c) { var d = c.fim ? diff(dI, c.fim) : -1; return d > 15 && d <= 30 && !(c.renovacao_em && c.renovacao_em >= iso(addDays(parse(c.fim), -45))); }), ms = marcos();
@@ -472,7 +472,7 @@ V.clientes = function () {
   var at = ativos(), out = D.clientes.filter(function (c) { return (c.status || "ativo") !== "ativo"; }), mrr = soma(at, function (c) { return c.valor_mensal; }), teto = cfg("teto_clientes", 7), meta = cfg("meta_mensal", 4000) || 1, dI = tI();
   var ren = at.filter(function (c) { return c.fim && diff(dI, c.fim) <= 30; }).length, semS = at.filter(function (c) { return c.servico === "mentoria" && !proxSessao(c); }).length;
   var fech = D.prospects.filter(function (p) { return p.etapa === "fechou" && !(p.cliente_id && find("clientes", p.cliente_id)); }), pend = pendentesSessao();
-  var h = '<h1>Clientes <button class="sm p" data-cnew="1">+ Cliente</button></h1><div class="full hj2"><div class="hj-a">';
+  var h = '<h1>Clientes <span class="cth-b">' + olhoBtn() + '<button class="sm p" data-cnew="1">+ Cliente</button></span></h1><div class="full hj2"><div class="hj-a">';
   h += '<section class="card fn"><small>Contratos por mês</small><b class="big">' + brl(mrr) + '</b><div class="fn-b"><i style="width:' + Math.min(100, mrr / meta * 100) + '%"></i></div><p>' + Math.round(mrr / meta * 100) + "% da meta de " + brl(meta) + '</p><div class="fn-3"><div><small>Ativos</small><b>' + at.length + " de " + teto + "</b><span>" + (teto - at.length > 0 ? plural(teto - at.length, "vaga", "vagas") : "agenda cheia") + "</span></div><div><small>Para renovar</small><b>" + ren + "</b><span>em 30 dias</span></div><div><small>Sem sessão</small><b>" + semS + "</b><span>marcada</span></div></div></section>";
   h += '<section class="card hj-l"><h2>Quem está com você <small>' + at.length + "</small></h2>" + (at.map(cardCliente).join("") || '<p class="sub">Nenhum cliente ativo. Toque em + Cliente ou em "Virou cliente" num contato da prospecção.</p>') + "</section></div>";
   h += '<div class="hj-b">';
@@ -503,7 +503,7 @@ function grafMeses() {
 V.fin = function () {
   var dI = tI(), m = dI.slice(0, 7), rec = recMes(m), prv = prevMes(m), meta = cfg("meta_mensal", 4000) || 1, pc = Math.round(rec / meta * 100);
   var ab = D.pagamentos.filter(function (x) { return x.status !== "pago"; }).sort(function (a, b) { return (a.vencimento || "") < (b.vencimento || "") ? -1 : 1; }), atr = ab.filter(function (x) { return x.vencimento && x.vencimento < dI; }), mrr = soma(ativos(), function (c) { return c.valor_mensal; }), falta = Math.max(0, meta - mrr), pv = previsao();
-  var h = '<h1>Financeiro <button class="sm p" data-pnew="">+ Parcela</button></h1><div class="full hj2"><div class="hj-a">';
+  var h = '<h1>Financeiro <span class="cth-b">' + olhoBtn() + '<button class="sm p" data-pnew="">+ Parcela</button></span></h1><div class="full hj2"><div class="hj-a">';
   h += '<section class="card fn"><small>Recebido em ' + ctNome(m) + '</small><b class="big">' + brl(rec) + '</b><div class="fn-b"><i style="width:' + Math.min(100, rec / meta * 100) + '%"></i><i class="pv" style="width:' + Math.min(100 - Math.min(100, rec / meta * 100), prv / meta * 100) + '%"></i></div><p>' + pc + "% da meta de " + brl(meta) + (prv ? " · ainda previsto no mês: <b>" + brl(prv) + "</b>" : "") + '</p><div class="fn-3"><div><small>A receber</small><b>' + brl(soma(ab)) + "</b><span>" + plural(ab.length, "parcela", "parcelas") + '</span></div><div class="' + (atr.length ? "ruim" : "") + '"><small>Atrasado</small><b>' + brl(soma(atr)) + "</b><span>" + (atr.length ? plural(atr.length, "parcela", "parcelas") : "em dia") + "</span></div><div><small>Contratos/mês</small><b>" + brl(mrr) + "</b><span>" + plural(ativos().length, "cliente", "clientes") + "</span></div></div></section>";
   var mx = 6, td = ui.fnTudo || ab.length <= mx + 1;
   h += '<section class="card hj-l"><h2>Para receber <small>' + (ab.length || "em dia") + "</small></h2>" + (ab.length ? (td ? ab : ab.slice(0, mx)).map(function (x) { return linhaReceber(x); }).join("") + (td ? "" : '<button class="ghost hj-m" data-fntudo="1">Ver mais ' + (ab.length - mx) + "</button>") : '<p class="sub">Nenhuma parcela em aberto.</p>') + "</section></div>";
@@ -2285,6 +2285,7 @@ function animaEntrada() {
   [].forEach.call(m.querySelectorAll(".mm .fech div"), function (el, k) { el.style.setProperty("--k", k); });
 }
 function contaNumero(el) {
+  if (document.body.classList.contains("priv")) return;
   var no = el.firstChild; if (!no || no.nodeType !== 3) return;
   var txt = no.nodeValue, mt = txt.match(/^(\D*?)(\d{1,3}(?:\.\d{3})*|\d+)(,\d+)?(.*)$/); if (!mt) return;
   var alvo = Number(mt[2].replace(/\./g, "")), pre = mt[1], suf = (mt[3] || "") + mt[4]; if (!alvo || alvo < 2) return;
@@ -2305,6 +2306,18 @@ function ctNomeA(m) { return ctNome(m, true) + "/" + m.slice(0, 4); }
 function ctVenc(m, dia) { var a = m.split("-").map(Number); return m + "-" + pad(Math.min(dia, new Date(a[0], a[1], 0).getDate())); }
 function ctConf() { return (D.config && D.config.contas) || {}; }
 function brlc(n) { n = Number(n) || 0; return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+/* olho (31/12/2026, v84): esconde os valores em dinheiro em todas as telas; estado em gbo-priv.
+   Com ele fechado, todo "R$ 123" que entra na tela ganha <span class="vl">, coberto por uma tarja. Mensagens e campos de edição ficam de fora. */
+function olhoBtn() { var olho = document.body.classList.contains("priv"); return '<button class="ghost ico" data-act="ct-olho" aria-pressed="' + olho + '" aria-label="' + (olho ? "Mostrar valores" : "Esconder valores") + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (olho ? '<path d="M4 4l16 16"/>' : "") + '</svg></button>'; }
+var VLR = /[+-]?R\$\s?\d[\d.]*(,\d+)?/;
+function escondeV(raiz) {
+  if (!document.body.classList.contains("priv") || !raiz || route() === "msgs" && raiz.closest && raiz.closest("#app")) return;
+  if (raiz.nodeType === 3) raiz = raiz.parentNode; if (!raiz || raiz.nodeType !== 1 || raiz.closest(".vl,.msg,textarea,script,style,#rt-ler,#lock,#splash")) return;
+  var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT), l = [], n; while ((n = w.nextNode())) if (VLR.test(n.nodeValue) && !n.parentNode.closest(".vl,.msg,textarea,option,script,style")) l.push(n);
+  l.forEach(function (n) { var m; while (n && (m = n.nodeValue.match(VLR))) { var a = n.splitText(m.index), r = a.splitText(m[0].length), s = document.createElement("span"); s.className = "vl"; a.parentNode.replaceChild(s, a); s.appendChild(a); n = r; } });
+  [].forEach.call(raiz.querySelectorAll("[title*='R$']"), function (e) { e.removeAttribute("title"); });
+}
+new MutationObserver(function (ms) { if (document.body.classList.contains("priv")) ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.isConnected) escondeV(n); }); }); }).observe(document.body, { childList: true, subtree: true });
 function vl(n, cent) { n = Number(n) || 0; if (Math.abs(n) < 0.5 && !cent) n = 0; return '<span class="vl">' + (cent ? brlc(n) : brl(n)) + "</span>"; }
 function soma(l, f) { return l.reduce(function (a, x) { return a + (Number(f ? f(x) : x.valor) || 0); }, 0); }
 function ctVencParc(f, n) { return ctVenc(ctSoma(f.primeira.slice(0, 7), n - 1), f.dia); }
@@ -2488,8 +2501,8 @@ function ctViewParc() {
   return h;
 }
 V.contas = function () {
-  var a = ui.ctAba || "mes", olho = document.body.classList.contains("priv");
-  return '<h1>Minhas contas <span class="cth-b"><button class="ghost ico" data-act="ct-olho" aria-pressed="' + olho + '" aria-label="' + (olho ? "Mostrar valores" : "Esconder valores") + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (olho ? '<path d="M4 4l16 16"/>' : "") + '</svg></button><button class="sm p" data-ctg="">+ Gasto</button></span></h1>' +
+  var a = ui.ctAba || "mes";
+  return '<h1>Minhas contas <span class="cth-b">' + olhoBtn() + '<button class="sm p" data-ctg="">+ Gasto</button></span></h1>' +
     '<div class="fc-tabs full" role="tablist" aria-label="Partes de Minhas contas">' + CT_ABAS.map(function (x) { return '<button role="tab" data-ctaba="' + x[0] + '" aria-selected="' + (a === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" +
     { mes: ctViewMes, ano: ctViewAno, plan: ctViewPlan, compras: ctViewCompras, parc: ctViewParc }[a]();
 };
@@ -2633,7 +2646,7 @@ function render() {
   if (loaded && v === "prosp") miniPrevias();
   if (loaded && v === "hoje") desenhaReceita();
   if (loaded && $("splash")) guardaAbertura(); else if (loaded && render.dia !== v + D.pagamentos.length + D.sessoes.length) { render.dia = v + D.pagamentos.length + D.sessoes.length; setTimeout(guardaAbertura, 400); }
-  if (loaded && v !== render.ultima) { render.ultima = v; animaEntrada(); }
+  escondeV($("app")); if (loaded && v !== render.ultima) { render.ultima = v; animaEntrada(); }
 }
 var pcAntes = ehPC(); window.addEventListener("resize", function () { clearTimeout(ehPC.t); ehPC.t = setTimeout(function () { if (ehPC() !== pcAntes) { pcAntes = ehPC(); if (!$("sheet")) render(); } else desenhaReceita(); }, 150); });
 function renderLogin() {
