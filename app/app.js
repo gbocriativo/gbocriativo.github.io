@@ -11,7 +11,7 @@ var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, a
 /* ---------- estado ---------- */
 var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
-var VERSAO = "75";
+var VERSAO = "76";
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
 var PLANOS = { mensal: 660, trimestral: 550 };
@@ -282,11 +282,15 @@ function openNovo() {
   sheet('<h2>Adicionar <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' + [['data-vnew="1"', "Vídeo recebido", "edicao"], ['data-cnew="1"', "Cliente", "clientes"], ['data-new="abordado"', "Contato da prospecção", "prosp"], ['data-pnew=""', "Parcela a receber", "fin"], ['data-ctg=""', "Gasto", "contas"]].map(function (x) { return '<button class="mx" ' + x[0] + ">" + navSvg(navDe(x[2])[2]) + x[1] + "</button>"; }).join(""));
 }
 /* resumo da abertura: guardado no aparelho e atualizado se a tela de entrada ainda estiver aberta */
-function guardaAbertura() {
-  if (!user || !loaded) return; var priv = document.body.classList.contains("priv"), m = tI().slice(0, 7), px = D.sessoes.filter(function (s) { return s.status === "agendada" && s.inicio >= new Date().toISOString(); }).sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })[0], n = hjLista(pendentesSessao().sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })[0] || px).length;
+function abertura() {
+  var priv = document.body.classList.contains("priv"), m = tI().slice(0, 7), px = D.sessoes.filter(function (s) { return s.status === "agendada" && s.inicio >= new Date().toISOString(); }).sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })[0], n = hjLista(pendentesSessao().sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })[0] || px).length;
   var d = { dia: tI(), nome: nomeUser(), l: [px ? ["Próxima sessão", first(cname(px.cliente_id)) + ", " + quando(px.inicio) + " às " + hm(px.inicio)] : null, ["Para resolver", n ? String(n) : "Tudo em dia"], priv ? null : ["Recebido em " + ctNome(m), brl(recMes(m))]].filter(Boolean) };
+  return d;
+}
+function guardaAbertura() {
+  if (!user || !loaded) return; var d = abertura();
   try { localStorage.setItem("gbo-abre", JSON.stringify(d)); } catch (e) {}
-  if (window.__abre) window.__abre(d);
+  if (window.__abre) window.__abre(d, !document.body.classList.contains("locked"));
 }
 V.hoje = function () {
   var dI = tI(), agora = new Date().toISOString(), m = dI.slice(0, 7), hj = hoje(), nLd = leadsNovos().length;
@@ -2527,22 +2531,32 @@ function bioAtivar() {
   }).catch(function (e) { console.warn(e); var n = e && e.name; toast(n === "NotAllowedError" ? "A digital foi cancelada ou o tempo acabou. Tente de novo." : n === "InvalidStateError" ? "Este aparelho já tem a digital cadastrada. Tente de novo." : n === "NotSupportedError" ? "Este navegador não aceita digital para sites. Use o Chrome." : "Não consegui ativar (" + (n || "erro") + ")"); });
 }
 function bioDesativar() { localStorage.removeItem(lockKey()); closeSheet(); toast("Bloqueio com digital desligado"); }
+/* a tela da digital continua a abertura: mesmo lado azul, com a digital no lado escuro; ao liberar, o resumo entra e as duas partes se abrem */
 function travar() {
   if ($("lock")) return;
-  document.body.classList.add("locked");
+  document.body.classList.add("locked"); var sp = $("splash");
   var d = document.createElement("div"); d.id = "lock"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "App bloqueado");
-  d.innerHTML = '<div class="lk-lg"><svg viewBox="45 40 330 345" aria-hidden="true"><g transform="translate(200,200) skewX(-11) translate(-200,-200)"><path d="M114,150 H170 Q214,150 214,194 V250 Q214,294 170,294 H114 Q70,294 70,250 V194 Q70,150 114,150 Z M124,194 H160 Q170,194 170,204 V240 Q170,250 160,250 H124 Q114,250 114,240 V204 Q114,194 124,194 Z" fill="#3B82F6" fill-rule="evenodd"/><path d="M230,150 H286 Q330,150 330,194 V250 Q330,294 286,294 H230 Q186,294 186,250 V194 Q186,150 230,150 Z M240,194 H276 Q286,194 286,204 V240 Q286,250 276,250 H240 Q230,250 230,240 V204 Q230,194 240,194 Z" fill="#3B82F6" fill-rule="evenodd"/><path d="M178,64 L222,52 V340 Q222,372 190,372 H184 L178,328 Z" fill="#3B82F6"/><path d="M184,372 H98 Q76,372 76,350 V316 L120,310 V328 H184 Z" fill="#3B82F6"/><path d="M178,328 L222,340 Q222,372 190,372 H184 Z" fill="#1D4FB8"/></g></svg><div class="lk-sheen"><i></i></div></div><div class="lk-wm">gbo<b>criativo</b></div><p class="lk-msg">App bloqueado</p><button class="lk-fp" data-act="unlock" aria-label="Desbloquear com a digital"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3M8.5 8.6A5 5 0 0 1 17 12v1.5M7 12a5 5 0 0 1 .2-1.4M7 16c.6-1.2 1-2.6 1-4M12 18c.8-1.6 1.2-3.4 1.2-5.2M16.6 17.4c.3-.9.4-1.9.4-2.9M5 8.3A8 8 0 0 1 19.8 10M4.2 13.5a8 8 0 0 0 .3 2"/></svg></button><div class="lk-dica">Toque para desbloquear</div><button class="lk-sair" data-act="lock-out">Entrar de novo com Google</button>';
+  d.innerHTML = '<div class="s-a">' + (window.__marca || "") + '</div><div class="s-b"><div class="lk-b"><button class="lk-fp" data-act="unlock" aria-label="Desbloquear com a digital"><svg class="dg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3M8.5 8.6A5 5 0 0 1 17 12v1.5M7 12a5 5 0 0 1 .2-1.4M7 16c.6-1.2 1-2.6 1-4M12 18c.8-1.6 1.2-3.4 1.2-5.2M16.6 17.4c.3-.9.4-1.9.4-2.9M5 8.3A8 8 0 0 1 19.8 10M4.2 13.5a8 8 0 0 0 .3 2"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="m5.5 12.5 4.2 4.2L18.5 8"/></svg></button><p class="lk-dica" role="status">Toque para desbloquear</p></div><div class="s-r"></div><button class="lk-sair" data-act="lock-out">Entrar de novo com Google</button></div>';
   document.body.appendChild(d);
-  setTimeout(destravar, $("splash") ? window.__splashMs || 2400 : 1900);
+  var dt = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }).replace("-feira", ""), q = function (x) { return d.querySelector(x); };
+  if (q(".s-oi")) { q(".s-oi").textContent = oiHora(); q(".s-dt").textContent = dt.charAt(0).toUpperCase() + dt.slice(1); var ed = document.querySelector("#splash .s-ed"); if (ed && !ed.hidden) { q(".s-ed").textContent = ed.textContent; q(".s-ed").hidden = false; } }
+  if (sp && !window.__splashFim) { d.dataset.ini = "1"; window.addEventListener("gbo-splash-fim", function () { d.classList.add("pede"); setTimeout(destravar, 450); }, { once: true }); }
+  else { d.classList.add("pede"); setTimeout(destravar, 550); }
 }
 function destravar() {
   var c = lockCfg(); if (!c) { soltar(); return; }
   if (destravar.busy) return; destravar.busy = true;
   navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: unb64u(c.id) }], userVerification: "required", timeout: 60000 } })
-    .then(function () { soltar(); }, function (e) { console.warn(e); })
+    .then(function () { soltar(); }, function (e) { console.warn(e); var q = document.querySelector("#lock .lk-dica"); if (q) q.textContent = "Toque na digital para tentar de novo"; })
     .then(function () { destravar.busy = false; });
 }
-function soltar() { var l = $("lock"); if (l) l.remove(); document.body.classList.remove("locked"); marcaAtivo(); }
+function soltar() {
+  var l = $("lock"); marcaAtivo(); if (!l) { document.body.classList.remove("locked"); return; } if (l.classList.contains("certo")) return;
+  var ini = l.dataset.ini === "1", abre = function () { document.body.classList.remove("locked"); animaEntrada(); l.style.pointerEvents = "none"; l.classList.add(semMov ? "some" : "abre"); setTimeout(function () { l.remove(); }, semMov ? 520 : 780); };
+  l.classList.add("certo"); l.querySelector(".lk-dica").textContent = "Liberado";
+  if (!ini || !loaded || !window.__resumo) { setTimeout(abre, 330); return; }
+  setTimeout(function () { l.classList.add("foi"); setTimeout(function () { l.querySelector(".lk-b").hidden = true; window.__resumo(l.querySelector(".s-r"), abertura().l, .02); setTimeout(abre, 1450); }, 200); }, 330);
+}
 
 /* ---------- ações ---------- */
 function acao(id, to) {
@@ -2677,7 +2691,7 @@ document.addEventListener("click", function (e) {
     case "push-on": pushOn(); break;
     case "push-preview": callFn("preview").then(function (r) { toast(r && r.enviados ? "Resumo enviado para " + plural(r.enviados, "aparelho", "aparelhos") : "Ative as notificações primeiro"); }, function () { toast("Não consegui enviar"); }); break;
     case "unlock": destravar(); break;
-    case "lock-out": sb.auth.signOut().then(function () { try { localStorage.removeItem(cacheKey()); } catch (x) {} soltar(); location.reload(); }); break;
+    case "lock-out": sb.auth.signOut().then(function () { try { localStorage.removeItem(cacheKey()); localStorage.removeItem("gbo-abre"); } catch (x) {} location.reload(); }); break;
     case "bio-on": bioAtivar(); break;
     case "bio-off": bioDesativar(); break;
     case "logout": sb.auth.signOut().then(function () { try { localStorage.removeItem(cacheKey()); localStorage.removeItem("gbo-abre"); } catch (x) {} location.reload(); }); break;
