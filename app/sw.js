@@ -1,6 +1,6 @@
 /* Service worker do app gbocriativo: abre sem internet e recebe notificações. */
-var CACHE = "gbo-app-v78";
-var FILES = ["./", "./index.html", "./app.js", "./manifest.json", "./icons/gb2-512.png", "./icons/gb2-192.png", "./icons/gb2-aviso-96.png", "./icons/gb2-apple.png", "./icons/gb2-32.png", "./vendor/fonts/barlow-condensed-latin-600-normal.woff2", "./vendor/fonts/barlow-condensed-latin-700-normal.woff2", "./vendor/fonts/barlow-condensed-latin-800-italic.woff2", "./vendor/fonts/outfit-nome.woff2", "./vendor/fonts/inter-latin-wght-normal.woff2"];
+var CACHE = "gbo-app-v79";
+var FILES = ["./", "./index.html", "./app.js", "./manifest.json", "./icons/gb3-512.png", "./icons/gb3-192.png", "./icons/gb3-aviso-96.png", "./icons/gb3-apple.png", "./icons/gb3-32.png", "./vendor/fonts/barlow-condensed-latin-600-normal.woff2", "./vendor/fonts/barlow-condensed-latin-700-normal.woff2", "./vendor/fonts/barlow-condensed-latin-800-italic.woff2", "./vendor/fonts/outfit-nome.woff2", "./vendor/fonts/inter-latin-wght-normal.woff2"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
 });
@@ -18,7 +18,7 @@ self.addEventListener("fetch", function (e) {
 self.addEventListener("push", function (e) {
   var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || "gbocriativo", {
-    body: d.body || "", tag: d.tag || "gbo", icon: "./icons/gb2-192.png", badge: "./icons/gb2-aviso-96.png", data: { url: d.url || "./#hoje" }
+    body: d.body || "", tag: d.tag || "gbo", icon: "./icons/gb3-192.png", badge: "./icons/gb3-aviso-96.png", data: { url: d.url || "./#hoje" }
   }));
 });
 self.addEventListener("notificationclick", function (e) {

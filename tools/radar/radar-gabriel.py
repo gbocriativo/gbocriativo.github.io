@@ -76,7 +76,7 @@ html,body{{background:{C['bg']};}}
 body{{font-family:Poppins,sans-serif;color:{C['txt']};width:720px;padding:44px 40px 36px;font-size:15px;line-height:1.55;
  background:radial-gradient(circle at 100% 0, rgba(46,106,234,.16), transparent 340px),{C['bg']};}}
 a{{color:{C['azul2']};text-decoration:none}}
-.logo{{display:flex;align-items:center;gap:8px;font:700 20px/1.2 "gbo nome",Poppins,sans-serif;letter-spacing:-.025em}} .logo svg{{height:28px;width:21px}} .logo span{{color:{C['azul']}}}
+.logo{{display:flex;align-items:center;gap:8px;font:700 20px/1.2 "gbo nome",Poppins,sans-serif;letter-spacing:-.025em}} .logo svg{{height:28px;width:23px}} .logo span{{color:{C['azul']}}}
 .eb{{color:{C['azul2']};font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}}
 header{{margin:34px 0 26px}}
 h1{{font-size:38px;line-height:1.1;font-weight:700;letter-spacing:-.5px}}
@@ -112,7 +112,7 @@ h1{{font-size:38px;line-height:1.1;font-weight:700;letter-spacing:-.5px}}
 footer{{border-top:1px solid {C['line']};padding-top:16px;color:{C['mut2']};font-size:11.5px}}
 footer p+p{{margin-top:8px}}
 </style></head><body>
-<div class="logo"><svg class="lg-s" viewBox="112 82 257 348" aria-hidden="true"><path d="M246 146V362Q246 430 178 430H124Q112 430 112 418V386Q112 374 124 374H170Q190 374 190 354V349A103 103 0 0 1 246 146Z" fill="#3b82f6"/><path d="M266 352V94Q266 82 278 82H310Q322 82 322 94V149A103 103 0 0 1 266 352Z" fill="#fff"/></svg><b>gbo<span>criativo</span></b></div>
+<div class="logo"><svg class="lg-s" viewBox="112 82 288 348" aria-hidden="true"><path d="M246 146V362Q246 430 178 430H124Q112 430 112 418V386Q112 374 124 374H170Q190 374 190 354V349A103 103 0 0 1 246 146Z" fill="#3b82f6"/><path d="M266 352V94Q266 82 278 82H310Q322 82 322 94V149A103 103 0 0 1 266 352Z" fill="#fff"/></svg><b>gbo<span>criativo</span></b></div>
 <header><p class="eb">{e(d.get('tipo') or 'Radar diário')}</p><h1>{e(d.get('data'))}</h1>
 <p class="sub">{e(d.get('sub') or 'Economia, investimentos, imóveis, mundo, Rio, Nova Iguaçu, tecnologia, esporte, marketing e redes sociais, em cerca de 10 minutos.')}</p></header>
 <div class="res"><p class="eb">Em 30 segundos</p><h2>O que mais importa hoje</h2><ul>{resumo}</ul></div>
