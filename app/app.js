@@ -11,7 +11,7 @@ var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, a
 /* ---------- estado ---------- */
 var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
-var VERSAO = "80";
+var VERSAO = "81";
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
 var PLANOS = { mensal: 660, trimestral: 550 };
