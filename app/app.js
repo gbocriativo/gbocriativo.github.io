@@ -4,14 +4,14 @@
 "use strict";
 var SB_URL = "https://rcpxruzawehdwrvzbpwi.supabase.co";
 var SB_KEY = "sb_publishable_1r0xupKdxjkZPXDCaGCKEA_YvdSExjB";
-var FN = SB_URL + "/functions/v1/push", FN_ASANA = SB_URL + "/functions/v1/asana";
+var FN = SB_URL + "/functions/v1/push", FN_ASANA = SB_URL + "/functions/v1/asana", FN_VIS = SB_URL + "/functions/v1/visitas";
 var SITE = "https://gbocriativo.github.io/";
 var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
 
 /* ---------- estado ---------- */
 var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
-var VERSAO = "72";
+var VERSAO = "73";
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
 var PLANOS = { mensal: 660, trimestral: 550 };
@@ -382,6 +382,25 @@ function pqContatos() {
   if (!ab.length) return h + '<p class="empty">Nenhum contato em aberto. Cole a lista do Muse ou registre uma DM.</p></section>';
   return h + '<div class="pq-q">' + ks.filter(function (k) { return cn[k]; }).map(function (k) { var l = P.filter(function (p) { return p.etapa === k; }).sort(pqOrd), mx = 8; return '<div><h3 style="--pc:' + COR_ET[k][0] + '">' + CHV[k] + " <small>" + l.length + "</small></h3>" + l.slice(0, mx).map(pqLinha).join("") + (l.length > mx ? '<button class="ghost hj-m" data-etapa="' + k + '">Ver todos os ' + l.length + "</button>" : "") + "</div>"; }).join("") + "</div></section>";
 }
+/* visitas do site e do portfólio (31/12/2026): função "visitas" lê o GoatCounter; guarda no aparelho por 15 min */
+var VIS = { t: 0, d: null, indo: false };
+function visKey() { return "gbo-visitas-" + (user ? user.id : ""); }
+function buscaVisitas() {
+  if (!VIS.d) try { var g = JSON.parse(localStorage.getItem(visKey())); if (g && g.d) { VIS.d = g.d; VIS.t = g.t; } } catch (e) {}
+  if (VIS.indo || !navigator.onLine || Date.now() - VIS.t < 9e5) return;
+  VIS.indo = true;
+  sb.auth.getSession().then(function (s) { if (!s.data.session) throw new Error("login"); return fetch(FN_VIS, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.data.session.access_token }, body: "{}" }); }).then(function (r) { return r.json(); }).then(function (d) {
+    VIS.indo = false; VIS.t = Date.now(); if (d && (d.ok || d.motivo === "sem_chave" || d.motivo === "chave_invalida")) VIS.d = d;
+    if (d && d.ok) try { localStorage.setItem(visKey(), JSON.stringify({ t: VIS.t, d: d })); } catch (e) {}
+    if (route() === "prosp") render();
+  }).catch(function () { VIS.indo = false; VIS.t = Date.now(); });
+}
+function cardVisitas() {
+  buscaVisitas(); var d = VIS.d; if (!d) return "";
+  if (!d.ok) return '<section class="card"><h2>Visitas</h2><p class="sub">' + (d.motivo === "sem_chave" ? "Falta ligar o contador do site: salve a chave do GoatCounter no Supabase." : "A chave do GoatCounter foi recusada. Crie outra e troque no Supabase.") + "</p></section>";
+  var L = [["portfolio", "Portfólio"], ["site", "Site"], ["whatsapp", "Toques no WhatsApp"], ["diagnostico", "Diagnósticos"]], p = d.portfolio;
+  return '<section class="card"><h2>Visitas <small>site e portfólio</small></h2><div class="ev vi"><div class="ev-h"><span></span><small>7 dias</small><small>7 anteriores</small><small>30 dias</small></div>' + L.map(function (x) { var v = d[x[0]]; return "<div><span>" + x[1] + "</span><b>" + nf(v.d7) + "</b><small>" + nf(v.antes) + "</small><small>" + nf(v.d30) + "</small></div>"; }).join("") + '</div><p class="sub">' + (p.d30 ? "" : "Ninguém abriu o portfólio ainda. ") + "Mostra quantas visitas, não quem foi.</p></section>";
+}
 V.prosp = function () {
   var md = cfg("meta_dms", 25), ds = dmsSemana(), mc = cfg("meta_conversas", 8), cm = conversasMes(), fz = funil(ui.funil), hj = hoje(), pd = pqParados(), fp = funilPrevia(), nv = leadsNovos().length, pv = previsao();
   var n = function (k) { return D.prospects.filter(function (p) { return p.etapa === k; }).length; }, pr = n("proposta"), cv = n("conversando"), ab = pr + cv, tx = funil("30");
@@ -392,7 +411,7 @@ V.prosp = function () {
   var pvs = D.prospects.filter(temPrevia).sort(function (a, b) { return (a.previa.gerada_em || "") < (b.previa.gerada_em || "") ? 1 : -1; });
   var xF = '<section class="card"><h2>Funil</h2><div class="seg pills" style="margin-bottom:10px"><button data-funil="30" aria-pressed="' + (ui.funil === "30") + '">30 dias</button><button data-funil="tudo" aria-pressed="' + (ui.funil === "tudo") + '">Tudo</button></div>' + (fz.n ? '<div class="fun">' + fz.rows.map(function (r, i) { return '<div class="fr"><span>' + r[0] + '</span><span class="bar b"><i style="width:' + Math.max(r[1] ? 3 : 0, r[2]) + '%"></i></span><span class="v"><b>' + r[1] + "</b>" + (i ? " · " + r[2] + "%" : "") + "</span></div>"; }).join("") + "</div>" : '<p class="empty">Nenhuma DM registrada nesse período.</p>') + "</section>";
   var xP = !pvs.length ? "" : '<section class="card"><h2>Prévias</h2><p class="sub" style="margin-bottom:12px">Com prévia, <b>' + fp.taxa + "%</b> responderam" + (fp.semN ? ". Sem prévia, " + fp.semTaxa + "%." : ".") + '</p><div class="gal">' + pvs.map(function (p) { var s = statusPrevia(p); return '<button class="gi" data-prev="' + p.id + '"><img data-pvmini="' + p.id + '" alt=""><span class="gi-t"><b>' + esc(p.nome) + '</b><span class="pill' + (s[0] ? " " + s[0] : "") + '">' + s[1] + "</span></span></button>"; }).join("") + "</div></section>";
-  h += '<div class="hj-b">' + acord([["pq-site", "Do site", nv ? plural(nv, "novo", "novos") : leadsDias(30, "diagnostico").length + " em 30 dias", cardLeads(false), nv > 0], ["pq-fun", "Funil", fz.n ? fz.n + " DMs" : "", xF, 0], ["pq-prev", "Prévias enviadas", String(pvs.length || ""), xP, 0]], "Registros") + "</div></div>";
+  h += '<div class="hj-b">' + cardVisitas() + acord([["pq-site", "Do site", nv ? plural(nv, "novo", "novos") : leadsDias(30, "diagnostico").length + " em 30 dias", cardLeads(false), nv > 0], ["pq-fun", "Funil", fz.n ? fz.n + " DMs" : "", xF, 0], ["pq-prev", "Prévias enviadas", String(pvs.length || ""), xP, 0]], "Registros") + "</div></div>";
   return h + pqContatos();
 };
 V.clientes = function () {
