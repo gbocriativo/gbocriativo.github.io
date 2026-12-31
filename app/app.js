@@ -9,9 +9,9 @@ var SITE = "https://gbocriativo.github.io/";
 var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
 
 /* ---------- estado ---------- */
-var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
+var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [], roteiros: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
-var VERSAO = "81";
+var VERSAO = "82";
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
 var PLANOS = { mensal: 660, trimestral: 550 };
@@ -167,9 +167,9 @@ function abreCompartilhado(cp) {
 /* ---------- dados ---------- */
 function cacheKey() { return "gbo-cache-" + (user ? user.id : ""); }
 function saveCache() { try { localStorage.setItem(cacheKey(), JSON.stringify(D)); } catch (e) {} }
-function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "kpis_mes", "reservas", "documentos", "evolucao", "leads", "radares", "escalas", "gastos", "contas_fixas", "financiamentos", "compras"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
+function loadCache() { try { var c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { D = c; ["sessoes", "videos", "kpis", "kpis_mes", "reservas", "documentos", "evolucao", "leads", "radares", "escalas", "gastos", "contas_fixas", "financiamentos", "compras", "roteiros"].forEach(function (k) { D[k] = D[k] || []; }); } return !!c; } catch (e) { return false; } }
 function load() {
-  return envia().then(function () { return Promise.all([
+  return rtFlush().then(envia).then(function () { return Promise.all([
     sb.from("config").select("*").maybeSingle(),
     sb.from("clientes").select("*").order("nome"),
     sb.from("pagamentos").select("*").order("vencimento"),
@@ -189,9 +189,11 @@ function load() {
     sb.from("compras").select("*").order("criado_em"),
     sb.from("kpis_mes").select("*").order("mes"),
     sb.from("reservas").select("*").order("criado_em"),
-    sb.from("documentos").select("*").order("criado_em")
+    sb.from("documentos").select("*").order("criado_em"),
+    sb.from("roteiros").select("*").order("criado_em")
   ]); }).then(function (r) {
-    ["gastos", "contas_fixas", "financiamentos", "compras", "kpis_mes", "reservas", "documentos"].forEach(function (k, i) { var x = r[13 + i]; D[k] = x && !x.error ? x.data || [] : D[k] || []; });
+    ["gastos", "contas_fixas", "financiamentos", "compras", "kpis_mes", "reservas", "documentos", "roteiros"].forEach(function (k, i) { var x = r[13 + i]; D[k] = x && !x.error ? x.data || [] : D[k] || []; });
+    Object.keys(RTP).forEach(function (id) { var x = find("roteiros", id); if (x) Object.assign(x, RTP[id].d); });
     D.escalas = r[12] && !r[12].error ? r[12].data || [] : D.escalas || [];
     D.radares = r[11] && !r[11].error ? r[11].data || [] : D.radares || []; r = r.slice(0, 11);
     var err = r.filter(function (x) { return x.error; })[0]; if (err) throw err.error;
@@ -220,6 +222,7 @@ function hjLista(heroi) {
     if (s === heroi) return; var ps = s.inicio < agora;
     L.push({ o: ps ? -50 : -40, d: diff(dI, dLocal(s.inicio)), q: dLocal(s.inicio) === dI ? hm(s.inicio) : "", t: "Sessão com " + esc(first(cname(s.cliente_id))), s: ps ? "Como foi?" : "", abre: 'data-sedit="' + s.id + '"', b: ps ? ['data-ss="feita" data-id="' + s.id + '"', "Feita"] : ['data-scopy="' + s.id + '"', "Lembrete"] });
   });
+  D.roteiros.forEach(function (r) { var dr = rtParado(r); if (dr >= 2) L.push({ o: .55, d: 0, av: 1, t: "Roteiro de " + esc(first(cname(r.cliente_id))), s: esc(r.titulo) + " · sem resposta há " + dr + " dias", abre: 'data-rt="abre" data-id="' + r.id + '"', b: ['data-rt="abre" data-id="' + r.id + '"', "Cobrar"] }); });
   D.videos.forEach(function (v) {
     var e = etapaV(v), n = esc(first(cname(v.cliente_id))), tt = "Vídeo de " + n, ab = 'data-vdet="' + v.id + '"', st = esc(v.titulo || "Sem título");
     if (e === "cliente") { var dd = diff(dLocal(enviadoV(v)), dI); if (dd >= 2) L.push({ o: .5, d: 0, av: 1, t: tt, s: st + " · sem resposta há " + dd + " dias", abre: ab, b: [ab, "Cobrar"] }); return; }
@@ -279,7 +282,7 @@ function hojePC(her, L, cont) {
   return h + '<div class="full hb-2"><div class="hj-a">' + hjHeroi(her) + cont.lista + '</div><div class="hj-b">' + hbClientes() + cardAgora() + cont.mais + "</div></div>";
 }
 function openNovo() {
-  sheet('<h2>Adicionar <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' + [['data-vnew="1"', "Vídeo recebido", "edicao"], ['data-cnew="1"', "Cliente", "clientes"], ['data-new="abordado"', "Contato da prospecção", "prosp"], ['data-pnew=""', "Parcela a receber", "fin"], ['data-ctg=""', "Gasto", "contas"]].map(function (x) { return '<button class="mx" ' + x[0] + ">" + navSvg(navDe(x[2])[2]) + x[1] + "</button>"; }).join(""));
+  sheet('<h2>Adicionar <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' + [['data-rt="novo"', "Roteiro", "roteiros"], ['data-vnew="1"', "Vídeo recebido", "edicao"], ['data-cnew="1"', "Cliente", "clientes"], ['data-new="abordado"', "Contato da prospecção", "prosp"], ['data-pnew=""', "Parcela a receber", "fin"], ['data-ctg=""', "Gasto", "contas"]].map(function (x) { return '<button class="mx" ' + x[0] + ">" + navSvg(navDe(x[2])[2]) + x[1] + "</button>"; }).join(""));
 }
 /* resumo da abertura: guardado no aparelho e atualizado se a tela de entrada ainda estiver aberta */
 function abertura() {
@@ -1198,6 +1201,8 @@ function openDetalhe(id, keepScroll) {
     if (hist.length) hS += '<section class="card"><h2>Histórico <small>' + u.usadas + (u.total ? " de " + u.total : "") + " usadas</small></h2>" + hist.map(function (s) { var f = s.status === "feita" || s.status === "falta"; return hjLinha({ q: fmtD(dLocal(s.inicio)), t: (ST[s.status] || ["", s.status])[1].replace(/^./, function (x) { return x.toUpperCase(); }) + ", " + hm(s.inicio), s: esc((s.resumo || s.notas || "").split("\n")[0]), abre: 'data-sedit="' + s.id + '"', b: f ? ['data-sres="' + s.id + '"', s.resumo || tarefasDe(s).length ? "Resumo" : "+ Resumo"] : null }); }).join("") + '<p class="sub" style="margin-top:8px">Falta ou cancelamento em cima da hora conta como sessão feita.</p></section>';
   }
   if (temV) hV = '<section class="card"><h2>Vídeos <button class="sm" data-vnewc="' + c.id + '">+ Vídeo</button></h2>' + (abV.concat(fila.filter(function (v) { return abV.indexOf(v) < 0; }).reverse().slice(0, 5)).map(function (v) { return rowVideo(v, true); }).join("") || '<p class="sub">Nenhum vídeo ainda.</p>') + "</section>" + cardEstilo(c);
+  var rtC = D.roteiros.filter(function (r) { return r.cliente_id === c.id; }).reverse(), rtA = rtC.filter(function (r) { return r.status !== "gravado"; });
+  if (rtC.length || (c.status || "ativo") === "ativo") hV = '<section class="card"><h2>Roteiros <button class="sm" data-rt="novo" data-c="' + c.id + '">+ Roteiro</button></h2>' + (rtA.concat(rtC.filter(function (r) { return r.status === "gravado"; }).slice(0, 3)).map(function (r) { return rtLinha(r, true); }).join("") || '<p class="sub">Nenhum roteiro ainda.</p>') + "</section>" + hV;
   var tp = soma(pagos), tt = tp + soma(ab);
   hF += '<section class="card"><h2>Parcelas <button class="sm" data-pnew="' + c.id + '">+ Parcela</button></h2>' + (tt ? '<div class="fn-b"><i style="width:' + tp / tt * 100 + '%"></i></div><p class="sub" style="margin:8px 0 4px">Recebido <b>' + brl(tp) + "</b>" + (ab.length ? " · em aberto <b>" + brl(soma(ab)) + "</b>" : "") + "</p>" : "") + (ab.map(function (p) { return linhaReceber(p, true); }).join("") + pagos.map(function (p) { return hjLinha({ q: fmtD(p.pago_em || p.vencimento), t: brl(p.valor) + ' <span class="fc-ok">pago</span>', s: esc(p.descricao || "Parcela"), b: p.conferido && !p.comprovante ? null : ['data-rec="recibo" data-id="' + p.id + '"', "Recibo"] }); }).join("") || '<p class="sub">Nenhuma parcela.</p>') + "</section>";
   if (c.asana_projeto && AS.ok !== false) { asanaProjeto(c.asana_projeto); var ap = AS.proj[c.asana_projeto] || {}; hM += '<section class="card"><h2>Asana <small>' + (ap.carregando ? "carregando…" : plural((ap.tarefas || []).length, "tarefa aberta", "tarefas abertas")) + "</small></h2>" + ((ap.tarefas || []).length ? ap.tarefas.slice(0, 10).map(rowTarefa).join("") : ap.carregando ? "" : '<p class="sub">Nenhuma tarefa aberta.</p>') + "</section>"; }
@@ -1205,7 +1210,7 @@ function openDetalhe(id, keepScroll) {
   hM += '<section class="card"><h2>Mensagens <em>prontas</em></h2><div style="display:grid;gap:8px"><button data-kit="' + c.id + '">Proposta de renovação (com resultados)</button>' + (ment ? '<button data-cmsg="depo" data-id="' + c.id + '">Copiar pedido de depoimento' + (c.depoimento_pedido ? " (pedido " + fmtD(c.depoimento_pedido) + ")" : "") + '</button><button data-cmsg="boas" data-id="' + c.id + '">Copiar boas-vindas</button>' : "") + "</div></section>";
   if (c.notas) hM += '<section class="card"><h2>Anotações</h2><p class="msg">' + esc(c.notas) + "</p></section>";
   var hR = cardCiclo(c);
-  var abas = [["ses", "Sessões", hS], ["vid", "Vídeos", hV], ["res", "Resultados", hR], ["fin", "Parcelas", hF], ["mais", "Mais", hM]].filter(function (x) { return x[2]; });
+  var abas = [["ses", "Sessões", hS], ["vid", temV ? "Vídeos" : "Roteiros", hV], ["res", "Resultados", hR], ["fin", "Parcelas", hF], ["mais", "Mais", hM]].filter(function (x) { return x[2]; });
   if (!ui.fTab || !abas.some(function (x) { return x[0] === ui.fTab; })) ui.fTab = abas[0][0];
   h += '<div class="fc-tabs" role="tablist">' + abas.map(function (x) { return '<button role="tab" data-ftab="' + x[0] + '" aria-selected="' + (ui.fTab === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" + abas.filter(function (x) { return x[0] === ui.fTab; })[0][2];
   det = id; var sh = sheet(h, id); sh.classList.add("ficha"); sh.firstChild.setAttribute("aria-labelledby", "fc-n"); if (top) sh.firstChild.scrollTop = top;
@@ -1417,6 +1422,7 @@ function buscaGeral(q) {
   D.sessoes.forEach(function (s) { var c = find("clientes", s.cliente_id); if (tem(c && c.nome, s.notas, s.resumo, tarefasDe(s).map(function (t) { return t.t; }).join(" "))) out.push({ k: "ses", id: s.id, t: "Sessão · " + (c ? c.nome : ""), s: fmtDY(dLocal(s.inicio)) + " às " + hm(s.inicio) + " · " + s.status }); });
   D.pagamentos.forEach(function (p) { if (tem(cname(p.cliente_id), p.descricao, String(p.valor))) out.push({ k: "pag", id: p.id, t: cname(p.cliente_id) + " · " + brl(p.valor), s: "Parcela · " + (p.descricao || "") + " · " + fmtDY(p.vencimento) + " · " + p.status }); });
   D.videos.forEach(function (v) { if (tem(cname(v.cliente_id), v.titulo, v.obs)) out.push({ k: "vid", id: v.id, t: v.titulo || "Vídeo", s: "Edição · " + cname(v.cliente_id) + " · " + v.status }); });
+  D.roteiros.forEach(function (r) { if (tem(cname(r.cliente_id), r.titulo, r.ideia, rtTexto(r))) out.push({ k: "rot", id: r.id, t: r.titulo, s: "Roteiro · " + cname(r.cliente_id) + " · " + RTE.filter(function (e) { return e[0] === r.status; })[0][1] }); });
   D.gastos.forEach(function (g) { if (tem(g.descricao, g.categoria)) out.push({ k: "gas", id: g.id, t: g.descricao, s: "Minhas contas · " + g.categoria + " · " + fmtDY(g.data) }); });
   return out.slice(0, 40);
 }
@@ -1435,6 +1441,7 @@ function abreBusca(k, id) {
   else if (k === "ses" || k === "pag") { var x = find(k === "ses" ? "sessoes" : "pagamentos", id); if (x) openDetalhe(x.cliente_id); }
   else if (k === "gas") { var g = find("gastos", id); if (g) openGasto(g); }
   else if (k === "vid") { var v = find("videos", id); if (v) openVid(v); }
+  else if (k === "rot") openRt(find("roteiros", id));
 }
 
 function openParcela(cliId) {
@@ -1558,6 +1565,7 @@ function pedidoV(v) {
   if (aj) L.push("", "O que mudar: " + (v.ajuste_txt || "[descreva o ajuste]"), "Mude só isso e mantenha o resto igual.");
   if (v.tipo) L.push("Formato: " + v.tipo);
   if (v.obs) L.push("Observações: " + v.obs);
+  var rv = D.roteiros.filter(function (r) { return r.video_id === v.id; })[0]; if (rv && !aj) L.push("", "Roteiro aprovado (use para conferir nomes e números; a legenda segue a voz):", rtTexto(rv)); if (rv && rv.tela && rv.modo !== "livre" && !aj) L.push("Na tela: " + rv.tela);
   var S = [["Cores", e.cores.join(", ")], ["Legenda", e.legenda], ["Abertura", e.abertura], ["Assinatura", e.assinatura], ["Evitar", e.evitar], ["Preferências", e.obs], ["Referências", e.refs.join(" ")]].filter(function (x) { return x[1]; });
   if (S.length && !aj) L.push("", "Estilo salvo:", S.map(function (x) { return "- " + x[0] + ": " + x[1]; }).join("\n"));
   L.push("", aj ? "Siga o regras-e-decisoes.txt e me mostre a versão nova antes de finalizar." : "Siga o regras-e-decisoes.txt e o tema deste cliente. Comece pelo passo 1 (transcrever, conferir formato e números, listar as imagens que faltam) e espere o meu ok antes de editar.");
@@ -1573,6 +1581,7 @@ function openVid(v) {
   var ps = ["Recebido", "Editando", "Com o cliente", "Aprovado", "Postado"], at = { recebido: 0, editando: 1, ajuste: 1, cliente: 2, aprovado: 3, postado: 4 }[e];
   var h = "<h2>" + esc(v.titulo || "Vídeo sem título") + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub ed-s">' + esc([c.nome, v.tipo, "versão " + (v.versao || 1), "recebido " + quando(v.recebido)].filter(Boolean).join(" · ")) + '</p><ol class="ed-p">' + ps.map(function (x, i) { return "<li" + (i < at ? ' class="ok"' : i === at ? ' class="at" aria-current="step"' : "") + ">" + (i === 1 && e === "ajuste" ? "Ajuste" : x) + "</li>"; }).join("") + "</ol>" + (e === "aprovado" || e === "postado" ? "" : '<div class="ed-pz">' + chipV(v) + "</div>");
   if (v.obs) h += '<p class="msg">' + esc(v.obs) + "</p>";
+  var rv = D.roteiros.filter(function (r) { return r.video_id === v.id; })[0]; if (rv) h += '<button data-rt="abre" data-id="' + rv.id + '">Ver o roteiro</button>';
   if (v.ajuste_txt && v.versao > 1) h += '<p class="msg"><b>Ajuste pedido:</b> ' + esc(v.ajuste_txt) + "</p>";
   if (e === "recebido" || ed) h += '<section class="card"><h2>1. Editar no Claude</h2><p class="sub">Copie o pedido e cole na conversa de vídeos de ' + n + '.</p><div class="ed-b">' + (e === "recebido" ? '<button class="p" data-vped="' + v.id + '">Copiar pedido e começar</button>' : '<button data-vped="' + v.id + '">Copiar pedido</button>') + "</div></section>";
   if (ed) h += '<section class="card"><h2>2. Conferir</h2>' + EDC.map(function (x) { return '<label class="ed-k"><input type="checkbox" data-vconf="' + x[0] + '" data-id="' + v.id + '"' + (cf[x[0]] ? " checked" : "") + "> " + x[1] + "</label>"; }).join("") + "</section>";
@@ -1620,6 +1629,196 @@ function openVideo(v, cid) {
       toast((v ? "Salvo" : n > l ? "Adicionado. Atenção: " + n + " vídeos na semana, acima do limite de " + l : "Vídeo adicionado · prazo " + fmtD(iso(pz)) + " " + hm(pz.toISOString())) + (r.fila ? " (salvo no aparelho)" : ""));
     });
   });
+}
+
+/* ---------- roteiros por cliente (31/12/2026) ----------
+   Vem antes do vídeo: ideia, escrevendo, com o cliente, aprovado e gravado. O texto salva sozinho enquanto o Gabriel escreve.
+   Quem ajuda a escrever é o Muse: o app copia o pedido e lê a resposta colada. */
+var RTE = [["ideia", "Ideia"], ["escrevendo", "Escrevendo"], ["cliente", "Com o cliente"], ["aprovado", "Aprovado"], ["gravado", "Gravado"]];
+var RTB = [["gancho", "Gancho", "Os primeiros 3 segundos"], ["corpo", "Desenvolvimento", "O que a pessoa conta"], ["final", "Chamada final", "O que pedir a quem assistiu"], ["tela", "Na tela", "Imagens, textos e números. Não entra no tempo de fala"]];
+var RTM = {
+  "Pré-jogo": ["O que está em jogo hoje, em uma frase", "Momento dos dois times, um dado e um jogador para observar", "Qual é o seu palpite?"],
+  "Pós-jogo": ["O lance ou a decisão que explica o resultado", "O que mudou o jogo, um número e o que vem agora", "Concorda? Conta nos comentários"],
+  "Notícia": ["A notícia em uma frase", "O que aconteceu, por que importa e o que falta saber. Diga a fonte", "Você já sabia?"],
+  "Curiosidades": ["A curiosidade mais forte primeiro", "2 ou 3 fatos curtos, do bom para o melhor", "Manda para quem gosta de futebol"],
+  "Opinião": ["Sua opinião, sem rodeio", "O motivo, um exemplo e o outro lado", "Concorda ou discorda?"],
+  "Vlog": ["Onde você está e o que vai acontecer", "Os momentos do dia, em ordem", "O que você quer ver no próximo?"]
+};
+function rtTexto(r) { return r.modo === "livre" ? r.livre || "" : [r.gancho, r.corpo, r.final].filter(Boolean).join("\n\n"); }
+/* 150 palavras por minuto; trechos entre [colchetes] são marcação e não contam */
+function rtSeg(r) { return Math.round((rtTexto(r).replace(/\[[^\]]*\]/g, " ").match(/[A-Za-zÀ-ÿ0-9][^\s]*/g) || []).length / 2.5); }
+function rtTempo(s) { return s < 60 ? s + " s" : Math.floor(s / 60) + " min" + (s % 60 ? " " + pad(s % 60) + " s" : ""); }
+function rtParado(r) { return r.status === "cliente" && r.enviado_em ? diff(dLocal(r.enviado_em), tI()) : 0; }
+function rtChip(r) {
+  if (r.status === "cliente") { var d = rtParado(r); return '<span class="chip ' + (d >= 2 ? "w" : "b") + '">' + (d >= 2 ? "sem resposta há " + d + " dias" : "enviado " + quando(r.enviado_em)) + "</span>"; }
+  if (r.status === "aprovado") return '<span class="chip g">pronto para gravar</span>';
+  if (r.status === "gravado") return '<span class="chip g">gravado</span>';
+  var s = rtSeg(r); return s ? '<span class="chip b">' + rtTempo(s) + (r.pedido && r.status === "escrevendo" ? " · mudança pedida" : "") + "</span>" : '<span class="chip">sem texto ainda</span>';
+}
+function rtLinha(r, semNome) {
+  var b = { ideia: ["Escrever", ""], escrevendo: ["Continuar", ""], cliente: ["Resposta", ""], aprovado: ["Abrir", " p"], gravado: ["Ver", ""] }[r.status];
+  return '<div class="row ed-r"><div class="m" data-rt="abre" data-id="' + r.id + '" style="cursor:pointer"><b>' + esc(r.titulo) + "</b><p>" + esc([semNome ? "" : first(cname(r.cliente_id)), r.formato].filter(Boolean).join(" · ") || "Sem formato") + "</p>" + rtChip(r) + '</div><button class="sm' + b[1] + '" data-rt="abre" data-id="' + r.id + '">' + b[0] + "</button></div>";
+}
+V.roteiros = function () {
+  var cs = ativos().concat(D.clientes.filter(function (c) { return (c.status || "ativo") !== "ativo" && D.roteiros.some(function (r) { return r.cliente_id === c.id; }); }));
+  if (ui.rtCli && !cs.some(function (c) { return c.id === ui.rtCli; })) ui.rtCli = "";
+  var rr = D.roteiros.filter(function (r) { return !ui.rtCli || r.cliente_id === ui.rtCli; }).sort(function (a, b) { return (a.atualizado_em || "") < (b.atualizado_em || "") ? 1 : -1; }), ab = rr.filter(function (r) { return r.status !== "gravado"; }), gv = rr.filter(function (r) { return r.status === "gravado"; });
+  var h = '<h1>Roteiros <button class="sm p" data-rt="novo">+ Roteiro</button></h1><div class="full ed">';
+  if (!cs.length) return h + '<p class="empty">Cadastre um cliente para escrever o primeiro roteiro.</p></div>';
+  h += '<div class="seg pills ed-f"><button data-rt="cli" data-c="" aria-pressed="' + !ui.rtCli + '">Todos</button>' + cs.map(function (c) { var n = D.roteiros.filter(function (r) { return r.cliente_id === c.id && r.status !== "gravado"; }).length; return '<button data-rt="cli" data-c="' + c.id + '" aria-pressed="' + (ui.rtCli === c.id) + '">' + esc(first(c.nome)) + (n ? " " + n : "") + "</button>"; }).join("") + "</div>";
+  if (!rr.length) return h + '<section class="card"><h2>Nenhum roteiro ' + (ui.rtCli ? "de " + esc(first(cname(ui.rtCli))) : "ainda") + '</h2><p class="sub">Comece pela ideia: cliente, tema e formato. O Muse ajuda a escrever, e você envia pelo WhatsApp daqui mesmo.</p><button class="p" data-rt="novo" style="margin-top:12px">Escrever o primeiro</button></section></div>';
+  var et = RTE.slice(0, 4), de = function (k) { return ab.filter(function (r) { return r.status === k; }); };
+  h += '<div class="ed-q">' + et.map(function (e) { var it = de(e[0]); return "<div><h3>" + e[1] + " <small>" + it.length + "</small></h3>" + (it.map(function (r) { var c = find("clientes", r.cliente_id); return '<button class="ed-c" data-rt="abre" data-id="' + r.id + '"><small>' + (c ? edAv(c) + esc(first(c.nome)) : "Cliente") + (r.formato ? " · " + esc(r.formato) : "") + "</small><b>" + esc(r.titulo) + "</b>" + rtChip(r) + "</button>"; }).join("") || '<p class="ed-0">Nada aqui</p>') + "</div>"; }).join("") + "</div>";
+  h += '<div class="ed-l">' + ["cliente", "escrevendo", "aprovado", "ideia"].map(function (k) { var it = de(k); return it.length ? '<section class="card"><h2>' + RTE.filter(function (e) { return e[0] === k; })[0][1] + " <small>" + it.length + "</small></h2>" + it.map(function (r) { return rtLinha(r, !!ui.rtCli); }).join("") + "</section>" : ""; }).join("") + (ab.length ? "" : '<p class="empty">Tudo gravado por aqui.</p>') + "</div>";
+  return h + acord([["rtgv", "Já gravados", String(gv.length), gv.slice(0, 40).map(function (r) { return rtLinha(r, !!ui.rtCli); }).join("")]], "Arquivo") + "</div>";
+};
+/* salvar sozinho: na hora no aparelho e, depois de uma pausa, no banco; a fila sem internet junta as mudanças do mesmo roteiro */
+var RTP = {};
+function rtMuda(r, data) {
+  data.atualizado_em = new Date().toISOString(); Object.assign(r, data); var x = find("roteiros", r.id); if (x && x !== r) Object.assign(x, data); saveCache();
+  var p = RTP[r.id] = RTP[r.id] || { d: {} }; Object.assign(p.d, data); clearTimeout(p.t); p.t = setTimeout(rtFlush, 1100); rtAviso("Salvando…");
+}
+function rtAviso(t) { var s = $("rt-sv"); if (s) s.textContent = t; }
+function rtFlush() {
+  var ids = Object.keys(RTP); if (!ids.length || !user) return Promise.resolve();
+  return Promise.all(ids.map(function (id) {
+    var d = RTP[id].d, f = filaGet(), u = f[f.length - 1]; clearTimeout(RTP[id].t); delete RTP[id];
+    if (u && u.t === "update" && u.col === "roteiros" && u.id === id && !enviando) { Object.assign(u.data, d); filaSet(f); rtAviso("Salvo no aparelho"); return; }
+    return grava({ t: "update", col: "roteiros", id: id, data: d }).then(function (r) { rtAviso(!r.ok ? "Não salvou: " + r.error.message : r.fila ? "Salvo no aparelho" : "Salvo"); });
+  }));
+}
+document.addEventListener("visibilitychange", function () { if (document.hidden) rtFlush(); });
+function openRtNovo(cid) {
+  var cs = ativos(); if (!cs.length) { toast("Cadastre um cliente primeiro"); return; }
+  sheet('<h2>Novo roteiro <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-rt"><div class="f"><label for="rn-c">Cliente</label><select id="rn-c">' + cs.map(function (c) { return '<option value="' + c.id + '">' + esc(c.nome) + '</option>'; }).join("") + '</select></div><div class="f"><label for="rn-t">Tema</label><input id="rn-t" required maxlength="140" placeholder="Ex.: 3 curiosidades do clássico"></div><div class="f2"><div class="f"><label for="rn-f">Formato</label><select id="rn-f"></select></div><div class="f"><label for="rn-s">Duração</label><select id="rn-s">' + [30, 45, 60, 90].map(function (s) { return '<option value="' + s + '"' + (s === 60 ? " selected" : "") + ">até " + s + " s</option>"; }).join("") + '</select></div></div><div class="f"><label for="rn-i">Ideia ou informações (opcional)</label><textarea id="rn-i" rows="3" placeholder="Fatos, dados e links que não podem faltar"></textarea></div><button class="p" type="submit">Criar e escrever</button></form>');
+  var s = $("rn-c"), fm = function () { $("rn-f").innerHTML = rtFormatos(s.value).map(function (x) { return "<option>" + esc(x) + "</option>"; }).join(""); };
+  if (cid || ui.rtCli) s.value = cid || ui.rtCli; if (!s.value) s.selectedIndex = 0; fm(); s.addEventListener("change", fm); $("rn-t").focus();
+  $("f-rt").addEventListener("submit", function (e) {
+    e.preventDefault(); var ag = new Date().toISOString(), r = { id: novoId(), owner: user.id, cliente_id: s.value, titulo: $("rn-t").value.trim(), formato: $("rn-f").value || null, meta_seg: Number($("rn-s").value), modo: "blocos", ideia: $("rn-i").value.trim() || null, status: "ideia", criado_em: ag, atualizado_em: ag }; if (!r.titulo) return;
+    rtInsere(r, "Roteiro criado");
+  });
+}
+function rtInsere(r, msg) { return grava({ t: "insert", col: "roteiros", data: r }).then(function (x) { if (!x.ok) { toast("Não salvou: " + x.error.message); return; } D.roteiros.push(Object.assign({}, r)); saveCache(); render(); openRt(find("roteiros", r.id)); toast(msg + (x.fila ? " (salvo no aparelho)" : "")); }); }
+function rtFormatos(cid, atual) { var c = find("clientes", cid), l = estilo(c).formatos.slice(); if (!l.length) l = EDF.slice(); if (atual && l.indexOf(atual) < 0) l.push(atual); return l; }
+function rtBarra(r) {
+  var s = rtSeg(r), m = r.meta_seg || 60, p = s > m;
+  return '<div class="rt-t' + (p ? " r" : "") + '"><span><b>' + (s ? "Cerca de " + rtTempo(s) : "0 s") + "</b> de fala</span><small>" + (p ? "passou " + rtTempo(s - m) + " do combinado" : "até " + rtTempo(m)) + '</small><i style="width:' + Math.min(100, s / m * 100) + '%"></i></div>';
+}
+function openRt(r) {
+  if (!r) return; var c = find("clientes", r.cliente_id) || {}, n = esc(first(c.nome)), zap = wa(c.whatsapp), st = r.status, mod = RTM[r.formato] || ["O que prende nos primeiros segundos", "A história, com um dado ou exemplo", "O que você quer que a pessoa faça"], at = RTE.map(function (e) { return e[0]; }).indexOf(st), id = ' data-id="' + r.id + '"';
+  var h = '<h2><input id="rt-ti" class="rt-ti" aria-label="Tema do roteiro" maxlength="140" value="' + esc(r.titulo) + '"> <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub ed-s">' + esc([c.nome, r.formato].filter(Boolean).join(" · ")) + ' <span id="rt-sv" class="rt-sv" role="status"></span></p><ol class="ed-p">' + RTE.map(function (e, i) { return "<li" + (i < at ? ' class="ok"' : i === at ? ' class="at" aria-current="step"' : "") + ">" + e[1] + "</li>"; }).join("") + "</ol>";
+  if (r.pedido && st === "escrevendo") h += '<p class="msg"><b>' + n + " pediu:</b> " + esc(r.pedido) + "</p>";
+  if (st === "cliente") h += '<section class="card"><h2>O que ' + n + ' respondeu?</h2><div class="ed-b"><button class="p" data-rt="aprovou"' + id + '>Aprovou</button><button data-rt="pediu"' + id + ">Pediu mudança</button></div></section>";
+  if (st === "aprovado") h += '<section class="card"><h2>Pronto para gravar</h2><div class="ed-b">' + (c.edicao ? '<button class="p" data-rt="video"' + id + '>Vídeo chegou: mandar para a Edição</button>' : '<button class="p" data-rt="gravou"' + id + ">Já foi gravado</button>") + "</div></section>";
+  if (st === "gravado" && r.video_id && find("videos", r.video_id)) h += '<button data-vdet="' + r.video_id + '">Ver o vídeo na Edição</button>';
+  h += '<section class="card rt"><div class="seg rt-m"><button data-rt="modo" data-m="blocos"' + id + ' aria-pressed="' + (r.modo !== "livre") + '">Em blocos</button><button data-rt="modo" data-m="livre"' + id + ' aria-pressed="' + (r.modo === "livre") + '">Texto livre</button></div><div id="rt-bar">' + rtBarra(r) + "</div>";
+  if (r.modo === "livre") h += '<div class="f"><label for="rt-livre">Roteiro</label><textarea id="rt-livre" data-rtc="livre" rows="12" placeholder="Escreva ou cole o roteiro inteiro. O que estiver entre [colchetes] não conta no tempo.">' + esc(r.livre || "") + "</textarea></div>";
+  else h += RTB.map(function (b, i) { return '<div class="f"><label for="rt-' + b[0] + '"><b>' + b[1] + "</b> " + b[2] + '</label><textarea id="rt-' + b[0] + '" data-rtc="' + b[0] + '" rows="' + (i === 1 ? 6 : 2) + '" placeholder="' + esc(mod[i] || "Ex.: placar, foto do jogador, nome do estádio") + '">' + esc(r[b[0]] || "") + "</textarea></div>"; }).join("");
+  h += "</section>";
+  if (st === "ideia" || st === "escrevendo") h += '<section class="card"><h2>Ajuda do Muse</h2><p class="sub">Copie o pedido, cole no Muse e traga a resposta. O app separa os blocos sozinho.</p><div class="ed-b"><button data-rt="muse"' + id + '>Copiar pedido</button><button data-rt="cola"' + id + '>Colar resposta</button></div><div id="rt-cola" hidden><textarea id="rt-ct" rows="5" aria-label="Resposta do Muse" placeholder="Cole aqui a resposta inteira"></textarea><button class="p" data-rt="usa"' + id + ' style="width:100%;margin-top:8px">Usar no roteiro</button></div></section>';
+  if (rtTexto(r).trim() && st !== "gravado" || st === "ideia" || st === "escrevendo") {
+    var cb = st === "cliente", tm = cb ? rtCobra(r) : rtMsg(r);
+    h += '<section class="card" id="rt-env"' + (rtTexto(r).trim() ? "" : " hidden") + "><h2>" + (cb ? "Cobrar resposta" : st === "aprovado" ? "Enviar de novo" : "Enviar para " + n) + '</h2><p class="msg rt-pv" id="rt-pv">' + esc(tm) + '</p><div class="ed-b">' + (zap ? '<a class="btn ed-z" id="rt-wa" target="_blank" rel="noopener" href="' + esc(zap + "?text=" + encodeURIComponent(tm)) + '">Abrir WhatsApp de ' + n + "</a>" : '<button class="p" data-rt="copia"' + id + ">Copiar para o WhatsApp</button>") + "</div>" + (zap ? '<button class="ghost" data-rt="copia"' + id + ' style="width:100%">Copiar o texto</button>' : '<p class="sub">Salve o WhatsApp de ' + n + " na ficha para abrir a conversa direto.</p>") + (st === "ideia" || st === "escrevendo" ? '<button class="p" data-rt="enviei"' + id + ' style="width:100%;margin-top:8px">Já enviei</button>' : "") + "</section>";
+  }
+  h += '<div class="pq-b"><button data-rt="ler"' + id + '>Modo leitura</button><button data-rt="dupl"' + id + '>Duplicar</button></div><details class="pq-d"' + (ui.rtDados ? " open" : "") + '><summary>Cliente, formato e duração</summary><form id="f-rd"><div class="f"><label for="rd-c">Cliente</label><select id="rd-c">' + D.clientes.filter(function (x) { return (x.status || "ativo") === "ativo" || x.id === r.cliente_id; }).map(function (x) { return '<option value="' + x.id + '"' + (x.id === r.cliente_id ? " selected" : "") + ">" + esc(x.nome) + "</option>"; }).join("") + '</select></div><div class="f2"><div class="f"><label for="rd-f">Formato</label><select id="rd-f">' + rtFormatos(r.cliente_id, r.formato).map(function (x) { return "<option" + (x === r.formato ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + '</select></div><div class="f"><label for="rd-s">Duração (s)</label><input id="rd-s" type="number" inputmode="numeric" min="10" max="600" value="' + (r.meta_seg || 60) + '"></div></div><div class="f"><label for="rd-e">Etapa</label><select id="rd-e">' + RTE.map(function (e) { return '<option value="' + e[0] + '"' + (e[0] === st ? " selected" : "") + ">" + e[1] + "</option>"; }).join("") + '</select></div><div class="f"><label for="rd-i">Ideia e informações</label><textarea id="rd-i" rows="3">' + esc(r.ideia || "") + '</textarea></div><button class="p" type="submit">Salvar dados</button><button type="button" class="danger" data-rt="apaga"' + id + ">Apagar roteiro</button></form></details>";
+  sheet(h); $("sheet").dataset.rtid = r.id;
+  var cresce = function (t) { t.style.height = "auto"; t.style.height = Math.min(520, t.scrollHeight + 4) + "px"; };
+  document.querySelectorAll("#sheet [data-rtc]").forEach(function (t) { cresce(t); t.addEventListener("input", function () { var d = {}; d[t.dataset.rtc] = t.value; if (r.status === "ideia" && t.value.trim()) d.status = "escrevendo"; rtMuda(r, d); cresce(t); rtRefaz(r); }); });
+  $("rt-ti").addEventListener("input", function () { var v = $("rt-ti").value.trim(); if (v) { rtMuda(r, { titulo: v }); rtRefaz(r); } });
+  $("rt-ti").addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+  $("f-rd").addEventListener("submit", function (e) { e.preventDefault(); var s = $("rd-e").value, ag = new Date().toISOString(), d = { cliente_id: $("rd-c").value, formato: $("rd-f").value || null, meta_seg: Math.max(10, Math.min(600, Number($("rd-s").value) || 60)), ideia: $("rd-i").value.trim() || null, status: s }; if (s !== st) { if (s === "cliente") d.enviado_em = ag; if (s === "aprovado") d.aprovado_em = ag; if (s === "gravado") d.gravado_em = ag; } rtPoe(r, d, "Dados salvos"); });
+}
+/* atualiza tempo e prévia sem redesenhar a janela, para o cursor não pular */
+function rtRefaz(r) {
+  if ($("rt-bar")) $("rt-bar").innerHTML = rtBarra(r); var e = $("rt-env"); if (!e || r.status === "cliente") return;
+  e.hidden = !rtTexto(r).trim(); var m = rtMsg(r), z = wa((find("clientes", r.cliente_id) || {}).whatsapp); $("rt-pv").textContent = m; if ($("rt-wa")) $("rt-wa").href = z + "?text=" + encodeURIComponent(m);
+}
+function rtPoe(r, d, msg) { rtMuda(r, d); rtFlush(); render(); if (det) openDetalhe(det, true); openRt(r); if (msg) toast(msg); }
+function rtMsg(r) {
+  var c = find("clientes", r.cliente_id) || {}, s = rtSeg(r), L = ["Oi, " + first(c.nome) + "! Segue o roteiro *" + String(r.titulo).replace(/\*/g, "") + "*" + (s ? ", com cerca de " + rtTempo(s) : "") + "."];
+  if (r.modo === "livre") L.push(String(r.livre || "").trim()); else RTB.forEach(function (b) { var t = String(r[b[0]] || "").trim(); if (t) L.push("*" + b[1] + "*\n" + t); });
+  L.push("Pode falar com as suas palavras, não precisa decorar. Me diz se está aprovado ou se quer mudar alguma coisa."); return L.join("\n\n");
+}
+function rtCobra(r) { return "Oi, " + first(cname(r.cliente_id)) + "! Conseguiu ver o roteiro *" + String(r.titulo).replace(/\*/g, "") + "*? Me diz se está aprovado ou se quer mudar alguma coisa."; }
+function rtPedido(r) {
+  var c = find("clientes", r.cliente_id) || {}, e = estilo(c), m = r.meta_seg || 60, L = ["Escreva um roteiro de vídeo curto para o Instagram, em português do Brasil.", "", "Quem fala: " + [c.nome, c.nicho || c.handle].filter(Boolean).join(", "), "Tema: " + r.titulo];
+  if (r.formato) L.push("Formato: " + r.formato);
+  L.push("Duração: até " + m + " segundos de fala (no máximo " + Math.round(m * 2.5) + " palavras)");
+  if (r.ideia) L.push("Informações que não podem faltar: " + r.ideia);
+  if (e.obs) L.push("Jeito de falar e preferências: " + e.obs); if (e.evitar) L.push("Evitar: " + e.evitar);
+  var tx = rtTexto(r).trim(); if (tx) L.push("", "O que já escrevi" + (r.pedido ? ", e o que foi pedido para mudar: " + r.pedido : ", para você melhorar") + ":", tx);
+  L.push("", "Regras: frases curtas, para falar em voz alta. Não invente números, falas ou fatos: o que não souber, escreva [conferir]. Sem emojis e sem hashtags.", "", "Responda só com estes quatro blocos, nesta ordem e com estes títulos:", "GANCHO:", "DESENVOLVIMENTO:", "CHAMADA FINAL:", "NA TELA:");
+  return L.join("\n");
+}
+/* separa a resposta colada pelos títulos; aceita negrito, #, números e variações dos nomes */
+function rtLe(t) {
+  var K = { gancho: "gancho", abertura: "gancho", desenvolvimento: "corpo", corpo: "corpo", "chamada final": "final", chamada: "final", cta: "final", encerramento: "final", "na tela": "tela", tela: "tela" }, o = {}, at = null;
+  String(t || "").replace(/\r/g, "").split("\n").forEach(function (l) {
+    var m = l.match(/^[\s#*_\-\d.)]*(gancho|abertura|desenvolvimento|corpo|chamada final|chamada|cta|encerramento|na tela|tela)\b[^:\n]{0,30}?[*_\s]*(?::[*_]*\s*(.*))?$/i);
+    if (m && (m[2] != null || l.replace(/[^A-Za-zÀ-ÿ ]/g, "").trim().length < 24)) { at = K[m[1].toLowerCase()]; o[at] = (o[at] ? o[at] + "\n" : "") + (m[2] || "").replace(/[*_]+$/, ""); }
+    else if (at) o[at] += "\n" + l;
+  });
+  Object.keys(o).forEach(function (k) { o[k] = o[k].replace(/\*\*/g, "").replace(/^\s*---+\s*$/gm, "").trim(); }); return o.gancho || o.corpo ? o : null;
+}
+function rtAcao(a, ds, el) {
+  var r = ds.id && find("roteiros", ds.id), ag = new Date().toISOString();
+  if (a === "novo") { openRtNovo(ds.c); return; } if (a === "cli") { ui.rtCli = ds.c; render(); return; } if (!r) return;
+  var c = find("clientes", r.cliente_id) || {};
+  if (a === "abre") openRt(r);
+  else if (a === "modo") {
+    if (r.modo === ds.m) return; var d = { modo: ds.m };
+    if (ds.m === "livre" && !String(r.livre || "").trim()) d.livre = rtTexto(r) + (r.tela ? "\n\n[Na tela: " + r.tela + "]" : "");
+    if (ds.m === "blocos" && !RTB.some(function (b) { return String(r[b[0]] || "").trim(); })) Object.assign(d, rtLe(r.livre) || { corpo: r.livre || "" });
+    rtMuda(r, d); openRt(r);
+  }
+  else if (a === "muse") copy(rtPedido(r), "Pedido copiado. Cole no Muse");
+  else if (a === "cola") { $("rt-cola").hidden = false; $("rt-ct").focus(); }
+  else if (a === "usa") {
+    var t = $("rt-ct").value.trim(); if (!t) { toast("Cole a resposta do Muse primeiro"); return; }
+    if (rtTexto(r).trim() && !el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para trocar o texto atual"; return; }
+    var o = rtLe(t); rtPoe(r, o ? Object.assign({ modo: "blocos", gancho: "", corpo: "", final: "", tela: "", status: "escrevendo" }, o) : { modo: "livre", livre: t, status: "escrevendo" }, o ? "Roteiro separado em blocos" : "Não achei os títulos: ficou em texto livre");
+    if (/\[conferir/i.test(t)) toast("Atenção: há trechos marcados com [conferir]");
+  }
+  else if (a === "copia") copy(r.status === "cliente" ? rtCobra(r) : rtMsg(r), "Texto copiado");
+  else if (a === "enviei") { if (/\[conferir/i.test(rtTexto(r)) && !el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Ainda há [conferir] no texto. Enviei assim mesmo"; return; } rtPoe(r, { status: "cliente", enviado_em: ag, pedido: null }, "Enviado ✓ Agora é esperar a resposta"); }
+  else if (a === "aprovou") rtPoe(r, { status: "aprovado", aprovado_em: ag, pedido: null }, "Aprovado ✓");
+  else if (a === "pediu") {
+    sheet('<h2>Mudança pedida <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-rp"><div class="f"><label for="rp-t">O que ' + esc(first(c.nome)) + ' pediu</label><textarea id="rp-t" rows="4" required placeholder="Cole a resposta ou escreva em uma frase"></textarea></div><button class="p" type="submit">Voltar a escrever</button></form>'); $("rp-t").focus();
+    $("f-rp").addEventListener("submit", function (e) { e.preventDefault(); rtPoe(r, { status: "escrevendo", pedido: $("rp-t").value.trim() }, "Anotado. O pedido fica no topo do roteiro"); });
+  }
+  else if (a === "gravou") rtPoe(r, { status: "gravado", gravado_em: ag }, "Gravado ✓");
+  else if (a === "video") {
+    var v = { id: novoId(), owner: user.id, cliente_id: r.cliente_id, titulo: r.titulo, tipo: r.formato, recebido: ag, obs: null, status: "recebido", ajuste_usado: false }; el.disabled = true;
+    grava({ t: "insert", col: "videos", data: v }).then(function (x) { if (!x.ok) { el.disabled = false; toast("Não salvou: " + x.error.message); return; } D.videos.push(v); rtMuda(r, { status: "gravado", gravado_em: ag, video_id: v.id }); rtFlush(); render(); var n = videosSemana().length, l = cfg("limite_videos", 3); openVid(v); toast(n > l ? "Na Edição. Atenção: " + n + " vídeos na semana, acima do limite de " + l : "Na Edição ✓ Prazo de 48 h úteis"); });
+  }
+  else if (a === "dupl") rtInsere({ id: novoId(), owner: user.id, cliente_id: r.cliente_id, titulo: r.titulo.slice(0, 132) + " (cópia)", formato: r.formato || null, meta_seg: r.meta_seg || 60, modo: r.modo, ideia: r.ideia || null, gancho: r.gancho || null, corpo: r.corpo || null, final: r.final || null, tela: r.tela || null, livre: r.livre || null, status: rtTexto(r).trim() ? "escrevendo" : "ideia", criado_em: ag, atualizado_em: ag }, "Cópia criada. Troque o cliente nos dados, se precisar").then(function () { ui.rtDados = false; });
+  else if (a === "ler") rtLer(r);
+  else if (a === "apaga") {
+    if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; }
+    if (RTP[r.id]) { clearTimeout(RTP[r.id].t); delete RTP[r.id]; }
+    grava({ t: "delete", col: "roteiros", id: r.id }).then(function (x) { if (!x.ok) { toast("Não apagou: " + x.error.message); return; } D.roteiros = D.roteiros.filter(function (y) { return y.id !== r.id; }); saveCache(); closeSheet(); render(); toast("Roteiro apagado"); });
+  }
+}
+/* modo leitura: texto grande que rola sozinho, com a tela acesa */
+function rtLer(r) {
+  if (!rtTexto(r).trim()) { toast("Escreva o roteiro primeiro"); return; }
+  var d = document.createElement("div"), P = { v: 1, t: 1 }, roda = false, tq = 0, ant = 0, y = 0, luz = null; try { P = Object.assign(P, JSON.parse(localStorage.getItem("gbo-ler") || "{}")); } catch (e) {}
+  d.id = "rt-ler"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Modo leitura");
+  d.innerHTML = '<div class="rl-x"><p>' + esc(rtTexto(r)).replace(/\[[^\]]*\]/g, "<em>$&</em>").split(/\n{2,}/).join("</p><p>") + '</p></div><div class="rl-b"><button data-l="fim" aria-label="Fechar">✕</button><button data-l="t-" aria-label="Diminuir o texto">A−</button><button data-l="t+" aria-label="Aumentar o texto">A+</button><button class="p" data-l="play">Começar</button><button data-l="v-" aria-label="Mais devagar">−</button><span id="rl-v"></span><button data-l="v+" aria-label="Mais rápido">+</button></div>';
+  document.body.appendChild(d); var x = d.querySelector(".rl-x"), bt = d.querySelector("[data-l=play]");
+  function poe() { x.style.fontSize = (P.t * (innerWidth >= 900 ? 3.4 : 2.1)).toFixed(2) + "rem"; $("rl-v").textContent = nf(P.v, 1) + "×"; try { localStorage.setItem("gbo-ler", JSON.stringify(P)); } catch (e) {} }
+  /* a altura do texto dividida pelo tempo de fala dá a velocidade natural */
+  function passo(ts) { if (!roda || !d.isConnected) return; if (ant) { y += (ts - ant) / 1e3 * (x.scrollHeight - x.clientHeight * .9) / Math.max(5, rtSeg(r)) * P.v; x.scrollTop = y; ultimaAcao = Date.now(); } ant = ts; if (x.scrollTop + x.clientHeight >= x.scrollHeight - 2) { para(); return; } tq = requestAnimationFrame(passo); }
+  function para() { roda = false; cancelAnimationFrame(tq); bt.textContent = x.scrollTop + x.clientHeight >= x.scrollHeight - 2 ? "De novo" : "Continuar"; if (luz) { luz.release().catch(function () {}); luz = null; } }
+  function vai() { if (bt.textContent === "De novo") x.scrollTop = 0; roda = true; ant = 0; y = x.scrollTop; bt.textContent = "Pausar"; if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (l) { if (roda) luz = l; else l.release(); }, function () {}); tq = requestAnimationFrame(passo); }
+  function fim() { para(); document.removeEventListener("keydown", tecla, true); d.remove(); }
+  function tecla(e) { if (!d.isConnected) return; if (e.key === "Escape") { e.stopImmediatePropagation(); fim(); } else if (e.key === " ") { e.preventDefault(); e.stopImmediatePropagation(); if (roda) para(); else vai(); } }
+  document.addEventListener("keydown", tecla, true);
+  d.addEventListener("click", function (e) {
+    e.stopPropagation(); var b = e.target.closest("[data-l]"), k = b && b.dataset.l; if (!k) { if (roda) para(); return; }
+    if (k === "fim") fim(); else if (k === "play") { if (roda) para(); else vai(); } else { var q = k.charAt(0), s = k.charAt(1) === "+" ? 1 : -1; P[q] = Math.round(Math.max(q === "v" ? .4 : .6, Math.min(q === "v" ? 2.5 : 1.8, P[q] + s * .1)) * 10) / 10; poe(); y = x.scrollTop; }
+  });
+  poe(); bt.focus();
 }
 
 /* ---------- resultados ---------- */
@@ -2384,9 +2583,9 @@ document.addEventListener("input", function (e) {
 });
 
 /* ---------- casca ---------- */
-var NAV = [["hoje", "Hoje", '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>'], ["prosp", "Prospecção", '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>'], ["clientes", "Clientes", '<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8"/>'], ["fin", "Financeiro", '<path d="M3 7h18v12H3zM3 11h18M7 15h3"/>'], ["edicao", "Edição", '<path d="M4 5h16v14H4zM10 9l5 3-5 3z"/>', 1], ["res", "Resultados", '<path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/>', 1], ["semana", "Semana", '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>', 1], ["msgs", "Mensagens", '<path d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5"/>', 1], ["contas", "Minhas contas", '<path d="M4 7h15v12H4zM4 7l11-3v3M15 13h4"/>', 1]];
+var NAV = [["hoje", "Hoje", '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>'], ["prosp", "Prospecção", '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>'], ["clientes", "Clientes", '<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8"/>'], ["fin", "Financeiro", '<path d="M3 7h18v12H3zM3 11h18M7 15h3"/>'], ["edicao", "Edição", '<path d="M4 5h16v14H4zM10 9l5 3-5 3z"/>', 1], ["roteiros", "Roteiros", '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5"/>', 1], ["res", "Resultados", '<path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/>', 1], ["semana", "Semana", '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>', 1], ["msgs", "Mensagens", '<path d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5"/>', 1], ["contas", "Minhas contas", '<path d="M4 7h15v12H4zM4 7l11-3v3M15 13h4"/>', 1]];
 /* menu por setor (31/12/2026): no PC, grupos na lateral; no celular, 4 abas + "Mais" com os mesmos grupos */
-var NAV_G = [["", ["hoje"]], ["Atendimento", ["clientes", "edicao", "res"]], ["Vendas", ["prosp", "msgs"]], ["Empresa", ["fin", "contas", "semana"]]], NAV_BAIXO = ["hoje", "clientes", "edicao", "fin"];
+var NAV_G = [["", ["hoje"]], ["Atendimento", ["clientes", "roteiros", "edicao", "res"]], ["Vendas", ["prosp", "msgs"]], ["Empresa", ["fin", "contas", "semana"]]], NAV_BAIXO = ["hoje", "clientes", "edicao", "fin"];
 function navDe(k) { return NAV.filter(function (n) { return n[0] === k; })[0]; }
 function navN(k) { return k === "prosp" ? hoje().length + leadsNovos().length : k === "edicao" ? videosAbertos().length : 0; }
 function navSvg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' + d + "</svg>"; }
@@ -2632,7 +2831,7 @@ function ckToggle(k) {
   saveCache(); grava({ t: "upsert", col: "checklist", data: { owner: user.id, dia: dI, itens: row.itens }, onConflict: "owner,dia" }).then(function (r) { if (!r.ok) { toast("Não salvou"); load(); } });
 }
 document.addEventListener("click", function (e) {
-  var el = e.target.closest("button,[data-vdet],[data-doc],[data-rsedit],[data-open],[data-res],[data-cli],[data-vedit],[data-kedit],[data-eedit],[data-gs],[data-ctg],[data-ctfixa],[data-ctfin],[data-ctcomp]"); if (!el) return;
+  var el = e.target.closest("button,[data-rt],[data-vdet],[data-doc],[data-rsedit],[data-open],[data-res],[data-cli],[data-vedit],[data-kedit],[data-eedit],[data-gs],[data-ctg],[data-ctfixa],[data-ctfin],[data-ctcomp]"); if (!el) return;
   if (ctClique(el.dataset, el)) return;
   if (el.dataset.gs) { abreBusca(el.dataset.gs, el.dataset.gid); return; }
   if (el.tagName === "BUTTON" && el.dataset.open) { var po = find("prospects", el.dataset.open); if (po) openProspect(po); return; }
@@ -2675,6 +2874,7 @@ document.addEventListener("click", function (e) {
   if (ds.vnew) { openVideo(null); return; }
   if (ds.vedit) { openVideo(find("videos", ds.vedit)); return; }
   if (ds.vst) { vAcao(ds.id, ds.vst); return; }
+  if (ds.rt) { rtAcao(ds.rt, ds, el); return; }
   if (ds.vdet) { openVid(find("videos", ds.vdet)); return; }
   if (ds.vaj) { openAjuste(find("videos", ds.vaj)); return; }
   if (ds.vped) { var vq = find("videos", ds.vped); copy(pedidoV(vq), "Pedido copiado. Cole no Claude"); if (vq.status === "recebido") upd("videos", vq.id, { status: "editando" }); openVid(vq); return; }
