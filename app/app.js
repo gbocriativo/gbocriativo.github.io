@@ -11,6 +11,7 @@ var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, a
 /* ---------- estado ---------- */
 var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
+var VERSAO = "72";
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
 var PLANOS = { mensal: 660, trimestral: 550 };
@@ -258,20 +259,8 @@ V.hoje = function () {
   h += acord(extras, "Mais do dia");
   return h + "</div></div>";
 };
-function rowPasso(o) {
-  var p = o.p, x = o.x, extra = x.k === "aq1" && p.comentario ? "<p>Comentário: <strong>" + esc(p.comentario) + "</strong></p>" : x.k === "dm" && p.gancho ? "<p>Gancho: <strong>" + esc(p.gancho) + "</strong></p>" : "";
-  return '<div class="row"><div class="m" data-open="' + p.id + '"><span class="tag ' + x.cls + '">' + esc(x.tag) + "</span><b>" + esc(p.nome) + (p.handle && p.handle !== p.nome ? ' <span class="sub" style="display:inline">' + esc(p.handle) + "</span>" : "") + "</b><p>" + esc(x.txt) + "</p>" + extra + '</div><div class="e">' + x.bt.map(function (b, j) { return '<button class="sm' + (j === x.bt.length - 1 && x.bt.length > 1 && b[0] !== "descartar" ? " p" : j === 0 && x.bt.length === 1 ? " p" : "") + (b[0] === "descartar" ? " ghost" : "") + '" data-pp="' + b[0] + '" data-id="' + p.id + '">' + esc(b[1]) + "</button>"; }).join("") + "</div></div>";
-}
 /* ---------- radares para enviar (23/12/2026): as tarefas dos radares mandam o PDF para a função radar; aqui ele vai para o WhatsApp do cliente ---------- */
 var RDF = {};
-function cardRadares() {
-  var rs = (D.radares || []).slice().sort(function (a, b) { return a.data < b.data ? 1 : -1; }), pend = rs.filter(function (r) { return !r.enviado_em; }), hojeEnv = rs.filter(function (r) { return r.enviado_em && r.data === tI(); });
-  if (!pend.length && !hojeEnv.length) return "";
-  return '<section class="card"><h2>Radares para <em>enviar</em> <small>' + (pend.length ? plural(pend.length, "pendente", "pendentes") : "tudo enviado") + "</small></h2>" + pend.map(function (r) {
-    var dd = diff(r.data, tI());
-    return '<div class="row"><span class="cd ' + (dd > 0 ? "l" : "t") + '">' + (dd > 0 ? fmtD(r.data) : "hoje") + '</span><div class="m"><b>' + esc(cname(r.cliente_id)) + "</b><p>" + (r.tipo === "semanal" ? "Radar da semana" : "Radar do dia") + (r.resumo ? " · " + esc(r.resumo) : "") + '</p></div><div class="e"><button class="sm p" data-rdsend="' + r.id + '">' + (RDF[r.id] ? "Compartilhar" : "Enviar PDF") + '</button><button class="sm ghost" data-rdok="' + r.id + '">Já enviei</button></div></div>';
-  }).join("") + (hojeEnv.length ? '<p class="sub" style="margin-top:6px">Enviados hoje: ' + esc(hojeEnv.map(function (r) { return first(cname(r.cliente_id)); }).join(", ")) + "</p>" : "") + "</section>";
-}
 function radarEnviado(r) {
   var agora = new Date().toISOString(); r.enviado_em = agora; saveCache(); render();
   grava({ t: "update", col: "radares", id: r.id, data: { enviado_em: agora } }).then(function (x) { if (!x.ok) toast("Não marcou como enviado"); });
@@ -295,11 +284,6 @@ function radarEnviar(r) {
   });
 }
 function ckItens(d) { var dw = d.getDay(); return ativos().reduce(function (a, c) { var n = first(c.nome); if (dw === 0) a.push([c.id + "_rs", "Radar semanal enviado para " + n]); else { a.push([c.id + "_rd", "Radar do dia enviado para " + n]); a.push([c.id + "_st", "Lembrete dos stories para " + n]); } return a; }, []); }
-function dots7() {
-  var h = '<div style="display:flex;gap:6px;margin-top:12px">';
-  for (var i = 6; i >= 0; i--) { var d = addDays(today(), -i), its = ckItens(d), dd = (D.checklist.filter(function (x) { return x.dia === iso(d); })[0] || {}).itens || {}, n = its.filter(function (x) { return dd[x[0]]; }).length; h += '<span style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.66rem;color:var(--muted)"><i style="width:22px;height:22px;border-radius:6px;display:block;background:' + (its.length && n === its.length ? "var(--good)" : n ? "rgba(125,220,138,.45)" : "var(--line)") + '"></i>' + d.toLocaleDateString("pt-BR", { weekday: "short" }).slice(0, 3) + "</span>"; }
-  return h + "</div>";
-}
 function marcos() {
   var t = today(), out = [];
   ativos().forEach(function (c) {
@@ -342,26 +326,6 @@ function capa(p, grande, acao) {
     (acao ? '<span class="ac">' + esc(acao) + "</span>" : ret ? '<span class="tp">RETOMAR<b>HOJE</b></span>' : "") + '<span class="nm">' + esc(p.nome) + (p.handle ? "<small>" + esc(p.handle) + "</small>" : "") + "</span>" +
     (novo ? '<span class="nv">Novidade</span>' : "") + (prog ? '<span class="pg"><i style="width:' + prog + '%"></i></span>' : "") + "</button>";
 }
-function fileira(t, lista, sub, comAcao) { if (!lista.length) return ""; return '<section class="fl"><h3>' + esc(t) + (sub ? " <small>" + esc(sub) + "</small>" : "") + '</h3><div class="fr">' + lista.map(function (p) { var x = comAcao ? passo(p) : null; return capa(p, false, x ? (ACAO[x.k] || x.tag) : ""); }).join("") + "</div></section>"; }
-function catalogo() {
-  var P = D.prospects, t = tI(), hj = hoje().map(function (o) { return o.p; }), vistos = {};
-  var semana = P.filter(function (p) { return p.retomar_em && p.retomar_em > t && diff(t, p.retomar_em) <= 7 && ["conversando", "proposta", "fechou"].indexOf(p.etapa) >= 0; }).sort(function (a, b) { return a.retomar_em < b.retomar_em ? -1 : 1; });
-  var parados = P.filter(function (p) { return ["fechou", "nao"].indexOf(p.etapa) < 0 && diff(ultMov(p), t) > 7; }).sort(function (a, b) { return ultMov(a) < ultMov(b) ? -1 : 1; });
-  var site = P.filter(function (p) { return p.lead_id || p.origem === "Site"; });
-  var dest = hj[0] || P.filter(function (p) { return p.etapa === "proposta"; })[0] || P[0], h = "";
-  if (dest) {
-    var c = COR_ET[dest.etapa] || COR_ET.indicado, x = hj.length ? passo(dest) : null;
-    h += '<section class="hero" style="--c1:' + c[0] + ";--c2:" + c[1] + '">' + capa(dest, true) + '<div class="ht"><span class="hk">' + (hj.length ? "Em destaque hoje" : "Em destaque") + '</span><h2>' + esc(dest.nome) + '</h2><p>' + esc([dest.handle, ETN[dest.etapa], x ? x.tag : ""].filter(Boolean).join(" · ")) + '</p>' + (x ? '<p class="hx">' + esc(x.txt) + "</p>" : "") + '<div class="hb">' + (x ? x.bt.filter(function (b) { return b[0] !== "descartar"; }).map(function (b, j) { return '<button class="sm' + (j === 0 ? " p" : "") + '" data-pp="' + b[0] + '" data-id="' + dest.id + '">' + esc(b[1]) + "</button>"; }).join("") : "") + (dest.handle ? '<a class="btn sm" href="https://instagram.com/' + encodeURIComponent(String(dest.handle).replace(/^@/, "")) + '" target="_blank" rel="noopener">Abrir Instagram</a>' : "") + '<button class="sm ghost" data-open="' + dest.id + '">Abrir contato</button></div></div></section>';
-  }
-  h += fileira("Para fazer hoje", hj, hj.length ? plural(hj.length, "passo", "passos") : "", true);
-  h += fileira("Retomar esta semana", semana);
-  h += fileira("Parados há mais de 7 dias", parados);
-  h += fileira("Do site", site);
-  [["indicado", "Novos indicados"], ["aquecendo", "Aquecendo"], ["abordado", "DM enviada"], ["conversando", "Em conversa"], ["proposta", "Propostas"], ["fechou", "Fecharam"], ["nao", "Não fecharam"]].forEach(function (e) {
-    h += fileira(e[1], P.filter(function (p) { return p.etapa === e[0]; }));
-  });
-  return h || '<p class="empty">Nenhum contato ainda. Toque em + Indicado para começar.</p>';
-}
 /* ---------- prospecção em painel (21/12/2026): resumo, ações, tabela, funil da prévia e galeria ---------- */
 var ICO = {
   dm: '<path d="M4 5h16v11H8l-4 4z"/>', prop: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>', taxa: '<path d="M4 19 10 12l4 4 6-8M14 8h6v6"/>', prev: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -393,7 +357,6 @@ function miniPrevias() {
   });
 }
 var POT = { alto: "Alto", medio: "Médio", baixo: "Baixo" }, POT_O = { alto: 3, medio: 2, baixo: 1 };
-function potPill(p) { return p.potencial ? '<span class="pill ' + (p.potencial === "alto" ? "g" : p.potencial === "medio" ? "w" : "") + '">' + POT[p.potencial] + "</span>" : '<span class="sub">—</span>'; }
 /* Prospecção (31/12/2026): o que está em aberto, quem precisa de resposta, contatos por etapa; números e prévias ficam em Registros */
 var CHV = { proposta: "Proposta", conversando: "Conversando", abordado: "DM enviada", aquecendo: "Aquecendo", indicado: "Indicado", fechou: "Fechou", nao: "Não fechou" };
 function pqAv(p) { var c = COR_ET[p.etapa] || COR_ET.indicado; return p.foto ? '<img class="ed-av" src="' + p.foto + '" alt="">' : '<span class="ed-av" style="background:' + c[1] + ";color:" + (p.etapa === "nao" ? "#b3b0a5" : c[0]) + '">' + esc(iniciais(p.nome)) + "</span>"; }
@@ -433,29 +396,21 @@ V.prosp = function () {
   return h + pqContatos();
 };
 V.clientes = function () {
-  var at = ativos(), out = D.clientes.filter(function (c) { return (c.status || "ativo") !== "ativo"; }), mrr = at.reduce(function (a, c) { return a + (Number(c.valor_mensal) || 0); }, 0), teto = cfg("teto_clientes", 7);
-  var h = '<h1>Clientes <button class="sm p" data-cnew="1">+ Cliente</button></h1>';
-  h += '<div class="tiles"><div class="tile"><div class="k">Ativos</div><div class="v">' + at.length + "<small> / " + teto + '</small></div><div class="bar b"><i style="width:' + Math.min(100, at.length / (teto || 1) * 100) + '%"></i></div></div><div class="tile"><div class="k">Por mês</div><div class="v">' + brl(mrr) + '</div><div class="bar"><i style="width:' + Math.min(100, mrr / (cfg("meta_mensal", 4000) || 1) * 100) + '%"></i></div><p class="sub">de ' + brl(cfg("meta_mensal", 4000)) + " (" + Math.round(mrr / (cfg("meta_mensal", 4000) || 1) * 100) + "% da meta)</p></div></div>";
-  var fech = D.prospects.filter(function (p) { return p.etapa === "fechou" && !(p.cliente_id && find("clientes", p.cliente_id)); });
-  if (fech.length) h += '<section class="card"><h2>Fecharam na <em>prospecção</em> <small>' + plural(fech.length, "sem cadastro", "sem cadastro") + "</small></h2>" + fech.map(function (p) { var dd = diff(String(p.proposta_em || p.atualizado_em || p.criado_em || tI()).slice(0, 10), tI()); return '<div class="row"><span class="cd ' + (dd > 14 ? "l" : dd > 7 ? "s" : "") + '">' + (dd <= 0 ? "hoje" : "há " + dd + " d") + '</span><div class="m"><b>' + esc(p.nome) + "</b><p>" + esc([p.handle, p.notas].filter(Boolean).join(" · ")) + '</p></div><div class="e"><button class="sm p" data-virou="' + p.id + '">Cadastrar</button><button class="sm" data-cobret="' + p.id + '">Cobrar retorno</button><button class="sm ghost" data-naofechou="' + p.id + '">Ainda não fechou</button></div></div>'; }).join("") + '<p class="sub" style="margin-top:6px">Cadastre quando o contrato e o 1º pagamento estiverem combinados.</p></section>';
-  var pend = pendentesSessao();
-  if (pend.length) h += '<section class="card"><h2>Sessões para <em>registrar</em> <small>' + pend.length + "</small></h2>" + pend.map(rowSessao).join("") + "</section>";
-  h += at.length ? at.map(cardCliente).join("") : '<p class="empty">Nenhum cliente ativo. Toque em + Cliente ou em "Virou cliente" num contato da prospecção.</p>';
+  var at = ativos(), out = D.clientes.filter(function (c) { return (c.status || "ativo") !== "ativo"; }), mrr = soma(at, function (c) { return c.valor_mensal; }), teto = cfg("teto_clientes", 7), meta = cfg("meta_mensal", 4000) || 1, dI = tI();
+  var ren = at.filter(function (c) { return c.fim && diff(dI, c.fim) <= 30; }).length, semS = at.filter(function (c) { return c.servico === "mentoria" && !proxSessao(c); }).length;
+  var fech = D.prospects.filter(function (p) { return p.etapa === "fechou" && !(p.cliente_id && find("clientes", p.cliente_id)); }), pend = pendentesSessao();
+  var h = '<h1>Clientes <button class="sm p" data-cnew="1">+ Cliente</button></h1><div class="full hj2"><div class="hj-a">';
+  h += '<section class="card fn"><small>Contratos por mês</small><b class="big">' + brl(mrr) + '</b><div class="fn-b"><i style="width:' + Math.min(100, mrr / meta * 100) + '%"></i></div><p>' + Math.round(mrr / meta * 100) + "% da meta de " + brl(meta) + '</p><div class="fn-3"><div><small>Ativos</small><b>' + at.length + " de " + teto + "</b><span>" + (teto - at.length > 0 ? plural(teto - at.length, "vaga", "vagas") : "agenda cheia") + "</span></div><div><small>Para renovar</small><b>" + ren + "</b><span>em 30 dias</span></div><div><small>Sem sessão</small><b>" + semS + "</b><span>marcada</span></div></div></section>";
+  h += '<section class="card hj-l"><h2>Quem está com você <small>' + at.length + "</small></h2>" + (at.map(cardCliente).join("") || '<p class="sub">Nenhum cliente ativo. Toque em + Cliente ou em "Virou cliente" num contato da prospecção.</p>') + "</section></div>";
+  h += '<div class="hj-b">';
+  if (pend.length || fech.length) h += '<section class="card hj-l"><h2>Precisa de você <small>' + (pend.length + fech.length) + "</small></h2>" + pend.map(function (s) { return hjLinha({ d: diff(dI, dLocal(s.inicio)), av: 1, t: "Sessão com " + esc(first(cname(s.cliente_id))), s: "Como foi? " + quando(s.inicio) + ", às " + hm(s.inicio), abre: 'data-sedit="' + s.id + '"', x: '<button class="sm ghost" data-ss="falta" data-id="' + s.id + '">Faltou</button>', b: ['data-ss="feita" data-id="' + s.id + '"', "Feita"] }); }).join("") + fech.map(function (p) { var dd = diff(String(p.proposta_em || p.atualizado_em || p.criado_em || dI).slice(0, 10), dI); return hjLinha({ q: dd <= 0 ? "hoje" : "há " + dd + " d", av: 1, t: esc(p.nome), s: "Fechou, falta cadastrar", abre: 'data-open="' + p.id + '"', b: ['data-virou="' + p.id + '"', "Cadastrar"] }); }).join("") + "</section>";
   h += cardTurmas();
-  if (out.length) h += '<section class="card"><h2>Encerrados <small>' + out.length + "</small></h2>" + out.map(function (c) { return '<div class="row" data-cli="' + c.id + '" style="cursor:pointer"><div class="m"><b>' + esc(c.nome) + "</b><p>" + esc(c.plano_nome || "") + (c.fim ? " · até " + fmtDY(c.fim) : "") + '</p></div><span class="chip">' + esc(c.status) + "</span></div>"; }).join("") + "</section>";
-  return h;
+  return h + acord([["cl-out", "Encerrados", String(out.length), out.length ? '<section class="card">' + out.map(function (c) { return hjLinha({ q: c.fim ? fmtD(c.fim) : "", t: esc(c.nome), s: esc(c.plano_nome || "") + " · " + esc(c.status), abre: 'data-cli="' + c.id + '"' }); }).join("") + "</section>" : "", 0]], "Registros") + "</div></div>";
 };
 function cardCliente(c) {
-  var d = c.fim ? diff(tI(), c.fim) : null, u = usoSessoes(c), px = proxSessao(c), ment = c.servico === "mentoria";
-  var chip = d != null && d < 0 ? ["r", "vencido"] : d != null && d <= 30 ? ["w", "renovar"] : ["g", "ativo"];
-  return '<section class="card cli" data-cli="' + c.id + '"><h2>' + edAv(c) + " " + esc(c.nome) + ' <span class="chip ' + chip[0] + '">' + chip[1] + '</span></h2><p class="sub">' + esc(c.plano_nome || "") + " · " + brl(c.valor_mensal) + "/mês" + (c.edicao ? " · com edição" : "") + "</p>" +
-    (ment && u.total ? '<div class="bar b"><i style="width:' + Math.min(100, u.usadas / u.total * 100) + '%"></i></div><p class="sub">Sessões: <b style="color:var(--paper)">' + u.usadas + " de " + u.total + "</b>" + (px ? " · próxima " + quando(px.inicio) + " às " + hm(px.inicio) : " · nenhuma agendada") + "</p>" : "") +
-    (c.fim ? '<p class="sub" style="margin-top:4px">' + (c.inicio ? fmtD(c.inicio) + " a " : "até ") + fmtDY(c.fim) + (d >= 0 ? " · faltam " + plural(d, "dia", "dias") : " · terminou") + "</p>" : "") + "</section>";
-}
-function rowSessao(s) {
-  var c = find("clientes", s.cliente_id), passou = s.inicio < new Date().toISOString();
-  return '<div class="row"><span class="cd' + (passou ? " l" : dLocal(s.inicio) === tI() ? " t" : "") + '">' + hm(s.inicio) + '</span><div class="m" data-cli="' + s.cliente_id + '"><b>' + esc(c ? c.nome : "Mentorado") + "</b><p>" + esc(quando(s.inicio)) + (passou ? " · como foi?" : "") + (s.notas ? " · " + esc(s.notas) : "") + (!passou && c && pendentesTarefas(c) ? " · " + plural(pendentesTarefas(c), "tarefa pendente", "tarefas pendentes") : "") + '</p></div><div class="e">' +
-    (passou ? '<button class="sm p" data-ss="feita" data-id="' + s.id + '">Feita</button><button class="sm" data-ss="falta" data-id="' + s.id + '">Faltou</button><button class="sm ghost" data-sedit="' + s.id + '">Remarcou</button>' : '<button class="sm" data-scopy="' + s.id + '">Lembrete</button><button class="sm ghost" data-sedit="' + s.id + '">Remarcar</button>') + "</div></div>";
+  var d = c.fim ? diff(tI(), c.fim) : null, u = usoSessoes(c), px = proxSessao(c), ment = c.servico === "mentoria", v = D.videos.filter(function (x) { return x.cliente_id === c.id && x.status !== "entregue"; }).length;
+  var S = [ment ? (px ? "sessão " + quando(px.inicio) + ", " + hm(px.inicio) : "sem sessão marcada") : "", ment && u.total ? u.usadas + " de " + u.total + " sessões" : "", v ? plural(v, "vídeo na fila", "vídeos na fila") : ""].filter(Boolean).join(" · ");
+  return '<button class="pq-l cl-l cli" data-cli="' + c.id + '">' + edAv(c) + "<span><b>" + esc(c.nome) + "</b><small>" + esc(c.plano_nome || "") + " · " + brl(c.valor_mensal) + "/mês</small>" + (S ? "<small>" + S + "</small>" : "") + "</span><i" + (d != null && d <= 30 ? ' class="' + (d < 0 ? "r" : "w") + '"' : "") + ">" + (d == null ? "" : d < 0 ? "vencido" : d <= 30 ? "renovar, " + d + " d" : "até " + fmtD(c.fim)) + "</i></button>";
 }
 /* Financeiro (31/12/2026): dinheiro do mês, seis meses, o que falta receber e o caminho até a meta; o resto fica recolhido */
 function acord(l, tit) {
@@ -486,10 +441,6 @@ V.fin = function () {
   h += acord([["fn-rec", "Recibos e comprovantes", sc ? sc + " sem comprovante" : "em dia", cardRecibos() + '<button data-rec="dados" style="width:100%;margin-top:8px">Meus dados do recibo</button>', sc > 0], ["fn-mes", "Fechamento do mês", "mês passado", new Date().getDate() <= 5 ? cardMes() : "", 0], ["fn-sem", "Fechamento da semana", "", cardFechamento(), 0]], "Registros");
   return h + "</div></div>";
 };
-function rowParcela(p) {
-  var d = diff(tI(), p.vencimento), cobrar = d <= 1;
-  return '<div class="row"><span class="cd ' + (d < 0 ? "l" : d === 0 ? "t" : d <= 7 ? "s" : "") + '">' + fmtD(p.vencimento) + '</span><div class="m"><b>' + esc(cname(p.cliente_id)) + " · " + brl(p.valor) + "</b><p>" + esc(p.descricao || "") + (d < 0 ? " · atrasada há " + plural(-d, "dia", "dias") : d === 0 ? " · vence hoje" : "") + (p.cobrado_em ? " · lembrete " + fmtD(p.cobrado_em) : "") + '</p></div><div class="e">' + (cobrar ? '<button class="sm" data-cobrar="' + p.id + '">Cobrar</button>' : "") + '<button class="sm p" data-pay="' + p.id + '">Recebi</button></div></div>';
-}
 
 /* ---------- turmas e reservas de vaga (28/12/2026) ----------
    Trimestral em 4 turmas por ano, 3 vagas cada; a reserva abre 60 dias antes. "Fechou" segura a vaga por 48 h (prazo);
@@ -1371,12 +1322,6 @@ function previsao() {
   var v = PLANOS.trimestral, tudo = ps.length * v, real = ps.reduce(function (a, p) { return a + v * CHANCE[p.etapa]; }, 0);
   return { ps: ps, tudo: tudo, real: Math.round(real / 10) * 10 };
 }
-function cardPrevisao() {
-  var pv = previsao(), mrr = ativos().reduce(function (a, c) { return a + (Number(c.valor_mensal) || 0); }, 0), meta = cfg("meta_mensal", 4000);
-  if (!pv.ps.length) return '<section class="card full"><h2>Previsão <small>propostas abertas</small></h2><p class="empty">Nenhuma conversa ou proposta aberta agora. Cada Intensiva Trimestral fechada soma R$ 550/mês.</p></section>';
-  var cnt = {}; pv.ps.forEach(function (p) { cnt[p.etapa] = (cnt[p.etapa] || 0) + 1; });
-  return '<section class="card full"><h2>Previsão <small>' + plural(pv.ps.length, "conversa aberta", "conversas abertas") + '</small></h2><div class="big">+' + brl(pv.tudo) + '<small>/mês se todas fecharem</small></div><div class="bar b"><i style="width:' + Math.min(100, (mrr + pv.tudo) / (meta || 1) * 100) + '%"></i></div><p class="sub">Chegaria a ' + brl(mrr + pv.tudo) + " (" + Math.round((mrr + pv.tudo) / (meta || 1) * 100) + "% da meta). Estimativa realista: <b style=\"color:var(--paper)\">+" + brl(pv.real) + "/mês</b>.</p>" + '<p class="sub" style="margin-top:6px">' + ["fechou", "proposta", "conversando"].filter(function (k) { return cnt[k]; }).map(function (k) { return plural(cnt[k], k === "fechou" ? "combinado sem cadastro" : k === "proposta" ? "proposta" : "conversando", k === "fechou" ? "combinados sem cadastro" : k === "proposta" ? "propostas" : "conversando") + " (" + Math.round(CHANCE[k] * 100) + "%)"; }).join(" · ") + ". Conta cada uma como Intensiva Trimestral (R$ 550/mês).</p></section>";
-}
 
 /* ---------- fechamento do mês (dias 1 a 5 em Financeiro) ---------- */
 function mesPassado() {
@@ -1485,7 +1430,6 @@ var EDC = [["nomes", "Nomes e números conferidos"], ["legenda", "Legenda certa 
 var EDE = { recebido: "Recebido", editando: "Editando", ajuste: "Ajuste pedido", cliente: "Com o cliente", aprovado: "Aprovado", postado: "Postado" };
 function etapaV(v) { return v.status !== "entregue" ? v.status : v.postado_em ? "postado" : v.aprovado_em ? "aprovado" : "cliente"; }
 function enviadoV(v) { return v.enviado_em || v.entregue_em || v.recebido; }
-function videosParados() { return D.videos.filter(function (v) { return etapaV(v) === "cliente" && diff(dLocal(enviadoV(v)), tI()) >= 2; }); }
 function estilo(c) { var e = (c && c.estilo_edicao) || {}; return { cores: e.cores || [], formatos: e.formatos || [], legenda: e.legenda || "", abertura: e.abertura || "", assinatura: e.assinatura || "", evitar: e.evitar || "", obs: e.obs || "", refs: e.refs || [], semana: Number(e.semana) || 0 }; }
 function temEstilo(c) { var e = estilo(c); return !!(e.cores.length || e.formatos.length || e.legenda || e.abertura || e.assinatura || e.evitar || e.obs || e.refs.length); }
 function edCor(x) { return /^#[0-9a-f]{6}$/i.test(x || "") ? x : ""; }
@@ -1611,15 +1555,6 @@ function openVideo(v, cid) {
 /* ---------- resultados ---------- */
 function nf(n, dec) { return n == null || n === "" ? "—" : Number(n).toLocaleString("pt-BR", { maximumFractionDigits: dec || 0, minimumFractionDigits: dec || 0 }); }
 function kf(n) { if (n == null || n === "") return "—"; n = Number(n); return n >= 1e6 ? nf(n / 1e6, 1) + " mi" : n >= 1e4 ? nf(n / 1e3, 1) + " mil" : nf(n); }
-function chart(labels, a, b, pct) {
-  var W = 320, H = 130, P = 22, vals = a.concat(b || []).filter(function (x) { return x != null && x !== ""; }).map(Number);
-  if (labels.length < 2 || !vals.length) return '<p class="sub">Precisa de pelo menos 2 semanas para o gráfico.</p>';
-  var mx = Math.max.apply(null, vals) || 1, mn = Math.min.apply(null, vals) * 0.85, n = labels.length; if (mx - mn < 1e-9) mn = 0;
-  function pts(s) { return s.map(function (v, i) { return v == null || v === "" ? null : [P + i * (W - 2 * P) / (n - 1), H - P - ((Number(v) - mn) / (mx - mn)) * (H - 2 * P)]; }).filter(Boolean); }
-  function line(s, c) { var p = pts(s); return '<polyline fill="none" stroke="' + c + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + p.map(function (x) { return x[0].toFixed(1) + "," + x[1].toFixed(1); }).join(" ") + '"/>' + p.map(function (x) { return '<circle cx="' + x[0].toFixed(1) + '" cy="' + x[1].toFixed(1) + '" r="3" fill="' + c + '"/>'; }).join(""); }
-  var step = Math.ceil(n / 6), lb = labels.map(function (l, i) { return i % step && i !== n - 1 ? "" : '<text x="' + (P + i * (W - 2 * P) / (n - 1)).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="9" style="fill:var(--muted)">' + l + "</text>"; }).join("");
-  return '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:auto" role="img" aria-label="Gráfico de evolução"><line x1="' + P + '" x2="' + (W - P) + '" y1="' + (H - P) + '" y2="' + (H - P) + '" style="stroke:var(--line)"/><text x="' + P + '" y="12" font-size="9" style="fill:var(--muted)">' + (pct ? nf(mx, 1) + "%" : kf(mx)) + "</text>" + line(a, "#3b82f6") + (b ? line(b, "#f08c0e") : "") + lb + "</svg>";
-}
 /* resultados por semana (kpis) ou por mês (kpis_mes, da planilha mensal: alcance do mês não é soma das semanas) */
 var MESN = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 function kTipo(m) { return m ? { m: true, t: "kpis_mes", d: "mes" } : { m: false, t: "kpis", d: "semana" }; }
@@ -1719,36 +1654,28 @@ function esSalvar(patch, msg) {
   saveCache(); grava({ t: "update", col: "estudos", key: "owner", data: next }).then(function (r) { if (!r.ok) { toast("Não salvou"); load(); } else if (msg) toast(msg); });
 }
 V.semana = function () {
-  var r = rot(), modo = modoRot(), hoje = new Date().getDay(); if (ui.dia == null) ui.dia = hoje;
-  var h = '<h1>Semana <div class="seg"><button data-modo="ferias" aria-pressed="' + (modo === "ferias") + '">Férias</button><button data-modo="aulas" aria-pressed="' + (modo === "aulas") + '">Com aulas</button></div></h1>';
+  var r = rot(), modo = modoRot(), hoje = new Date().getDay(), p = esPlano(); if (ui.dia == null) ui.dia = hoje;
+  var h = '<h1>Semana <span class="rs-t"><button data-modo="ferias" aria-pressed="' + (modo === "ferias") + '">Férias</button><button data-modo="aulas" aria-pressed="' + (modo === "aulas") + '">Aulas</button></span></h1>';
   if (!r) return h + '<p class="empty">Rotina ainda não configurada.</p>';
-  h += cardAgora();
-  h += '<div class="seg">' + DIAS.map(function (d) { return '<button data-dia="' + d + '" aria-pressed="' + (ui.dia === d) + '">' + DNOME[d].slice(0, 3) + (d === hoje ? " ·" : "") + "</button>"; }).join("") + "</div>";
-  var nowH = new Date().getHours() + new Date().getMinutes() / 60, dSel = ui.dia;
-  var alvo = addDays(today(), ((dSel - hoje) + 7) % 7), alvoI = iso(alvo);
-  var reais = D.sessoes.filter(function (s) { return s.status === "agendada" && dLocal(s.inicio) === alvoI; });
-  h += '<section class="card"><h2>' + DNOME[dSel] + " <small>" + fmtD(alvoI) + (dSel === hoje ? " · hoje" : "") + "</small></h2>" + rtDia(dSel).map(function (b) {
-    var now = dSel === hoje && nowH >= b.s && nowH < b.e, extra = "";
-    if (b.cat === "ment") { var sh = reais.filter(function (s) { var x = new Date(s.inicio), hx = x.getHours() + x.getMinutes() / 60; return hx >= b.s && hx < b.e; }); extra = sh.length ? " · " + sh.map(function (s) { return esc(first(cname(s.cliente_id))); }).join(", ") : " · livre"; }
-    var nota = b.cat === "ment" ? extra.replace(/^ · /, "") : esc(b.n || "");
-    return '<div class="blk' + (now ? " now" : "") + (b.cat === "folga" ? " folga" : "") + (b.cat === "ment" && extra === " · livre" ? " livre" : "") + '" style="--cc:' + cor(b.cat) + '"><span class="h">' + rtSpan(b) + '</span><div><b>' + esc(b.t) + (b.opt ? ' <small class="sub">(opcional)</small>' : "") + "</b>" + (nota ? "<p>" + nota + "</p>" : "") + "</div></div>";
-  }).join("") + "</section>";
-  var tot = {}, opt = 0; DIAS.forEach(function (d) { rtDia(d).forEach(function (b) { if (b.cat === "folga" || b.open) return; if (b.opt) { opt += b.e - b.s; return; } tot[b.cat] = (tot[b.cat] || 0) + (b.e - b.s); }); });
-  var ks = Object.keys(tot).sort(function (a, b) { return tot[b] - tot[a]; }), mx = Math.max.apply(null, ks.map(function (k) { return tot[k]; }).concat([1])), trab = ks.reduce(function (a, k) { return a + (k === "estudo" ? 0 : tot[k]); }, 0);
-  var livres = 0; for (var i = 0; i < 7; i++) { var dd = addDays(today(), i), w = dd.getDay(); if (w >= 1 && w <= 4) [15, 16.5].forEach(function (hr) { var ocup = D.sessoes.some(function (s) { if (s.status !== "agendada" || dLocal(s.inicio) !== iso(dd)) return false; var x = new Date(s.inicio); return Math.abs(x.getHours() + x.getMinutes() / 60 - hr) < 0.5; }); if (!ocup && (i > 0 || nowH < hr)) livres++; }); }
-  h += '<section class="card"><h2>Horas na <em>semana</em> <small>' + hh(trab) + " de trabalho</small></h2>" + ks.map(function (k) { return '<div class="hrow" style="--cc:' + cor(k) + '"><span>' + esc(r.cats[k].nome) + '</span><span class="bar"><i style="width:' + (tot[k] / mx * 100).toFixed(0) + '%;background:var(--cc)"></i></span><b>' + hh(tot[k]) + "</b></div>"; }).join("") + (opt ? '<p class="sub" style="margin-top:6px">+ ' + hh(opt) + " em blocos opcionais</p>" : "") + '<p class="sub" style="margin-top:6px">Horários de mentoria livres nos próximos 7 dias: <b style="color:var(--paper)">' + livres + " de 8</b></p></section>";
-  var p = esPlano();
+  var nowH = new Date().getHours() + new Date().getMinutes() / 60, dSel = ui.dia, alvo = addDays(today(), ((dSel - hoje) + 7) % 7), alvoI = iso(alvo), reais = D.sessoes.filter(function (s) { return s.status === "agendada" && dLocal(s.inicio) === alvoI; }), a = rtAgora();
+  h += '<div class="full hj2"><div class="hj-a"><section class="card prox calmo" style="--cc:' + (a.cur ? cor(a.cur.cat) : "var(--line)") + '"><small>Agora' + (a.cur ? ", " + rtSpan(a.cur) : "") + "</small><b>" + (a.cur ? esc(a.cur.t) : a.next ? "Livre até " + hh(a.next.s) : "Dia encerrado") + "</b>" + (a.next ? "<p>Depois: " + esc(a.next.t) + ", às " + hh(a.next.s) + "</p>" : "") + "</section>";
+  h += '<section class="card"><div class="wk" role="group" aria-label="Dia da semana">' + [0, 1, 2, 3, 4, 5, 6].map(function (n) { var dt = addDays(today(), n), d = dt.getDay(); return '<button data-dia="' + d + '" aria-pressed="' + (dSel === d) + '"><small>' + (n ? DNOME[d].slice(0, 3).toLowerCase() : "hoje") + "</small><b>" + dt.getDate() + "</b></button>"; }).join("") + "</div>" + (rtDia(dSel).map(function (b) {
+    var now = dSel === hoje && nowH >= b.s && nowH < b.e, livre = false, nota = esc(b.n || "");
+    if (b.cat === "ment") { var sh = reais.filter(function (s) { var x = new Date(s.inicio), hx = x.getHours() + x.getMinutes() / 60; return hx >= b.s && hx < b.e; }); livre = !sh.length; nota = sh.length ? sh.map(function (s) { return "Sessão com " + esc(first(cname(s.cliente_id))); }).join(", ") : "Horário livre"; }
+    return '<div class="tl' + (now ? " now" : "") + (b.cat === "folga" ? " folga" : "") + (dSel === hoje && b.e <= nowH ? " foi" : "") + '" style="--cc:' + cor(b.cat) + '"><span>' + hh(b.s) + "</span><i></i><div><b>" + esc(b.t) + (b.opt ? " <small>opcional</small>" : "") + "</b>" + (nota ? "<p" + (livre ? ' class="livre"' : "") + ">" + nota + "</p>" : "") + "</div></div>";
+  }).join("") || '<p class="sub">Nada marcado neste dia.</p>') + '</section></div><div class="hj-b">';
+  var L = [];
   if (p) {
-    var e = D.estudos || {}, cur = esSemanaAtual(), totH = p.semanas.reduce(function (a, s) { return a + s.h; }, 0), feitas = p.semanas.filter(function (s) { return (e.semanas || {})[s.n]; }).reduce(function (a, s) { return a + s.h; }, 0), concl = p.cursos.filter(function (c) { return (e.cursos || {})[c.id] === "concluido"; }).length;
-    h += '<section class="card"><h2>Estudos ' + (cur ? "<small>semana " + cur.n + " de " + p.semanas.length + " · " + cur.h + " h</small>" : "<small>" + (tI() < p.inicio ? "começa " + fmtD(p.inicio) : "férias encerradas") + "</small>") + "</h2>" + (cur ? '<p style="margin:0 0 10px">' + esc(cur.plano) + '</p><button class="' + ((e.semanas || {})[cur.n] ? "" : "p") + '" style="width:100%" data-essem="' + cur.n + '">' + ((e.semanas || {})[cur.n] ? "Semana feita ✓ (desfazer)" : "Marcar semana como feita") + "</button>" : "") + '<div class="tiles" style="margin-top:10px"><div class="tile"><div class="k">Horas cumpridas</div><div class="v">' + feitas + "<small> / " + totH + '</small></div><div class="bar"><i style="width:' + (feitas / totH * 100).toFixed(0) + '%"></i></div></div><div class="tile"><div class="k">Cursos concluídos</div><div class="v">' + concl + "<small> / " + p.cursos.length + "</small></div></div></div></section>";
-    var ST = [["afazer", "A fazer"], ["fazendo", "Fazendo"], ["concluido", "Concluído"]];
-    function linha(c) { var st = (e.cursos || {})[c.id] || "afazer"; return '<div class="row"><div class="m"><b>' + (c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" style="color:inherit">' + esc(c.nome) + " ↗</a>" : esc(c.nome)) + "</b><p>" + esc(c.onde) + (c.h ? " · " + c.h + " h" : "") + (c.obs ? " · " + esc(c.obs) : "") + '</p></div><select class="es-st" data-id="' + c.id + '" aria-label="Status de ' + esc(c.nome) + '" style="width:auto;min-height:36px;font-size:.8rem;padding:4px 8px">' + ST.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === st ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>"; }
-    var ge = D.config && D.config.asana_estudos; if (ge && AS.ok !== false) { asanaProjeto(ge); var ae = AS.proj[ge] || {}; if ((ae.tarefas || []).length) h += '<section class="card"><h2>Asana · Estudos <small>' + plural(ae.tarefas.length, "aberta", "abertas") + "</small></h2>" + ae.tarefas.slice(0, 6).map(rowTarefa).join("") + "</section>"; }
-    h += '<section class="card"><h2>Cursos <small>todos gratuitos</small></h2>' + p.cursos.map(linha).join("") + "</section>";
-    if ((p.extras || []).length) h += '<section class="card"><h2>Se sobrar <em>tempo</em> <small>n8n primeiro</small></h2>' + p.extras.map(linha).join("") + "</section>";
-    h += '<section class="card"><h2>Semana a <em>semana</em></h2>' + p.semanas.map(function (s) { var dn = (e.semanas || {})[s.n], now = cur && cur.n === s.n; return '<div class="row"><span class="cd' + (now ? " t" : "") + '">S' + s.n + '</span><div class="m"><b>' + fmtD(s.ini) + " · " + s.h + " h</b><p>" + esc(s.plano) + '</p></div><button class="sm' + (dn ? "" : " ghost") + '" data-essem="' + s.n + '">' + (dn ? "✓ feita" : "Feita") + "</button></div>"; }).join("") + "</section>";
+    var e = D.estudos || {}, cur = esSemanaAtual(), totH = p.semanas.reduce(function (x, s) { return x + s.h; }, 0) || 1, feitas = p.semanas.filter(function (s) { return (e.semanas || {})[s.n]; }).reduce(function (x, s) { return x + s.h; }, 0), concl = p.cursos.filter(function (c) { return (e.cursos || {})[c.id] === "concluido"; }).length, dn = cur && (e.semanas || {})[cur.n];
+    h += '<section class="card fn"><small>Estudos' + (cur ? ", semana " + cur.n + " de " + p.semanas.length : tI() < p.inicio ? ", começa " + fmtD(p.inicio) : "") + '</small><b class="big">' + feitas + " de " + totH + ' h</b><div class="fn-b"><i style="width:' + Math.min(100, feitas / totH * 100) + '%"></i></div><p>' + concl + " de " + plural(p.cursos.length, "curso concluído", "cursos concluídos") + "</p>" + (cur ? '<p class="wk-p"><b>Nesta semana, ' + cur.h + " h:</b> " + esc(cur.plano) + '</p><button style="width:100%;margin-top:12px" data-essem="' + cur.n + '">' + (dn ? "✓ Semana feita, desfazer" : "Marcar semana como feita") + "</button>" : "") + "</section>";
+    var ST = [["afazer", "A fazer"], ["fazendo", "Fazendo"], ["concluido", "Concluído"]], linha = function (c) { var st = (e.cursos || {})[c.id] || "afazer"; return '<div class="row"><div class="m"><b>' + (c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" style="color:inherit">' + esc(c.nome) + " ↗</a>" : esc(c.nome)) + "</b><p>" + esc(c.onde) + (c.h ? " · " + c.h + " h" : "") + (c.obs ? " · " + esc(c.obs) : "") + '</p></div><select class="es-st" data-id="' + c.id + '" aria-label="Status de ' + esc(c.nome) + '">' + ST.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === st ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>"; };
+    var ge = D.config && D.config.asana_estudos, ae = {}; if (ge && AS.ok !== false) { asanaProjeto(ge); ae = AS.proj[ge] || {}; }
+    L = [["sm-c", "Cursos", concl + " de " + p.cursos.length, '<section class="card">' + p.cursos.map(linha).join("") + "</section>", 0], ["sm-s", "Plano de estudos", plural(p.semanas.length, "semana", "semanas"), '<section class="card">' + p.semanas.map(function (s) { var f = (e.semanas || {})[s.n]; return hjLinha({ q: fmtD(s.ini), av: cur && cur.n === s.n, t: "Semana " + s.n + ", " + s.h + " h", s: esc(s.plano), b: ['data-essem="' + s.n + '"', f ? "✓" : "Feita"] }); }).join("") + "</section>", 0], ["sm-x", "Se sobrar tempo", String((p.extras || []).length), (p.extras || []).length ? '<section class="card">' + p.extras.map(linha).join("") + "</section>" : "", 0], ["sm-a", "Asana, estudos", String((ae.tarefas || []).length), (ae.tarefas || []).length ? '<section class="card">' + ae.tarefas.slice(0, 6).map(rowTarefa).join("") + "</section>" : "", 0]];
   }
-  return h;
+  var tot = {}, opt = 0; DIAS.forEach(function (d) { rtDia(d).forEach(function (b) { if (b.cat === "folga" || b.open) return; if (b.opt) { opt += b.e - b.s; return; } tot[b.cat] = (tot[b.cat] || 0) + (b.e - b.s); }); });
+  var ks = Object.keys(tot).sort(function (x, y) { return tot[y] - tot[x]; }), mx = Math.max.apply(null, ks.map(function (k) { return tot[k]; }).concat([1])), trab = ks.reduce(function (x, k) { return x + (k === "estudo" ? 0 : tot[k]); }, 0);
+  h += '<section class="card"><h2>Horas na semana <small>' + hh(trab) + " de trabalho</small></h2>" + ks.map(function (k) { return '<div class="hrow"><span>' + esc(r.cats[k].nome) + '</span><span class="bar b"><i style="width:' + (tot[k] / mx * 100).toFixed(0) + '%"></i></span><b>' + hh(tot[k]) + "</b></div>"; }).join("") + (opt ? '<p class="sub">Mais ' + hh(opt) + " em blocos opcionais.</p>" : "") + "</section>";
+  return h + acord(L, "Estudos") + "</div></div>";
 };
 
 
@@ -1799,14 +1726,16 @@ function lkMsgs(nome) {
     ]]
   ];
 }
+var MS_CURTO = { "Continuidade, mídia kit e cobertura": "Serviços", "Links": "Valores e links" };
 V.msgs = function () {
-  var L = LK(), grupos = lkMsgs(ui.lkNome);
-  var h = '<h1>Mensagens</h1><div class="f"><label for="lk-nome">Nome da pessoa (entra no "Oi, …")</label><input id="lk-nome" placeholder="Ex.: Ana" value="' + esc(ui.lkNome || "") + '" autocomplete="off"></div>';
-  h += cardHorarios();
-  grupos.forEach(function (g) { h += '<section class="card"><h2>' + g[0] + "</h2>" + g[1].map(function (m) { return '<div class="row"><div class="m"><b>' + esc(m[1]) + '</b><p class="clip">' + esc(m[2].replace(/\n+/g, " · ")) + '</p></div><button class="sm" data-lk="' + m[0] + '">Copiar</button></div>'; }).join("") + "</section>"; });
-  h += cardModelos();
-  h += '<section class="card"><h2>Meus <em>links</em></h2>' + [["Página da mentoria", L.mentoria], ["Diagnóstico", L.mentoria.replace(/\/?$/, "/") + "#diagnostico"], ["Portfólio", L.portfolio], ["Instagram", L.instagram]].filter(function (x) { return x[1]; }).map(function (x) { return '<div class="row"><div class="m"><b>' + x[0] + '</b><p>' + esc(x[1].replace(/^https?:\/\//, "")) + '</p></div><button class="sm" data-lkurl="' + esc(x[1]) + '">Copiar</button></div>'; }).join("") + (L.contrato ? '<div class="row"><div class="m"><b>Contratos (Drive)</b><p>Modelo da mentoria em PDF preenchível e Word</p></div><button class="sm p" data-lkopen="' + esc(L.contrato) + '">Abrir</button></div>' : "") + (L.whatsapp ? '<div class="row"><div class="m"><b>WhatsApp</b><p>' + esc(L.whatsapp) + '</p></div><button class="sm" data-lkurl="' + esc(L.whatsapp) + '">Copiar</button></div>' : "") + "</section>";
-  return h;
+  var L = LK(), G = lkMsgs(ui.lkNome), q = normT(ui.lkQ || ""), g = G.filter(function (x) { return x[0] === ui.lkG; })[0] || G[0], nm = normT(ui.lkNome || ""), c = nm ? D.clientes.filter(function (x) { return normT(x.nome) === nm || normT(first(x.nome)) === nm; })[0] : null, z = c && wa(c.whatsapp);
+  var l = q ? G.reduce(function (a, x) { return a.concat(x[1]); }, []).filter(function (m) { return normT(m[1] + " " + m[2]).indexOf(q) >= 0; }) : g[1];
+  var h = '<h1>Mensagens</h1><div class="full hj2"><div class="hj-a"><section class="card ms"><div class="f2"><div class="f"><label for="lk-nome">Para quem</label><input id="lk-nome" list="lk-cl" placeholder="Nome" value="' + esc(ui.lkNome || "") + '" autocomplete="off"><datalist id="lk-cl">' + ativos().map(function (x) { return '<option value="' + esc(x.nome) + '">'; }).join("") + '</datalist></div><div class="f"><label for="lk-q">Buscar</label><input id="lk-q" type="search" placeholder="Contrato" value="' + esc(ui.lkQ || "") + '" autocomplete="off"></div></div>' + (c ? '<p class="sub">' + (z ? "Enviar abre o WhatsApp de " + esc(first(c.nome)) + " com o texto pronto." : esc(first(c.nome)) + " ainda não tem WhatsApp salvo na ficha.") + "</p>" : "") + '<div class="seg pills">' + G.map(function (x) { return '<button data-lkg="' + esc(x[0]) + '" aria-pressed="' + (!q && x === g) + '">' + esc(MS_CURTO[x[0]] || x[0]) + "</button>"; }).join("") + "</div>";
+  h += l.map(function (m) { var ab = ui.lkAb === m[0]; return '<div class="mg"><button class="mg-t" data-lkab="' + m[0] + '" aria-expanded="' + ab + '"><b>' + esc(m[1]) + "</b><span" + (ab ? ' class="ab"' : "") + ">" + (ab ? esc(m[2]) : esc(m[2].replace(/\n+/g, " "))) + "</span></button>" + (z ? '<a class="btn sm" href="' + esc(z + "?text=" + encodeURIComponent(m[2])) + '" target="_blank" rel="noopener">Enviar</a>' : "") + '<button class="sm" data-lk="' + m[0] + '">Copiar</button></div>'; }).join("") || '<p class="empty">Nenhuma mensagem com esse termo.</p>';
+  h += '</section></div><div class="hj-b">' + cardHorarios();
+  var U = [["Página da mentoria", L.mentoria], ["Diagnóstico", L.mentoria.replace(/\/?$/, "/") + "#diagnostico"], ["Portfólio", L.portfolio], ["Instagram", L.instagram], ["WhatsApp", L.whatsapp]].filter(function (x) { return x[1]; });
+  h += '<section class="card"><h2>Meus links</h2>' + U.map(function (x) { return '<div class="hl"><div class="m"><b>' + x[0] + "</b><p>" + esc(x[1].replace(/^https?:\/\//, "")) + '</p></div><button class="sm" data-lkurl="' + esc(x[1]) + '">Copiar</button></div>'; }).join("") + (L.contrato ? '<div class="hl"><div class="m"><b>Contratos no Drive</b><p>Modelo em PDF e Word</p></div><button class="sm" data-lkopen="' + esc(L.contrato) + '">Abrir</button></div>' : "") + "</section>";
+  return h + cardModelos() + "</div></div>";
 };
 /* ---------- horários livres (seg a qui, 15h e 16h30) ---------- */
 var SLOTS = [[15, 0, "15h"], [16, 30, "16h30"]], DSEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -1827,7 +1756,7 @@ function horariosLivres(n) {
 function textoHorarios() { var hs = horariosLivres(6); return hs.length ? "Tenho estes horários livres para a mentoria (sessões online de 1 h):\n" + hs.map(function (x) { return "• " + DSEM[x.w] + ", " + fmtD(x.d) + " às " + x.h; }).join("\n") + "\n\nQual fica melhor pra você?" : ""; }
 function cardHorarios() {
   var hs = horariosLivres(8);
-  return '<section class="card"><h2>Horários <em>livres</em> <button class="sm p" data-act="copy-horarios">Copiar</button></h2>' + (hs.length ? '<div class="slots">' + hs.map(function (x) { return "<span>" + DSEM[x.w] + " " + fmtD(x.d) + " · " + x.h + "</span>"; }).join("") + "</div>" : '<p class="sub">Nenhum horário livre nas próximas 4 semanas.</p>') + '<p class="sub" style="margin-top:8px">Seg a qui, 15h e 16h30. Conta como ocupado o horário com sessão marcada e o que se repetiu nas últimas 2 semanas.</p></section>';
+  return '<section class="card"><h2>Horários livres <button class="sm" data-act="copy-horarios">Copiar</button></h2>' + (hs.length ? '<div class="slots">' + hs.map(function (x) { return "<span>" + DSEM[x.w] + " " + fmtD(x.d) + " · " + x.h + "</span>"; }).join("") + "</div>" : '<p class="sub">Nenhum horário livre nas próximas 4 semanas.</p>') + '<p class="sub" style="margin-top:8px">Segunda a quinta, 15h e 16h30, já sem as sessões marcadas.</p></section>';
 }
 /* ---------- fechamento da semana ---------- */
 function fechSemanaPassada() { return [1, 2, 3].indexOf(new Date().getDay()) >= 0; }
@@ -2213,8 +2142,8 @@ function ctViewMes() {
   var m = ui.ctMes || ctHoje(), cur = ctHoje(), r = ctMes(m), passado = m < cur, futuro = m > cur, uso = ui.ctUso || "todos";
   var h = '<div class="ctnav full"><button class="ghost ico" data-ctm="-1" aria-label="Mês anterior">‹</button><b>' + ctNome(m) + " de " + m.slice(0, 4) + '</b><button class="ghost ico" data-ctm="1" aria-label="Próximo mês">›</button></div>';
   var dias = futuro ? 0 : new Date(Number(m.slice(0, 4)), Number(m.slice(5)), 0).getDate() - new Date().getDate() + 1;
-  h += '<section class="card full cth"><p class="ctf">' + (passado ? "Em " + ctNome(m) + " entraram " + vl(r.entrou) + ", saíram " + vl(r.saiu) + " e " + (r.entrou - r.saiu >= 0 ? "sobraram " : "faltaram ") + "<em>" + vl(Math.abs(r.entrou - r.saiu)) + "</em>."
-    : (futuro ? "Pelo que já está combinado, " : "") + (r.livre >= 0 ? (futuro ? "sobram " : "Você ainda tem ") + "<em>" + vl(r.livre) + "</em> " + (futuro ? "livres em " + ctNome(m) : "livres este mês") + "." : (futuro ? "faltam " : "Faltam ") + '<em class="ruim">' + vl(-r.livre) + "</em> para fechar " + (futuro ? ctNome(m) : "o mês") + ".")) + "</p>";
+  h += '<section class="card full cth fn"><small>' + (passado ? "Resultado de " + ctNome(m) : r.livre >= 0 ? "Livre em " + ctNome(m) : "Falta para fechar " + ctNome(m)) + '</small><b class="big' + ((passado ? r.entrou - r.saiu : r.livre) < 0 ? " ruim" : "") + '">' + vl(Math.abs(passado ? r.entrou - r.saiu : r.livre)) + '</b><p class="ctf2">' + (passado ? "Em " + ctNome(m) + " entraram " + vl(r.entrou) + ", saíram " + vl(r.saiu) + " e " + (r.entrou - r.saiu >= 0 ? "sobraram " : "faltaram ") + "<em>" + vl(Math.abs(r.entrou - r.saiu)) + "</em>."
+    : "") + "</p>";
   if (!passado) h += '<p class="sub">' + (r.planeja || r.guardar ? "Já descontei " + [r.planeja ? vl(r.planeja) + " dos seus limites" : "", r.guardar ? vl(r.guardar) + " para guardar" : ""].filter(Boolean).join(" e ") + ". " : "") + (!futuro && r.livre > 0 && dias > 0 ? "Dá " + vl(r.livre / dias) + " por dia até o fim do mês." : "") + (!futuro && r.livre >= 0 && r.aEntrar > 0 && r.certo < 0 ? " Conte com isso só depois de receber os clientes." : "") + "</p>";
   h += '<div class="ctq"><div><span><i class="in"></i>Já entrou</span><b>' + vl(r.entrou) + "</b><small>" + plural(r.cl.pagos.length, "pagamento de cliente", "pagamentos de clientes") + '</small></div><div><span><i class="in prev"></i>Previsto entrar</span><b>' + vl(r.aEntrar) + "</b><small>" + (r.cl.pend.length ? plural(r.cl.pend.length, "parcela a receber", "parcelas a receber") : "nada pendente") + '</small></div><div><span><i class="out"></i>Já saiu</span><b>' + vl(r.saiu) + "</b><small>" + vl(soma(r.gastos.filter(function (g) { return g.tipo === "saida" && g.uso === "trabalho"; }))) + ' do trabalho</small></div><div><span><i class="out prev"></i>Falta pagar</span><b>' + vl(r.aSair) + "</b><small>" + plural(r.pend.filter(function (p) { return p.tipo === "saida"; }).length, "conta", "contas") + "</small></div></div></section>";
   var f = function (x) { return uso === "todos" || x.uso === uso; }, pend = r.pend.filter(f), gs = r.gastos.filter(f).sort(function (a, b) { return a.data === b.data ? ((a.criado_em || "z") < (b.criado_em || "z") ? 1 : -1) : a.data < b.data ? 1 : -1; });
@@ -2276,13 +2205,9 @@ function ctViewParc() {
 V.contas = function () {
   var a = ui.ctAba || "mes", olho = document.body.classList.contains("priv");
   return '<h1>Minhas contas <span class="cth-b"><button class="ghost ico" data-act="ct-olho" aria-pressed="' + olho + '" aria-label="' + (olho ? "Mostrar valores" : "Esconder valores") + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (olho ? '<path d="M4 4l16 16"/>' : "") + '</svg></button><button class="sm p" data-ctg="">+ Gasto</button></span></h1>' +
-    '<div class="seg full" role="group" aria-label="Partes de Minhas contas">' + CT_ABAS.map(function (x) { return '<button data-ctaba="' + x[0] + '" aria-pressed="' + (a === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" +
+    '<div class="fc-tabs full" role="tablist" aria-label="Partes de Minhas contas">' + CT_ABAS.map(function (x) { return '<button role="tab" data-ctaba="' + x[0] + '" aria-selected="' + (a === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" +
     { mes: ctViewMes, ano: ctViewAno, plan: ctViewPlan, compras: ctViewCompras, parc: ctViewParc }[a]();
 };
-function cardContasHoje() {
-  var p = ctPend(ctHoje()).filter(function (x) { return x.tipo === "saida" && diff(tI(), x.data) <= 1; });
-  return p.length ? '<section class="card"><h2>Contas a <em>pagar</em> <small><a href="#contas">ver todas</a></small></h2>' + p.map(rowPend).join("") + "</section>" : "";
-}
 
 /* formulários */
 function ctTopo(t) { return "<h2>" + t + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>'; }
@@ -2404,18 +2329,14 @@ function openMais() {
 }
 function temaClaro() { return document.documentElement.dataset.tema === "claro"; }
 function trocaTema() { var c = !temaClaro(); if (c) document.documentElement.dataset.tema = "claro"; else delete document.documentElement.dataset.tema; try { localStorage.setItem("gbo-tema", c ? "claro" : "escuro"); } catch (e) {} var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = c ? "#f4f3ee" : "#0b0b0a"; render(); }
-var LEAD = { clientes: "Contratos, sessões e renovações de quem está com você.", edicao: "Os vídeos de cada cliente, do recebido ao postado.", semana: "Rotina, estudos e horas da semana.", msgs: "Mensagens prontas e links para copiar.", contas: "Gastos, planejamento, compras e parcelas." };
-var NOME_ABA = { edicao: "Edição", res: "Resultados", semana: "Semana", msgs: "Mensagens", contas: "Minhas contas" };
-function eyebrow(v) { var n = NAV.filter(function (x) { return x[0] === v; })[0]; return '<p class="eyb"><i></i><b>gbocriativo</b> / ' + esc((n && n[1]) || NOME_ABA[v] || v) + "</p>"; }
 function route() { var v = (location.hash || "#hoje").slice(1); return V[v] ? v : "hoje"; }
 function render() {
   if (!user) return renderLogin();
   document.body.classList.remove("out");
   var v = route(), hj = hoje().length;
   var keep = document.activeElement && document.activeElement.id === "busca";
-  $("app").innerHTML = '<header><img src="icons/icon-192.png" alt=""><div><div class="t">gbo<span>criativo</span></div><div class="d">' + esc(user.email || "") + '</div></div><div class="acts"><button class="ghost ico" data-act="tema" aria-label="' + (temaClaro() ? "Usar modo escuro" : "Usar modo claro") + '">' + '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>' + '</button><button class="ghost ico" data-act="busca" aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="ghost ico" data-act="refresh" aria-label="Atualizar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button><button class="ghost ico" data-act="settings" aria-label="Ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></div></header>' + (function () { var n = filaGet().length; if (!online) return '<p class="offline">Sem internet. Pode continuar usando: ' + (n ? plural(n, "alteração guardada", "alterações guardadas") + " no aparelho, enviadas" : "o que você marcar fica guardado no aparelho e é enviado") + " quando a conexão voltar.</p>"; return n ? '<p class="offline" style="border-color:var(--blue);color:var(--paper)">Enviando ' + plural(n, "alteração feita sem internet", "alterações feitas sem internet") + "…</p>" : ""; })() + '<main id="view">' + (loaded ? (v === "hoje" || v === "fin" || v === "prosp" || v === "res" ? "" : eyebrow(v)) + V[v]() : '<p class="empty">Carregando seus dados…</p>') + '</main>' + navHTML(v);
+  $("app").innerHTML = '<header><img src="icons/icon-192.png" alt=""><div><div class="t">gbo<span>criativo</span></div><div class="d">' + esc(user.email || "") + '</div></div><div class="acts"><button class="ghost ico" data-act="tema" aria-label="' + (temaClaro() ? "Usar modo escuro" : "Usar modo claro") + '">' + '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>' + '</button><button class="ghost ico" data-act="busca" aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="ghost ico" data-act="refresh" aria-label="Atualizar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button><button class="ghost ico" data-act="settings" aria-label="Ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></div></header>' + (function () { var n = filaGet().length; if (!online) return '<p class="offline">Sem internet. Pode continuar usando: ' + (n ? plural(n, "alteração guardada", "alterações guardadas") + " no aparelho, enviadas" : "o que você marcar fica guardado no aparelho e é enviado") + " quando a conexão voltar.</p>"; return n ? '<p class="offline" style="border-color:var(--blue);color:var(--paper)">Enviando ' + plural(n, "alteração feita sem internet", "alterações feitas sem internet") + "…</p>" : ""; })() + '<main id="view">' + (loaded ? V[v]() : '<p class="empty">Carregando seus dados…</p>') + '</main>' + navHTML(v);
   if (keep) { var b = $("busca"); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
-  if (loaded) { var h1 = document.querySelector("#view > h1"); if (h1 && LEAD[v] && !(h1.nextElementSibling && h1.nextElementSibling.classList.contains("lead"))) h1.insertAdjacentHTML("afterend", '<p class="lead">' + LEAD[v] + "</p>"); }
   if (loaded && v === "prosp") miniPrevias();
   if (loaded && v !== render.ultima) { render.ultima = v; animaEntrada(); }
 }
@@ -2433,6 +2354,7 @@ function openProspect(p, etapa) {
   var px = isNew ? null : passo(p), bt = !px ? [] : px.bt.filter(function (b) { return b[0] !== "edit"; });
   if (p.etapa === "conversando") bt = [["falei", "Falei com a pessoa"], ["proposta", "Mandei proposta"], ["nfechou", "Não fechou"]];
   if (p.etapa === "proposta") bt = [["falei", "Cobrei resposta"], ["nfechou", "Não fechou"]];
+  if (p.etapa === "fechou" && !(p.cliente_id && find("clientes", p.cliente_id))) bt = [["cobret", "Copiar cobrança"], ["naofechou", "Ainda não fechou"]];
   var vc = p.cliente_id && find("clientes", p.cliente_id), insta = p.handle ? "https://instagram.com/" + encodeURIComponent(String(p.handle).replace(/^@/, "")) : "";
   if (!isNew) { sh.classList.add("ficha"); sh.dataset.pr = p.id; }
   sh.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="sh-t">' + (isNew ? '<h2 id="sh-t">Novo contato <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2>' : '<div class="fc-t">' + pqAv(p) + '<div><h2 id="sh-t">' + esc(p.nome) + "</h2><p>" + esc([p.handle, p.modalidade, p.potencial ? "potencial " + POT[p.potencial].toLowerCase() : ""].filter(Boolean).join(" · ") || p.origem || "") + '</p></div><button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></div>' +
@@ -2485,7 +2407,7 @@ function openSettings() {
     '<section class="card" id="bio-card"><h2>Bloqueio com digital <small>' + (lockCfg() ? "ligado" : "desligado") + '</small></h2><p class="sub" style="margin-bottom:10px">Pede a digital ou o rosto deste aparelho para abrir o app.</p>' + (lockCfg() ? '<div class="f" style="margin-bottom:8px"><label for="lk-min">Quando pedir</label><select id="lk-min">' + [[0, "Sempre que abrir ou voltar ao app"], [1, "Depois de 1 minuto fora"], [5, "Depois de 5 minutos fora"], [15, "Depois de 15 minutos fora"]].map(function (o) { return '<option value="' + o[0] + '"' + (lockMin() === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select></div><button data-act="bio-off" style="width:100%">Desligar neste aparelho</button>' : '<button class="p" data-act="bio-on" style="width:100%">Ativar digital neste aparelho</button>') + "</section>" +
     '<form id="f-cfg"><div class="f2"><div class="f"><label for="c-dms">Meta de DMs por semana</label><input id="c-dms" name="meta_dms" type="number" min="0" inputmode="numeric" value="' + esc(cfg("meta_dms", 25)) + '"></div><div class="f"><label for="c-conv">Conversas por mês</label><input id="c-conv" name="meta_conversas" type="number" min="0" inputmode="numeric" value="' + esc(cfg("meta_conversas", 8)) + '"></div></div><div class="f"><label for="c-mes">Meta de receita por mês (R$)</label><input id="c-mes" name="meta_mensal" type="number" min="0" inputmode="numeric" value="' + esc(cfg("meta_mensal", 4000)) + '"></div>' +
     [["push_resumo", "Resumo da manhã (7h45)"], ["push_sessao", "Aviso 1 hora antes de cada mentoria"], ["push_parcela", "Parcelas: véspera, dia e atraso"], ["push_datas", "Renovação, depoimento e fim de contrato"], ["push_edicao", "Vídeos na fila e prazos de edição"], ["push_semana", "Resumo da semana na sexta às 17h"], ["push_mes", "Fechamento do mês no dia 1"], ["push_leads", "Diagnóstico e WhatsApp vindos do site"], ["push_contas", "Minhas contas: véspera, dia e atraso"]].map(function (x) { return '<label style="display:flex;gap:10px;align-items:center;color:var(--paper);font-size:.9rem"><input type="checkbox" name="' + x[0] + '" style="width:22px;min-height:22px"' + (c[x[0]] !== false ? " checked" : "") + "> " + x[1] + "</label>"; }).join("") +
-    '<button class="p" type="submit">Salvar ajustes</button></form><a class="btn" href="' + SITE + '" target="_blank" rel="noopener">Abrir o site da mentoria</a><button data-act="backup">Baixar cópia de segurança dos dados</button><button data-act="logout">Sair da conta</button><p class="sub">App gbocriativo · Fase 5. O painel no Claude continua funcionando em paralelo.</p></div>';
+    '<button class="p" type="submit">Salvar ajustes</button></form><a class="btn" href="' + SITE + '" target="_blank" rel="noopener">Abrir o site da mentoria</a><button data-act="backup">Baixar cópia de segurança dos dados</button><button data-act="logout">Sair da conta</button><p class="sub">App gbocriativo, versão ' + VERSAO + '</p></div>';
   document.body.appendChild(sh);
   sh.addEventListener("click", function (e) { if (e.target === sh) sh.remove(); });
   $("f-cfg").addEventListener("submit", function (e) {
@@ -2555,6 +2477,7 @@ function acao(id, to) {
   var t = tI(), m = msgs(p);
   if (to === "copy1" || to === "copylb") { copy(m[to], "Mensagem copiada"); return; }
   if (to === "edit") { openProspect(p); return; }
+  if (to === "cobret") { copy("Oi, " + first(p.nome) + "! Tudo bem?\n\nPassando pra gente alinhar o início da mentoria. Faz sentido começarmos ainda em " + new Date().toLocaleDateString("pt-BR", { month: "long" }) + " ou prefere deixar para o mês que vem? Assim eu já reservo o seu horário e te mando o contrato.", "Mensagem copiada"); return; }
   var up = {}, msg = "Atualizado";
   if (to === "aq1") { up = { etapa: "aquecendo", aq_passo: 1, aq_ult: t, aquece_ini: t }; msg = "Dia 1 feito. Amanhã tem o dia 2."; }
   else if (to === "aq2") { up = { aq_passo: 2, aq_ult: t }; msg = "Dia 2 feito. Amanhã é dia de DM."; }
@@ -2565,6 +2488,7 @@ function acao(id, to) {
   else if (to === "descartar") { up = { etapa: "nao", descartado: true }; msg = "Descartado"; }
   else if (to === "falei") { up = { ultimo_contato: t, retomar_em: iso(addDays(today(), 3)) }; msg = "Anotado. Volta para você em 3 dias."; }
   else if (to === "proposta") { up = { etapa: "proposta", proposta_em: t, ultimo_contato: t, retomar_em: iso(addDays(today(), 3)) }; msg = "Proposta registrada. Volta em 3 dias."; }
+  else if (to === "naofechou") { up = { etapa: "proposta", retomar_em: iso(addDays(today(), 7)) }; msg = "Voltou para Proposta. Retomar em 7 dias."; }
   else if (to === "nfechou") { up = { etapa: "nao", ultimo_contato: t, retomar_em: null }; msg = "Marcado como não fechou"; }
   upd("prospects", id, up, msg); var sp = $("sheet"); if (sp && sp.dataset.pr === id) openProspect(p);
 }
@@ -2607,9 +2531,9 @@ document.addEventListener("click", function (e) {
   if (ds.aok) { asanaConcluir(ds.aok, el); return; }
   if (ds.dupopen) { var dp = find("prospects", ds.dupopen); closeSheet(); if (dp) openProspect(dp); return; }
   if (ds.ckopen) { ui.ckOpen = true; render(); return; }
-  if (ds.cobret) { var pc = find("prospects", ds.cobret); if (pc) copy("Oi, " + first(pc.nome) + "! Tudo bem?\n\nPassando pra gente alinhar o início da mentoria. Faz sentido começarmos ainda em " + new Date().toLocaleDateString("pt-BR", { month: "long" }) + " ou prefere deixar para o mês que vem? Assim eu já reservo o seu horário e te mando o contrato.", "Mensagem copiada"); return; }
-  if (ds.naofechou) { upd("prospects", ds.naofechou, { etapa: "proposta", retomar_em: iso(addDays(today(), 7)) }, "Voltou para Proposta · retomar em 7 dias"); return; }
   if (ds.kit) { var kc2 = find("clientes", ds.kit); if (kc2) openKit(kc2); return; }
+  if (ds.lkg) { ui.lkG = ds.lkg; ui.lkQ = ""; render(); return; }
+  if (ds.lkab) { ui.lkAb = ui.lkAb === ds.lkab ? "" : ds.lkab; render(); return; }
   if (ds.lk) { var all = []; lkMsgs(ui.lkNome).forEach(function (g) { all = all.concat(g[1]); }); var mm = all.filter(function (x) { return x[0] === ds.lk; })[0]; if (mm) copy(mm[2], "Mensagem copiada"); return; }
   if (ds.lkurl) { copy(ds.lkurl, "Copiado"); return; }
   if (ds.lkopen) { window.open(ds.lkopen, "_blank", "noopener"); return; }
@@ -2693,7 +2617,7 @@ document.addEventListener("submit", function (e) {
 document.addEventListener("change", function (e) { var k = e.target.dataset && e.target.dataset.vconf; if (!k) return; var v = find("videos", e.target.dataset.id), o = Object.assign({}, v.conferido || {}); o[k] = e.target.checked; upd("videos", v.id, { conferido: o }); });
 document.addEventListener("change", function (e) { if (e.target.id === "lk-min") { var c = lockCfg(); if (c) { c.min = Number(e.target.value); localStorage.setItem(lockKey(), JSON.stringify(c)); toast(c.min === 0 ? "Vai pedir a digital sempre" : "Vai pedir depois de " + c.min + " min fora"); } } });
 document.addEventListener("change", function (e) { if (e.target.classList && e.target.classList.contains("es-st")) { var o = {}; o[e.target.dataset.id] = e.target.value; esSalvar({ cursos: o }, e.target.value === "concluido" ? "Curso concluído! Não esqueça do certificado." : "Status salvo"); } });
-document.addEventListener("input", function (e) { if (e.target.id === "lk-nome") { ui.lkNome = e.target.value; var pos = e.target.selectionStart; render(); var i = $("lk-nome"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
+document.addEventListener("input", function (e) { if (e.target.id === "lk-nome" || e.target.id === "lk-q") { var qi = e.target.id; ui[qi === "lk-q" ? "lkQ" : "lkNome"] = e.target.value; var pos = e.target.selectionStart; render(); var i = $(qi); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
 document.addEventListener("input", function (e) { if (e.target.id === "gs") mostraBusca(e.target.value); });
 document.addEventListener("input", function (e) { if (e.target.id === "busca") { ui.busca = e.target.value; render(); } });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && user) { e.preventDefault(); openBusca(); } });
