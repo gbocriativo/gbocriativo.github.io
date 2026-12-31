@@ -214,7 +214,7 @@ V.hoje = function () {
   var h = '<h1>Hoje <small>' + esc(new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })) + "</small></h1><!--strip-->" + cardAgora();
   var xAs = cardAsana();
   var xLd = cardLeads(true);
-  var va = videosAbertos(); var xEd = !va.length ? "" : '<section class="card"><h2>Edição <small>' + plural(va.length, "vídeo na fila", "vídeos na fila") + "</small></h2>" + va.slice(0, 4).map(rowVideo).join("") + (va.length > 4 ? '<a class="btn" href="#edicao" style="width:100%;margin-top:8px">Ver todos</a>' : "") + "</section>";
+  var vp = videosParados(), va = videosAbertos().concat(vp); var xEd = !va.length ? "" : '<section class="card"><h2>Edição <small>' + (vp.length ? vp.length + " sem resposta" : plural(va.length, "vídeo na fila", "vídeos na fila")) + "</small></h2>" + va.slice(0, 4).map(function (v) { return rowVideo(v); }).join("") + (va.length > 4 ? '<a class="btn" href="#edicao" style="width:100%;margin-top:8px">Ver todos</a>' : "") + "</section>";
   var xPros = '<section class="card"><h2>Prospecção <small>' + plural(hj.length, "passo", "passos") + "</small></h2>" + (hj.length ? hj.slice(0, 6).map(rowPasso).join("") + (hj.length > 6 ? '<a class="btn" href="#prosp" style="margin-top:8px;width:100%">Ver todos os ' + hj.length + "</a>" : "") : '<p class="empty">Nada pendente na prospecção hoje.</p>') + "</section>";
   var sh = D.sessoes.filter(function (s) { return s.status === "agendada" && dLocal(s.inicio) === dI; }), pend = pendentesSessao().filter(function (s) { return dLocal(s.inicio) < dI; });
   if (sh.length || pend.length) h += '<section class="card"><h2>Mentorias <small>' + (sh.length ? plural(sh.length, "hoje", "hoje") : "") + "</small></h2>" + pend.concat(sh).map(rowSessao).join("") + "</section>";
@@ -1377,7 +1377,7 @@ function abreBusca(k, id) {
   else if (k === "pro") { var p = find("prospects", id); if (p) openProspect(p); }
   else if (k === "ses" || k === "pag") { var x = find(k === "ses" ? "sessoes" : "pagamentos", id); if (x) openDetalhe(x.cliente_id); }
   else if (k === "gas") { var g = find("gastos", id); if (g) openGasto(g); }
-  else if (k === "vid") { var v = find("videos", id); if (v) openVideo(v); }
+  else if (k === "vid") { var v = find("videos", id); if (v) openVid(v); }
 }
 
 function openParcela(cliId) {
@@ -1426,42 +1426,136 @@ function asanaConcluir(gid, el) {
 
 /* ================= Fase 3: edição, resultados e semana ================= */
 /* ---------- edição ---------- */
-var VST = [["recebido", "Recebidos"], ["editando", "Editando"], ["ajuste", "Ajuste pedido"], ["entregue", "Entregues"]];
+var VST = [["recebido", "Recebido"], ["editando", "Editando"], ["ajuste", "Ajuste pedido"], ["entregue", "Enviado ao cliente"]];
 function prazo48(ts) { var d = new Date(ts), h = 48; if (isNaN(d)) return null; while (h > 0) { d = new Date(d.getTime() + 3600000); var w = d.getDay(); if (w !== 0 && w !== 6) h--; } return d; }
 function horasAte(d) { return (d - new Date()) / 3600000; }
 function videosSemana() { var ws = weekStart(new Date()), we = addDays(ws, 7); return D.videos.filter(function (v) { var d = new Date(v.recebido); return d >= ws && d < we; }); }
 function edicaoClientes() { return ativos().filter(function (c) { return c.edicao; }); }
 function videosAbertos() { return D.videos.filter(function (v) { return v.status !== "entregue"; }).sort(function (a, b) { return a.recebido < b.recebido ? -1 : 1; }); }
 function prazoChip(v) {
-  if (v.status === "entregue") return '<span class="chip g">entregue' + (v.entregue_em ? " " + fmtD(dLocal(v.entregue_em)) : "") + "</span>";
-  var pz = prazo48(v.recebido), h = horasAte(pz);
+  var pz = prazo48(v.status === "ajuste" && v.ajuste_em || v.recebido), h = horasAte(pz);
   return '<span class="chip ' + (h < 0 ? "r" : h <= 24 ? "w" : "b") + '">' + (h < 0 ? "atrasado" : h < 1 ? "vence já" : "faltam " + (h < 24 ? Math.round(h) + " h" : nf(h / 24, h / 24 < 10 ? 1 : 0) + " d")) + "</span>";
 }
-function rowVideo(v) {
-  var nx = { recebido: [["editando", "Comecei"]], editando: [["entregue", "Entreguei"]], ajuste: [["entregue", "Ajuste entregue"]], entregue: v.ajuste_usado ? [] : [["ajuste", "Pediu ajuste"]] }[v.status] || [];
-  return '<div class="row"><div class="m" data-vedit="' + v.id + '" style="cursor:pointer"><b>' + esc(v.titulo || "Vídeo sem título") + "</b><p>" + esc(cname(v.cliente_id)) + " · recebido " + esc(quando(v.recebido)) + " " + hm(v.recebido) + (v.ajuste_usado && v.status !== "ajuste" ? " · ajuste usado" : "") + "</p>" + prazoChip(v) + '</div><div class="e">' + nx.map(function (b) { return '<button class="sm' + (b[0] === "entregue" ? " p" : "") + '" data-vst="' + b[0] + '" data-id="' + v.id + '">' + b[1] + "</button>"; }).join("") + "</div></div>";
+/* Edição por cliente (31/12/2026): o app organiza e avisa; quem edita é a sessão de cada cliente no Claude.
+   status "entregue" = enviado ao cliente (assim os contadores antigos seguem valendo); aprovado_em e postado_em contam o resto. */
+var EDF = ["Pré-jogo", "Pós-jogo", "Notícia", "Curiosidades", "Opinião", "Vlog"];
+var EDC = [["nomes", "Nomes e números conferidos"], ["legenda", "Legenda certa com a voz"], ["marca", "Cores e assinatura do cliente"], ["capa", "Capa pronta"]];
+var EDE = { recebido: "Recebido", editando: "Editando", ajuste: "Ajuste pedido", cliente: "Com o cliente", aprovado: "Aprovado", postado: "Postado" };
+function etapaV(v) { return v.status !== "entregue" ? v.status : v.postado_em ? "postado" : v.aprovado_em ? "aprovado" : "cliente"; }
+function enviadoV(v) { return v.enviado_em || v.entregue_em || v.recebido; }
+function videosParados() { return D.videos.filter(function (v) { return etapaV(v) === "cliente" && diff(dLocal(enviadoV(v)), tI()) >= 2; }); }
+function estilo(c) { var e = (c && c.estilo_edicao) || {}; return { cores: e.cores || [], formatos: e.formatos || [], legenda: e.legenda || "", abertura: e.abertura || "", assinatura: e.assinatura || "", evitar: e.evitar || "", obs: e.obs || "", refs: e.refs || [], semana: Number(e.semana) || 0 }; }
+function temEstilo(c) { var e = estilo(c); return !!(e.cores.length || e.formatos.length || e.legenda || e.abertura || e.assinatura || e.evitar || e.obs || e.refs.length); }
+function edCor(x) { return /^#[0-9a-f]{6}$/i.test(x || "") ? x : ""; }
+function edAv(c) { var k = edCor(estilo(c).cores[0]) || "#1d4fb8", n = parseInt(k.slice(1), 16), l = (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114; return '<span class="ed-av" style="background:' + k + ";color:" + (l > 150 ? "#14140f" : "#fff") + '">' + esc(iniciais(c.nome)) + "</span>"; }
+function edSemana(c) { var n = videosSemana().filter(function (v) { return v.cliente_id === c.id; }).length, s = estilo(c).semana; return s ? n + " de " + plural(s, "vídeo", "vídeos") + " na semana" : plural(n, "vídeo", "vídeos") + " na semana"; }
+function chipV(v) {
+  var e = etapaV(v); if (e === "aprovado" || e === "postado") return '<span class="chip g">' + EDE[e].toLowerCase() + "</span>";
+  if (e === "cliente") { var d = diff(dLocal(enviadoV(v)), tI()); return '<span class="chip ' + (d >= 2 ? "w" : "b") + '">' + (d >= 2 ? "sem resposta há " + d + " dias" : "enviado " + quando(enviadoV(v))) + "</span>"; }
+  return prazoChip(v);
+}
+function rowVideo(v, semNome) {
+  var e = etapaV(v), b = e === "recebido" ? ["data-vst=\"editando\"", "Comecei", ""] : e === "editando" || e === "ajuste" ? ["", "Enviar", " p"] : e === "cliente" ? ["", "Resposta", ""] : null;
+  return '<div class="row ed-r"><div class="m" data-vdet="' + v.id + '" style="cursor:pointer"><b>' + esc(v.titulo || "Vídeo sem título") + "</b><p>" + esc([semNome === true ? "" : first(cname(v.cliente_id)), v.tipo, e === "ajuste" ? "ajuste pedido" : "", v.versao > 1 ? "versão " + v.versao : ""].filter(Boolean).join(" · ") || EDE[e]) + "</p>" + chipV(v) + "</div>" + (b ? '<button class="sm' + b[2] + '" ' + (b[0] ? b[0] + ' data-id="' : 'data-vdet="') + v.id + '">' + b[1] + "</button>" : "") + "</div>";
 }
 V.edicao = function () {
-  var lim = cfg("limite_videos", 3), vs = videosSemana().length, ve = cfg("vagas_edicao", 1), em = edicaoClientes().filter(function (c) { return c.servico === "mentoria"; }).length, ec = edicaoClientes();
-  var h = '<h1>Edição <button class="sm p" data-vnew="1">+ Vídeo recebido</button></h1><p class="sub" style="margin-top:-8px">Prazo de 48 h úteis por vídeo, com 1 rodada de ajuste.</p>';
-  var seg = ""; for (var j = 0; j < Math.max(lim, vs); j++) seg += '<i style="background:' + (j < vs ? (j >= lim ? "var(--bad)" : vs >= lim ? "var(--warn)" : "var(--blue)") : "var(--line)") + '"></i>';
-  h += '<div class="tiles"><div class="tile"><div class="k">Vídeos na semana</div><div class="v">' + vs + "<small> / " + lim + '</small></div><div class="segs">' + seg + '</div><p class="sub">' + (vs > lim ? "acima do limite" : vs === lim ? "no limite: novos vão para a próxima semana" : plural(lim - vs, "vaga livre", "vagas livres")) + '</p></div><div class="tile"><div class="k">Vaga de edição</div><div class="v">' + em + "<small> / " + ve + '</small></div><p class="sub">' + (em >= ve ? "preenchida: divulgue lista de espera" : "disponível para mentorado") + '</p></div><div class="tile"><div class="k">Na fila</div><div class="v">' + videosAbertos().length + '</div><p class="sub">recebidos, editando ou em ajuste</p></div><div class="tile"><div class="k">Clientes com edição</div><div class="v">' + ec.length + '</div><p class="sub">' + esc(ec.map(function (c) { return first(c.nome); }).join(", ") || "nenhum") + "</p></div></div>";
-  var lim14 = addDays(today(), -14).toISOString();
-  VST.forEach(function (col) {
-    var it = D.videos.filter(function (v) { return v.status === col[0] && (col[0] !== "entregue" || (v.entregue_em || v.recebido) >= lim14); });
-    if (col[0] === "entregue") it.reverse();
-    h += '<section class="card"><h2>' + col[1] + " <small>" + it.length + (col[0] === "entregue" ? " · 14 dias" : "") + "</small></h2>" + (it.length ? it.map(rowVideo).join("") : '<p class="sub">Nenhum.</p>') + "</section>";
-  });
-  return h;
+  var lim = cfg("limite_videos", 3), vs = videosSemana().length, l14 = addDays(today(), -14).toISOString();
+  var vv = D.videos.filter(function (v) { return v.status !== "entregue" || etapaV(v) === "cliente" || etapaV(v) === "aprovado" || (v.postado_em || "") >= l14; });
+  var cs = edicaoClientes().concat(D.clientes.filter(function (c) { return !(c.edicao && (c.status || "ativo") === "ativo") && vv.some(function (v) { return v.cliente_id === c.id; }); }));
+  var ab = function (c) { return videosAbertos().concat(D.videos.filter(function (v) { return etapaV(v) === "cliente"; })).filter(function (v) { return !c || v.cliente_id === c.id; }); };
+  if (ui.edCli && !cs.some(function (c) { return c.id === ui.edCli; })) ui.edCli = "";
+  var sel = ui.edCli ? find("clientes", ui.edCli) : null;
+  var h = '<h1>Edição <button class="sm p" data-vnew="1">+ Vídeo</button></h1><div class="full ed">';
+  h += '<div class="seg pills ed-f"><button data-edcli="" aria-pressed="' + !sel + '">Todos ' + (ab().length || "") + "</button>" + cs.map(function (c) { var n = ab(c).length; return '<button data-edcli="' + c.id + '" aria-pressed="' + (sel === c) + '">' + esc(first(c.nome)) + (n ? " " + n : "") + "</button>"; }).join("") + "</div>";
+  h += '<p class="sub ed-s">' + (vs > lim ? '<b class="ed-w">' + vs + " vídeos na semana, acima do limite de " + lim + "</b>" : vs + " de " + lim + " vídeos na semana") + " · prazo de 48 h úteis, 1 ajuste</p>";
+  if (!cs.length) return h + '<p class="empty">Nenhum cliente ativo com edição. Ligue "Com edição" na ficha do cliente.</p></div>';
+  var ord = { ajuste: 0, editando: 1, recebido: 2, cliente: 3, aprovado: 4, postado: 5 };
+  var lista = function (c) { return vv.filter(function (v) { return v.cliente_id === c.id; }).sort(function (a, b) { return ord[etapaV(a)] - ord[etapaV(b)] || (a.recebido < b.recebido ? -1 : 1); }); };
+  if (sel) return h + '<div class="ed-2">' + cardEstilo(sel) + '<section class="card"><h2>Vídeos <small>' + edSemana(sel) + "</small></h2>" + (lista(sel).map(function (v) { return rowVideo(v, true); }).join("") || '<p class="sub">Nenhum vídeo por aqui. Toque em + Vídeo quando chegar o próximo.</p>') + "</section></div></div>";
+  var cols = [["Recebido", ["recebido"]], ["Editando", ["ajuste", "editando"]], ["Com o cliente", ["cliente"]], ["Aprovado", ["aprovado", "postado"]]];
+  h += '<div class="ed-q">' + cols.map(function (k) { var it = vv.filter(function (v) { return k[1].indexOf(etapaV(v)) >= 0; }).sort(function (a, b) { return ord[etapaV(a)] - ord[etapaV(b)] || (a.recebido < b.recebido ? -1 : 1); }); return "<div><h3>" + k[0] + " <small>" + it.length + "</small></h3>" + (it.map(function (v) { var c = find("clientes", v.cliente_id); return '<button class="ed-c" data-vdet="' + v.id + '"><small>' + (c ? edAv(c) + esc(first(c.nome)) : "Cliente") + (v.tipo ? " · " + esc(v.tipo) : "") + "</small><b>" + esc(v.titulo || "Vídeo sem título") + "</b>" + chipV(v) + "</button>"; }).join("") || '<p class="ed-0">Nada aqui</p>') + "</div>"; }).join("") + "</div>";
+  h += '<div class="ed-l">' + cs.map(function (c) { var it = lista(c).filter(function (v) { return etapaV(v) !== "postado"; }); return '<section class="card"><button class="ed-h" data-edcli="' + c.id + '">' + edAv(c) + "<span><b>" + esc(c.nome) + "</b><small>" + edSemana(c) + "</small></span><i>" + (temEstilo(c) ? "Ver estilo" : "Definir estilo") + "</i></button>" + (it.map(function (v) { return rowVideo(v, true); }).join("") || '<p class="sub ed-n">Nenhum vídeo na fila.</p>') + "</section>"; }).join("") + "</div>";
+  return h + "</div>";
 };
+function cardEstilo(c) {
+  var e = estilo(c), n = esc(first(c.nome));
+  var h = '<section class="card"><h2>Estilo de edição <button class="sm" data-edest="' + c.id + '">' + (temEstilo(c) ? "Editar" : "Definir") + "</button></h2>";
+  if (!temEstilo(c)) return h + '<p class="sub">Salve uma vez as cores, os formatos e o que evitar nos vídeos de ' + n + ". O pedido para o Claude já sai com isso.</p></section>";
+  var L = [["Formatos", esc(e.formatos.join(", "))], ["Cores", e.cores.filter(edCor).map(function (k) { return '<i class="ed-cor" style="background:' + k + '" title="' + k + '"></i>'; }).join("")], ["Legenda", esc(e.legenda)], ["Abertura", esc(e.abertura)], ["Assinatura", esc(e.assinatura)], ["Evitar", esc(e.evitar)], ["Observações", esc(e.obs)], ["Referências", e.refs.map(function (r, i) { return /^https:\/\//.test(r) ? '<a href="' + esc(r) + '" target="_blank" rel="noopener">Vídeo ' + (i + 1) + "</a>" : esc(r); }).join(" · ")]];
+  return h + '<dl class="ed-dl">' + L.filter(function (x) { return x[1]; }).map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join("") + "</dl></section>";
+}
+function openEstilo(c) {
+  var e = estilo(c), fs = EDF.concat(e.formatos.filter(function (x) { return EDF.indexOf(x) < 0; }));
+  var tx = function (k, r, ph) { return '<div class="f"><label for="es-' + k + '">' + r + '</label><textarea id="es-' + k + '" name="' + k + '" rows="2" placeholder="' + ph + '">' + esc(k === "refs" ? e.refs.join("\n") : e[k]) + "</textarea></div>"; };
+  sheet('<h2>Estilo de ' + esc(first(c.nome)) + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-es"><div class="f"><span class="ed-lb">Formatos</span><div class="ed-ck">' + fs.map(function (x) { return '<label><input type="checkbox" name="fmt" value="' + esc(x) + '"' + (e.formatos.indexOf(x) >= 0 ? " checked" : "") + "> " + esc(x) + "</label>"; }).join("") + '</div></div><div class="f2"><div class="f"><label for="es-out">Outro formato</label><input id="es-out" name="out" placeholder="Ex.: Bastidores"></div><div class="f"><label for="es-sem">Vídeos por semana</label><input id="es-sem" name="semana" type="number" min="0" max="20" inputmode="numeric" value="' + (e.semana || "") + '"></div></div>' +
+    '<div class="f"><label for="es-cores">Cores (códigos separados por espaço)</label><input id="es-cores" name="cores" placeholder="#0B2A3C #F2F6F5" value="' + esc(e.cores.join(" ")) + '"></div>' + tx("legenda", "Legenda", "Palavra por palavra, em maiúsculas") + tx("abertura", "Abertura", "Como o vídeo começa") + tx("assinatura", "Assinatura", "@ no fim, logo") + tx("evitar", "O que evitar", "Música alta, emoji") + tx("obs", "Observações", "O que esta pessoa costuma pedir") + tx("refs", "Links de referência (um por linha)", "https://") + '<button class="p" type="submit">Salvar estilo</button></form>');
+  $("f-es").addEventListener("submit", function (ev) {
+    ev.preventDefault(); var f = ev.target.elements, v = function (k) { return f[k].value.trim(); };
+    var fm = [].slice.call(ev.target.querySelectorAll("[name=fmt]:checked")).map(function (x) { return x.value; }); if (v("out") && fm.indexOf(v("out")) < 0) fm.push(v("out"));
+    var cores = v("cores").split(/[\s,;]+/).filter(Boolean).map(function (x) { return (x.charAt(0) === "#" ? x : "#" + x).toUpperCase(); }), ruim = cores.filter(function (x) { return !edCor(x); });
+    if (ruim.length) { toast("Cor inválida: " + ruim[0] + ". Use o formato #0B2A3C"); return; }
+    closeSheet(); upd("clientes", c.id, { estilo_edicao: { formatos: fm, semana: Number(v("semana")) || 0, cores: cores, legenda: v("legenda"), abertura: v("abertura"), assinatura: v("assinatura"), evitar: v("evitar"), obs: v("obs"), refs: v("refs").split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean) } }, "Estilo salvo");
+  });
+}
+function pedidoV(v) {
+  var c = find("clientes", v.cliente_id) || {}, e = estilo(c), aj = v.status === "ajuste", L = [aj ? "Ajuste no vídeo de " + c.nome + ": " + (v.titulo || "sem título") + " (versão " + (v.versao || 2) + ")" : "Vídeo novo de " + c.nome + ": " + (v.titulo || "sem título")];
+  if (aj) L.push("", "O que mudar: " + (v.ajuste_txt || "[descreva o ajuste]"), "Mude só isso e mantenha o resto igual.");
+  if (v.tipo) L.push("Formato: " + v.tipo);
+  if (v.obs) L.push("Observações: " + v.obs);
+  var S = [["Cores", e.cores.join(", ")], ["Legenda", e.legenda], ["Abertura", e.abertura], ["Assinatura", e.assinatura], ["Evitar", e.evitar], ["Preferências", e.obs], ["Referências", e.refs.join(" ")]].filter(function (x) { return x[1]; });
+  if (S.length && !aj) L.push("", "Estilo salvo:", S.map(function (x) { return "- " + x[0] + ": " + x[1]; }).join("\n"));
+  L.push("", aj ? "Siga o regras-e-decisoes.txt e me mostre a versão nova antes de finalizar." : "Siga o regras-e-decisoes.txt e o tema deste cliente. Comece pelo passo 1 (transcrever, conferir formato e números, listar as imagens que faltam) e espere o meu ok antes de editar.");
+  return L.join("\n");
+}
+function msgV(v, cobra) {
+  var c = find("clientes", v.cliente_id) || {}, t = v.titulo ? ' "' + v.titulo + '"' : "", oi = "Oi, " + first(c.nome) + "! ";
+  if (cobra) return oi + "Conseguiu ver o vídeo" + t + "? Me diz se posso considerar aprovado ou se quer algum ajuste.";
+  return oi + (v.versao > 1 ? "O vídeo" + t + " já está com o ajuste que você pediu." : "O vídeo" + t + " está pronto.") + " Mando em documento para não perder qualidade.\n\nVeja e me diga: posso considerar aprovado" + (v.ajuste_usado ? "?" : " ou quer algum ajuste?");
+}
+function openVid(v) {
+  if (!v) return; var c = find("clientes", v.cliente_id) || {}, e = etapaV(v), n = esc(first(c.nome)), ed = e === "editando" || e === "ajuste", cf = v.conferido || {}, zap = wa(c.whatsapp);
+  var ps = ["Recebido", "Editando", "Com o cliente", "Aprovado", "Postado"], at = { recebido: 0, editando: 1, ajuste: 1, cliente: 2, aprovado: 3, postado: 4 }[e];
+  var h = "<h2>" + esc(v.titulo || "Vídeo sem título") + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub ed-s">' + esc([c.nome, v.tipo, "versão " + (v.versao || 1), "recebido " + quando(v.recebido)].filter(Boolean).join(" · ")) + '</p><ol class="ed-p">' + ps.map(function (x, i) { return "<li" + (i < at ? ' class="ok"' : i === at ? ' class="at" aria-current="step"' : "") + ">" + (i === 1 && e === "ajuste" ? "Ajuste" : x) + "</li>"; }).join("") + "</ol>" + (e === "aprovado" || e === "postado" ? "" : '<div class="ed-pz">' + chipV(v) + "</div>");
+  if (v.obs) h += '<p class="msg">' + esc(v.obs) + "</p>";
+  if (v.ajuste_txt && v.versao > 1) h += '<p class="msg"><b>Ajuste pedido:</b> ' + esc(v.ajuste_txt) + "</p>";
+  if (e === "recebido" || ed) h += '<section class="card"><h2>1. Editar no Claude</h2><p class="sub">Copie o pedido e cole na conversa de vídeos de ' + n + '.</p><div class="ed-b">' + (e === "recebido" ? '<button class="p" data-vped="' + v.id + '">Copiar pedido e começar</button>' : '<button data-vped="' + v.id + '">Copiar pedido</button>') + "</div></section>";
+  if (ed) h += '<section class="card"><h2>2. Conferir</h2>' + EDC.map(function (x) { return '<label class="ed-k"><input type="checkbox" data-vconf="' + x[0] + '" data-id="' + v.id + '"' + (cf[x[0]] ? " checked" : "") + "> " + x[1] + "</label>"; }).join("") + "</section>";
+  if (ed || e === "cliente") {
+    h += '<section class="card"><h2>' + (ed ? "3. Enviar para " + n : "Cobrar resposta") + "</h2>";
+    h += zap ? '<textarea id="vd-m" rows="6" aria-label="Mensagem">' + esc(msgV(v, !ed)) + '</textarea><a class="btn ed-z" id="vd-wa" target="_blank" rel="noopener" href="' + esc(zap + "?text=" + encodeURIComponent(msgV(v, !ed))) + '">Abrir WhatsApp de ' + n + "</a>" + (ed ? '<p class="sub">Envie a mensagem e depois anexe o vídeo: clipe, <b>Documento</b>. Assim ele vai sem perder qualidade.</p>' : "") : '<form id="f-zp" class="ed-zf"><label for="zp-n">Falta o WhatsApp de ' + n + '. Salve uma vez:</label><input id="zp-n" type="tel" inputmode="tel" autocomplete="off" placeholder="(21) 90000-0000" required><button class="p" type="submit">Salvar número</button></form>';
+    if (ed) h += '<div class="ed-b"><button class="p" data-vst="entregue" data-id="' + v.id + '">Já enviei o vídeo</button></div>';
+    h += "</section>";
+  }
+  if (e === "cliente") h += '<section class="card"><h2>O que ' + n + ' respondeu?</h2><div class="ed-b"><button class="p" data-vst="aprovado" data-id="' + v.id + '">Aprovou</button>' + '<button data-vaj="' + v.id + '">Pediu ajuste</button></div>' + (v.ajuste_usado ? '<p class="sub">A rodada de ajuste combinada já foi usada.</p>' : "") + "</section>";
+  if (e === "aprovado") h += '<section class="card"><h2>Aprovado</h2><p class="sub">Quando for ao ar, marque aqui.</p><div class="ed-b"><button class="p" data-vst="postado" data-id="' + v.id + '">Já foi postado</button></div></section>';
+  h += '<button class="ghost" data-vedit="' + v.id + '" style="width:100%">Editar dados ou apagar</button>';
+  sheet(h);
+  var m = $("vd-m"); if (m) m.addEventListener("input", function () { $("vd-wa").href = zap + "?text=" + encodeURIComponent(m.value); });
+  var z = $("f-zp"); if (z) z.addEventListener("submit", function (ev) { ev.preventDefault(); var x = $("zp-n").value.trim(); if (x.replace(/\D/g, "").length < 10) { toast("Número com DDD, por favor"); return; } upd("clientes", c.id, { whatsapp: x }, "WhatsApp salvo"); openVid(v); });
+}
+function openAjuste(v) {
+  sheet('<h2>Ajuste pedido <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-aj"><div class="f"><label for="aj-t">O que ' + esc(first(cname(v.cliente_id))) + ' pediu</label><textarea id="aj-t" rows="4" required placeholder="Cole a resposta ou escreva em uma frase"></textarea></div><button class="p" type="submit">Registrar ajuste</button></form>');
+  $("aj-t").focus();
+  $("f-aj").addEventListener("submit", function (ev) { ev.preventDefault(); upd("videos", v.id, { status: "ajuste", ajuste_usado: true, ajuste_txt: $("aj-t").value.trim(), ajuste_em: new Date().toISOString(), versao: (v.versao || 1) + 1, conferido: {}, aprovado_em: null, postado_em: null }, "Ajuste registrado"); openVid(v); });
+}
+function vAcao(id, st) {
+  var v = find("videos", id), ag = new Date().toISOString(), aberto = !!$("sheet"), up;
+  if (st === "entregue") up = { status: "entregue", entregue_em: v.entregue_em || ag, enviado_em: ag, aprovado_em: null, postado_em: null };
+  else if (st === "aprovado") up = { aprovado_em: ag }; else if (st === "postado") up = { postado_em: ag }; else up = { status: st };
+  upd("videos", id, up, { entregue: "Enviado ✓ Agora é esperar a resposta", aprovado: "Aprovado ✓", postado: "Postado ✓", editando: "Bom trabalho!" }[st]);
+  if (st === "postado") closeSheet(); else if (aberto) openVid(v);
+}
 function openVideo(v) {
   var ec = edicaoClientes(); if (!v && !ec.length) { toast("Nenhum cliente ativo com edição"); return; }
   var opts = (v ? D.clientes : ec), d0 = v ? new Date(v.recebido) : new Date(), dt = iso(d0) + "T" + pad(d0.getHours()) + ":" + pad(d0.getMinutes());
-  var h = '<h2>' + (v ? "Vídeo" : "Vídeo recebido") + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-v"><div class="f"><label for="v-c">Cliente</label><select id="v-c" name="cliente_id">' + opts.map(function (c) { return '<option value="' + c.id + '"' + (v && v.cliente_id === c.id ? " selected" : "") + ">" + esc(c.nome) + "</option>"; }).join("") + '</select></div><div class="f"><label for="v-t">Vídeo</label><input id="v-t" name="titulo" placeholder="Tema ou título do reel" value="' + esc(v && v.titulo || "") + '"></div><div class="f2"><div class="f"><label for="v-r">Recebido em</label><input id="v-r" name="recebido" type="datetime-local" required value="' + dt + '"></div>' + (v ? '<div class="f"><label for="v-s">Situação</label><select id="v-s" name="status">' + VST.map(function (o) { return '<option value="' + o[0] + '"' + (v.status === o[0] ? " selected" : "") + ">" + o[1].replace(/s$/, "").replace("Recebido", "Recebido") + "</option>"; }).join("") + "</select></div>" : "") + "</div>" + (v ? '<label style="display:flex;gap:10px;align-items:center;color:var(--paper);font-size:.9rem"><input type="checkbox" name="ajuste_usado" style="width:22px;min-height:22px"' + (v.ajuste_usado ? " checked" : "") + "> Rodada de ajuste já usada</label>" : "") + '<div class="f"><label for="v-o">Observações</label><textarea id="v-o" name="obs">' + esc(v && v.obs || "") + '</textarea></div><button class="p" type="submit">' + (v ? "Salvar" : "Adicionar") + "</button>" + (v ? '<button type="button" class="danger" data-vdel="' + v.id + '">Apagar vídeo</button>' : "") + "</form>";
+  var h = '<h2>' + (v ? "Vídeo" : "Vídeo recebido") + ' <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-v"><div class="f"><label for="v-c">Cliente</label><select id="v-c" name="cliente_id">' + opts.map(function (c) { return '<option value="' + c.id + '"' + (v && v.cliente_id === c.id ? " selected" : "") + ">" + esc(c.nome) + "</option>"; }).join("") + '</select></div><div class="f"><label for="v-t">Vídeo</label><input id="v-t" name="titulo" placeholder="Tema ou título do reel" value="' + esc(v && v.titulo || "") + '"></div><div class="f"><label for="v-f">Formato</label><select id="v-f" name="tipo"></select></div><div class="f2"><div class="f"><label for="v-r">Recebido em</label><input id="v-r" name="recebido" type="datetime-local" required value="' + dt + '"></div>' + (v ? '<div class="f"><label for="v-s">Situação</label><select id="v-s" name="status">' + VST.map(function (o) { return '<option value="' + o[0] + '"' + (v.status === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" : "") + "</div>" + (v ? '<label style="display:flex;gap:10px;align-items:center;color:var(--paper);font-size:.9rem"><input type="checkbox" name="ajuste_usado" style="width:22px;min-height:22px"' + (v.ajuste_usado ? " checked" : "") + "> Rodada de ajuste já usada</label>" : "") + '<div class="f"><label for="v-o">Observações</label><textarea id="v-o" name="obs">' + esc(v && v.obs || "") + '</textarea></div><button class="p" type="submit">' + (v ? "Salvar" : "Adicionar") + "</button>" + (v ? '<button type="button" class="danger" data-vdel="' + v.id + '">Apagar vídeo</button>' : "") + "</form>";
   sheet(h);
+  var fmtV = function () { var c = find("clientes", $("v-c").value), l = estilo(c).formatos; if (!l.length) l = EDF; if (v && v.tipo && l.indexOf(v.tipo) < 0) l = l.concat(v.tipo); var a = $("v-f").value || (v && v.tipo) || ""; $("v-f").innerHTML = '<option value="">Decidir depois</option>' + l.map(function (x) { return "<option" + (x === a ? " selected" : "") + ">" + esc(x) + "</option>"; }).join(""); };
+  if (!v && ui.edCli && route() === "edicao") $("v-c").value = ui.edCli;
+  fmtV(); $("v-c").addEventListener("change", fmtV);
   $("f-v").addEventListener("submit", function (e) {
-    e.preventDefault(); var f = e.target, data = { cliente_id: f.elements.cliente_id.value, titulo: f.elements.titulo.value.trim() || null, recebido: new Date(f.elements.recebido.value).toISOString(), obs: f.elements.obs.value.trim() || null };
-    if (v) { data.status = f.elements.status.value; data.ajuste_usado = f.elements.ajuste_usado.checked; if (data.status === "entregue" && !v.entregue_em) data.entregue_em = new Date().toISOString(); }
+    e.preventDefault(); var f = e.target, data = { cliente_id: f.elements.cliente_id.value, titulo: f.elements.titulo.value.trim() || null, tipo: f.elements.tipo.value || null, recebido: new Date(f.elements.recebido.value).toISOString(), obs: f.elements.obs.value.trim() || null };
+    if (v) { data.status = f.elements.status.value; data.ajuste_usado = f.elements.ajuste_usado.checked; if (data.status === "entregue" && !v.entregue_em) data.entregue_em = data.enviado_em = new Date().toISOString(); }
     if (!v) { data.id = novoId(); data.owner = user.id; data.status = "recebido"; data.ajuste_usado = false; }
     grava(v ? { t: "update", col: "videos", id: v.id, data: data } : { t: "insert", col: "videos", data: data }).then(function (r) {
       if (!r.ok) { toast("Não salvou: " + r.error.message); return; }
@@ -2241,7 +2335,7 @@ document.addEventListener("input", function (e) {
 var NAV = [["hoje", "Hoje", '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>'], ["prosp", "Prospecção", '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>'], ["clientes", "Clientes", '<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8"/>'], ["fin", "Financeiro", '<path d="M3 7h18v12H3zM3 11h18M7 15h3"/>'], ["edicao", "Edição", '<path d="M4 5h16v14H4zM10 9l5 3-5 3z"/>', 1], ["res", "Resultados", '<path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/>', 1], ["semana", "Semana", '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>', 1], ["msgs", "Mensagens", '<path d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5"/>', 1], ["contas", "Minhas contas", '<path d="M4 7h15v12H4zM4 7l11-3v3M15 13h4"/>', 1]];
 function temaClaro() { return document.documentElement.dataset.tema === "claro"; }
 function trocaTema() { var c = !temaClaro(); if (c) document.documentElement.dataset.tema = "claro"; else delete document.documentElement.dataset.tema; try { localStorage.setItem("gbo-tema", c ? "claro" : "escuro"); } catch (e) {} var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = c ? "#f4f3ee" : "#0b0b0a"; render(); }
-var LEAD = { hoje: "O que importa agora: mentorias, clientes e prospecção.", clientes: "Contratos, sessões e renovações de quem está com você.", fin: "Recebimentos, parcelas e o caminho até a meta.", edicao: "Vídeos dos clientes, do recebido à entrega.", res: "Números da semana e do mês dos clientes.", semana: "Rotina, estudos e horas da semana.", msgs: "Mensagens prontas e links para copiar.", contas: "Gastos, planejamento, compras e parcelas." };
+var LEAD = { hoje: "O que importa agora: mentorias, clientes e prospecção.", clientes: "Contratos, sessões e renovações de quem está com você.", fin: "Recebimentos, parcelas e o caminho até a meta.", edicao: "Os vídeos de cada cliente, do recebido ao postado.", res: "Números da semana e do mês dos clientes.", semana: "Rotina, estudos e horas da semana.", msgs: "Mensagens prontas e links para copiar.", contas: "Gastos, planejamento, compras e parcelas." };
 var NOME_ABA = { edicao: "Edição", res: "Resultados", semana: "Semana", msgs: "Mensagens", contas: "Minhas contas" };
 function eyebrow(v) { var n = NAV.filter(function (x) { return x[0] === v; })[0]; return '<p class="eyb"><i></i><b>gbocriativo</b> / ' + esc((n && n[1]) || NOME_ABA[v] || v) + "</p>"; }
 function route() { var v = (location.hash || "#hoje").slice(1); return V[v] ? v : "hoje"; }
@@ -2401,7 +2495,7 @@ function ckToggle(k) {
   saveCache(); grava({ t: "upsert", col: "checklist", data: { owner: user.id, dia: dI, itens: row.itens }, onConflict: "owner,dia" }).then(function (r) { if (!r.ok) { toast("Não salvou"); load(); } });
 }
 document.addEventListener("click", function (e) {
-  var el = e.target.closest("button,[data-doc],[data-rsedit],[data-open],[data-cli],[data-vedit],[data-kedit],[data-eedit],[data-gs],[data-ctg],[data-ctfixa],[data-ctfin],[data-ctcomp]"); if (!el) return;
+  var el = e.target.closest("button,[data-vdet],[data-doc],[data-rsedit],[data-open],[data-cli],[data-vedit],[data-kedit],[data-eedit],[data-gs],[data-ctg],[data-ctfixa],[data-ctfin],[data-ctcomp]"); if (!el) return;
   if (ctClique(el.dataset, el)) return;
   if (el.dataset.gs) { abreBusca(el.dataset.gs, el.dataset.gid); return; }
   if (el.tagName === "BUTTON" && el.dataset.open) { var po = find("prospects", el.dataset.open); if (po) openProspect(po); return; }
@@ -2439,7 +2533,12 @@ document.addEventListener("click", function (e) {
   if (ds.lkopen) { window.open(ds.lkopen, "_blank", "noopener"); return; }
   if (ds.vnew) { openVideo(null); return; }
   if (ds.vedit) { openVideo(find("videos", ds.vedit)); return; }
-  if (ds.vst) { var vv = find("videos", ds.id), up = { status: ds.vst }; if (ds.vst === "entregue") up.entregue_em = new Date().toISOString(); if (ds.vst === "ajuste") up.ajuste_usado = true; upd("videos", ds.id, up, ds.vst === "entregue" ? "Entregue ✓" : ds.vst === "editando" ? "Bom trabalho!" : "Ajuste registrado (1 rodada)"); return; }
+  if (ds.vst) { vAcao(ds.id, ds.vst); return; }
+  if (ds.vdet) { openVid(find("videos", ds.vdet)); return; }
+  if (ds.vaj) { openAjuste(find("videos", ds.vaj)); return; }
+  if (ds.vped) { var vq = find("videos", ds.vped); copy(pedidoV(vq), "Pedido copiado. Cole no Claude"); if (vq.status === "recebido") upd("videos", vq.id, { status: "editando" }); openVid(vq); return; }
+  if (ds.edcli != null) { ui.edCli = ds.edcli; render(); window.scrollTo(0, 0); return; }
+  if (ds.edest) { openEstilo(find("clientes", ds.edest)); return; }
   if (ds.vdel || ds.kdel || ds.edel) { if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; } var tb = ds.vdel ? "videos" : ds.kdel ? kTipo(ds.kmes).t : "evolucao", rid = ds.vdel || ds.kdel || ds.edel; grava({ t: "delete", col: tb, id: rid }).then(function (r) { if (!r.ok) { toast("Não apagou"); return; } D[tb] = D[tb].filter(function (x) { return x.id !== rid; }); saveCache(); closeSheet(); render(); toast("Apagado"); }); return; }
   if (ds.res) { ui.res = ds.res; render(); return; }
   if (ds.resper != null) { ui.resMes = !!ds.resper; render(); return; }
@@ -2506,6 +2605,7 @@ document.addEventListener("submit", function (e) {
   var em = $("mail").value.trim(), msg = $("login-msg"); msg.textContent = "Enviando…";
   sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } }).then(function (r) { msg.textContent = r.error ? "Não deu: " + r.error.message : "Pronto! Abra o link que chegou no seu e-mail neste aparelho."; });
 });
+document.addEventListener("change", function (e) { var k = e.target.dataset && e.target.dataset.vconf; if (!k) return; var v = find("videos", e.target.dataset.id), o = Object.assign({}, v.conferido || {}); o[k] = e.target.checked; upd("videos", v.id, { conferido: o }); });
 document.addEventListener("change", function (e) { if (e.target.id === "lk-min") { var c = lockCfg(); if (c) { c.min = Number(e.target.value); localStorage.setItem(lockKey(), JSON.stringify(c)); toast(c.min === 0 ? "Vai pedir a digital sempre" : "Vai pedir depois de " + c.min + " min fora"); } } });
 document.addEventListener("change", function (e) { if (e.target.classList && e.target.classList.contains("es-st")) { var o = {}; o[e.target.dataset.id] = e.target.value; esSalvar({ cursos: o }, e.target.value === "concluido" ? "Curso concluído! Não esqueça do certificado." : "Status salvo"); } });
 document.addEventListener("input", function (e) { if (e.target.id === "lk-nome") { ui.lkNome = e.target.value; var pos = e.target.selectionStart; render(); var i = $("lk-nome"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
