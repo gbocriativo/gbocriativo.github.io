@@ -11,7 +11,7 @@ var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, a
 /* ---------- estado ---------- */
 var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [], roteiros: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
-var VERSAO = "84";
+var VERSAO = "85";
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
 var PLANOS = { mensal: 660, trimestral: 550 };
@@ -1422,7 +1422,7 @@ function buscaGeral(q) {
   D.sessoes.forEach(function (s) { var c = find("clientes", s.cliente_id); if (tem(c && c.nome, s.notas, s.resumo, tarefasDe(s).map(function (t) { return t.t; }).join(" "))) out.push({ k: "ses", id: s.id, t: "Sessão · " + (c ? c.nome : ""), s: fmtDY(dLocal(s.inicio)) + " às " + hm(s.inicio) + " · " + s.status }); });
   D.pagamentos.forEach(function (p) { if (tem(cname(p.cliente_id), p.descricao, String(p.valor))) out.push({ k: "pag", id: p.id, t: cname(p.cliente_id) + " · " + brl(p.valor), s: "Parcela · " + (p.descricao || "") + " · " + fmtDY(p.vencimento) + " · " + p.status }); });
   D.videos.forEach(function (v) { if (tem(cname(v.cliente_id), v.titulo, v.obs)) out.push({ k: "vid", id: v.id, t: v.titulo || "Vídeo", s: "Edição · " + cname(v.cliente_id) + " · " + v.status }); });
-  D.roteiros.forEach(function (r) { if (tem(cname(r.cliente_id), r.titulo, r.ideia, r.legenda, rtTexto(r))) out.push({ k: "rot", id: r.id, t: r.titulo, s: "Roteiro · " + cname(r.cliente_id) + " · " + RTE.filter(function (e) { return e[0] === r.status; })[0][1] }); });
+  D.roteiros.forEach(function (r) { if (tem(cname(r.cliente_id), r.titulo, r.ideia, r.legenda, rtTexto(r))) out.push({ k: "rot", id: r.id, t: r.titulo, s: "Roteiro · " + cname(r.cliente_id) + " · " + rtEt(r).filter(function (e) { return e[0] === r.status; })[0][1] }); });
   D.gastos.forEach(function (g) { if (tem(g.descricao, g.categoria)) out.push({ k: "gas", id: g.id, t: g.descricao, s: "Minhas contas · " + g.categoria + " · " + fmtDY(g.data) }); });
   return out.slice(0, 40);
 }
@@ -1644,20 +1644,31 @@ var RTM = {
   "Opinião": ["Sua opinião, sem rodeio", "O motivo, um exemplo e o outro lado", "Concorda ou discorda?"],
   "Vlog": ["Onde você está e o que vai acontecer", "Os momentos do dia, em ordem", "O que você quer ver no próximo?"]
 };
-function rtTexto(r) { return r.modo === "livre" ? r.livre || "" : [r.gancho, r.corpo, r.final].filter(Boolean).join("\n\n"); }
+/* tipos (01/01/2027): vídeo, carrossel (slides com texto e imagem) e foto (texto na foto + legenda) */
+var RTT = { video: "Vídeo", carrossel: "Carrossel", foto: "Foto" };
+function rtTipo(r) { return RTT[r.tipo] ? r.tipo : "video"; }
+function rtEt(r) { return RTE.map(function (e) { return e[0] === "gravado" && rtTipo(r) !== "video" ? ["gravado", "Arte pronta"] : e; }); }
+function rtRot(r) { return [rtTipo(r) === "video" ? "" : RTT[r.tipo], r.formato].filter(Boolean).join(" · "); }
+function rtSl(r) { return (Array.isArray(r.slides) ? r.slides : []).map(function (x) { return { t: String(x && x.t || ""), i: String(x && x.i || "") }; }); }
+function rtPal(x) { return (String(x || "").match(/[A-Za-zÀ-ÿ0-9][^\s]*/g) || []).length; }
+function rtTexto(r) {
+  var k = rtTipo(r); if (k === "carrossel") return rtSl(r).map(function (x) { return x.t.trim(); }).filter(Boolean).join("\n\n"); if (k === "foto") return [r.tela, r.legenda].filter(Boolean).join("\n\n");
+  return r.modo === "livre" ? r.livre || "" : [r.gancho, r.corpo, r.final].filter(Boolean).join("\n\n");
+}
 /* 150 palavras por minuto; trechos entre [colchetes] são marcação e não contam */
-function rtSeg(r) { return Math.round((rtTexto(r).replace(/\[[^\]]*\]/g, " ").match(/[A-Za-zÀ-ÿ0-9][^\s]*/g) || []).length / 2.5); }
+function rtSeg(r) { return rtTipo(r) !== "video" ? 0 : Math.round((rtTexto(r).replace(/\[[^\]]*\]/g, " ").match(/[A-Za-zÀ-ÿ0-9][^\s]*/g) || []).length / 2.5); }
 function rtTempo(s) { return s < 60 ? s + " s" : Math.floor(s / 60) + " min" + (s % 60 ? " " + pad(s % 60) + " s" : ""); }
 function rtParado(r) { return r.status === "cliente" && r.enviado_em ? diff(dLocal(r.enviado_em), tI()) : 0; }
 function rtChip(r) {
   if (r.status === "cliente") { var d = rtParado(r); return '<span class="chip ' + (d >= 2 ? "w" : "b") + '">' + (d >= 2 ? "sem resposta há " + d + " dias" : "enviado " + quando(r.enviado_em)) + "</span>"; }
-  if (r.status === "aprovado") return '<span class="chip g">pronto para gravar</span>';
-  if (r.status === "gravado") return '<span class="chip g">gravado</span>';
+  var vd = rtTipo(r) === "video"; if (r.status === "aprovado") return '<span class="chip g">' + (vd ? "pronto para gravar" : "pronto para a arte") + "</span>";
+  if (r.status === "gravado") return '<span class="chip g">' + (vd ? "gravado" : "arte pronta") + "</span>";
+  if (!vd && rtTexto(r).trim()) return '<span class="chip b">' + (r.tipo === "carrossel" ? plural(rtSl(r).length, "slide", "slides") : "foto") + (r.pedido && r.status === "escrevendo" ? " · mudança pedida" : "") + "</span>";
   var s = rtSeg(r); return s ? '<span class="chip b">' + rtTempo(s) + (r.pedido && r.status === "escrevendo" ? " · mudança pedida" : "") + "</span>" : '<span class="chip">sem texto ainda</span>';
 }
 function rtLinha(r, semNome) {
   var b = { ideia: ["Escrever", ""], escrevendo: ["Continuar", ""], cliente: ["Resposta", ""], aprovado: ["Abrir", " p"], gravado: ["Ver", ""] }[r.status];
-  return '<div class="row ed-r"><div class="m" data-rt="abre" data-id="' + r.id + '" style="cursor:pointer"><b>' + esc(r.titulo) + "</b><p>" + esc([semNome ? "" : first(cname(r.cliente_id)), r.formato].filter(Boolean).join(" · ") || "Sem formato") + "</p>" + rtChip(r) + '</div><button class="sm' + b[1] + '" data-rt="abre" data-id="' + r.id + '">' + b[0] + "</button></div>";
+  return '<div class="row ed-r"><div class="m" data-rt="abre" data-id="' + r.id + '" style="cursor:pointer"><b>' + esc(r.titulo) + "</b><p>" + esc([semNome ? "" : first(cname(r.cliente_id)), rtRot(r)].filter(Boolean).join(" · ") || "Sem formato") + "</p>" + rtChip(r) + '</div><button class="sm' + b[1] + '" data-rt="abre" data-id="' + r.id + '">' + b[0] + "</button></div>";
 }
 V.roteiros = function () {
   var cs = ativos().concat(D.clientes.filter(function (c) { return (c.status || "ativo") !== "ativo" && D.roteiros.some(function (r) { return r.cliente_id === c.id; }); }));
@@ -1666,11 +1677,11 @@ V.roteiros = function () {
   var h = '<h1>Roteiros <button class="sm p" data-rt="novo">+ Roteiro</button></h1><div class="full ed">';
   if (!cs.length) return h + '<p class="empty">Cadastre um cliente para escrever o primeiro roteiro.</p></div>';
   h += '<div class="seg pills ed-f"><button data-rt="cli" data-c="" aria-pressed="' + !ui.rtCli + '">Todos</button>' + cs.map(function (c) { var n = D.roteiros.filter(function (r) { return r.cliente_id === c.id && r.status !== "gravado"; }).length; return '<button data-rt="cli" data-c="' + c.id + '" aria-pressed="' + (ui.rtCli === c.id) + '">' + esc(first(c.nome)) + (n ? " " + n : "") + "</button>"; }).join("") + "</div>";
-  if (!rr.length) return h + '<section class="card"><h2>Nenhum roteiro ' + (ui.rtCli ? "de " + esc(first(cname(ui.rtCli))) : "ainda") + '</h2><p class="sub">Comece pela ideia: cliente, tema e formato. O Muse ajuda a escrever, e você envia pelo WhatsApp daqui mesmo.</p><button class="p" data-rt="novo" style="margin-top:12px">Escrever o primeiro</button></section></div>';
+  if (!rr.length) return h + '<section class="card"><h2>Nenhum roteiro ' + (ui.rtCli ? "de " + esc(first(cname(ui.rtCli))) : "ainda") + '</h2><p class="sub">Comece pela ideia: vídeo, carrossel ou foto, o cliente e o tema. O Muse ajuda a escrever, e você envia pelo WhatsApp daqui mesmo.</p><button class="p" data-rt="novo" style="margin-top:12px">Escrever o primeiro</button></section></div>';
   var et = RTE.slice(0, 4), de = function (k) { return ab.filter(function (r) { return r.status === k; }); };
-  h += '<div class="ed-q">' + et.map(function (e) { var it = de(e[0]); return "<div><h3>" + e[1] + " <small>" + it.length + "</small></h3>" + (it.map(function (r) { var c = find("clientes", r.cliente_id); return '<button class="ed-c" data-rt="abre" data-id="' + r.id + '"><small>' + (c ? edAv(c) + esc(first(c.nome)) : "Cliente") + (r.formato ? " · " + esc(r.formato) : "") + "</small><b>" + esc(r.titulo) + "</b>" + rtChip(r) + "</button>"; }).join("") || '<p class="ed-0">Nada aqui</p>') + "</div>"; }).join("") + "</div>";
-  h += '<div class="ed-l">' + ["cliente", "escrevendo", "aprovado", "ideia"].map(function (k) { var it = de(k); return it.length ? '<section class="card"><h2>' + RTE.filter(function (e) { return e[0] === k; })[0][1] + " <small>" + it.length + "</small></h2>" + it.map(function (r) { return rtLinha(r, !!ui.rtCli); }).join("") + "</section>" : ""; }).join("") + (ab.length ? "" : '<p class="empty">Tudo gravado por aqui.</p>') + "</div>";
-  return h + acord([["rtgv", "Já gravados", String(gv.length), gv.slice(0, 40).map(function (r) { return rtLinha(r, !!ui.rtCli); }).join("")]], "Arquivo") + "</div>";
+  h += '<div class="ed-q">' + et.map(function (e) { var it = de(e[0]); return "<div><h3>" + e[1] + " <small>" + it.length + "</small></h3>" + (it.map(function (r) { var c = find("clientes", r.cliente_id); return '<button class="ed-c" data-rt="abre" data-id="' + r.id + '"><small>' + (c ? edAv(c) + esc(first(c.nome)) : "Cliente") + (rtRot(r) ? " · " + esc(rtRot(r)) : "") + "</small><b>" + esc(r.titulo) + "</b>" + rtChip(r) + "</button>"; }).join("") || '<p class="ed-0">Nada aqui</p>') + "</div>"; }).join("") + "</div>";
+  h += '<div class="ed-l">' + ["cliente", "escrevendo", "aprovado", "ideia"].map(function (k) { var it = de(k); return it.length ? '<section class="card"><h2>' + RTE.filter(function (e) { return e[0] === k; })[0][1] + " <small>" + it.length + "</small></h2>" + it.map(function (r) { return rtLinha(r, !!ui.rtCli); }).join("") + "</section>" : ""; }).join("") + (ab.length ? "" : '<p class="empty">Tudo pronto por aqui.</p>') + "</div>";
+  return h + acord([["rtgv", "Gravados e artes prontas", String(gv.length), gv.slice(0, 40).map(function (r) { return rtLinha(r, !!ui.rtCli); }).join("")]], "Arquivo") + "</div>";
 };
 /* salvar sozinho: na hora no aparelho e, depois de uma pausa, no banco; a fila sem internet junta as mudanças do mesmo roteiro */
 var RTP = {};
@@ -1690,11 +1701,13 @@ function rtFlush() {
 document.addEventListener("visibilitychange", function () { if (document.hidden) rtFlush(); });
 function openRtNovo(cid) {
   var cs = ativos(); if (!cs.length) { toast("Cadastre um cliente primeiro"); return; }
-  sheet('<h2>Novo roteiro <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-rt"><div class="f"><label for="rn-c">Cliente</label><select id="rn-c">' + cs.map(function (c) { return '<option value="' + c.id + '">' + esc(c.nome) + '</option>'; }).join("") + '</select></div><div class="f"><label for="rn-t">Tema</label><input id="rn-t" required maxlength="140" placeholder="Ex.: 3 curiosidades do clássico"></div><div class="f2"><div class="f"><label for="rn-f">Formato</label><select id="rn-f"></select></div><div class="f"><label for="rn-s">Duração</label><select id="rn-s">' + [30, 45, 60, 90].map(function (s) { return '<option value="' + s + '"' + (s === 60 ? " selected" : "") + ">até " + s + " s</option>"; }).join("") + '</select></div></div><div class="f"><label for="rn-i">Ideia ou informações (opcional)</label><textarea id="rn-i" rows="3" placeholder="Fatos, dados e links que não podem faltar"></textarea></div><button class="p" type="submit">Criar e escrever</button></form>');
+  sheet('<h2>Novo roteiro <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-rt"><div class="seg rt-tp" role="group" aria-label="Tipo de post">' + Object.keys(RTT).map(function (k) { return '<button type="button" data-tp="' + k + '" aria-pressed="' + (k === "video") + '">' + RTT[k] + "</button>"; }).join("") + '</div><div class="f"><label for="rn-c">Cliente</label><select id="rn-c">' + cs.map(function (c) { return '<option value="' + c.id + '">' + esc(c.nome) + '</option>'; }).join("") + '</select></div><div class="f"><label for="rn-t">Tema</label><input id="rn-t" required maxlength="140" placeholder="Ex.: 3 curiosidades do clássico"></div><div class="f2"><div class="f"><label for="rn-f">Formato</label><select id="rn-f"></select></div><div class="f" id="rn-sl" hidden><label for="rn-n">Slides</label><select id="rn-n">' + [5, 6, 7, 8, 10].map(function (n) { return '<option value="' + n + '"' + (n === 6 ? " selected" : "") + ">" + n + " slides</option>"; }).join("") + '</select></div><div class="f" id="rn-du"><label for="rn-s">Duração</label><select id="rn-s">' + [30, 45, 60, 90].map(function (s) { return '<option value="' + s + '"' + (s === 60 ? " selected" : "") + ">até " + s + " s</option>"; }).join("") + '</select></div></div><div class="f"><label for="rn-i" id="rn-il">Ideia ou informações (opcional)</label><textarea id="rn-i" rows="3" placeholder="Fatos, dados e links que não podem faltar"></textarea></div><button class="p" type="submit">Criar e escrever</button></form>');
   var s = $("rn-c"), fm = function () { $("rn-f").innerHTML = rtFormatos(s.value).map(function (x) { return "<option>" + esc(x) + "</option>"; }).join(""); };
   if (cid || ui.rtCli) s.value = cid || ui.rtCli; if (!s.value) s.selectedIndex = 0; fm(); s.addEventListener("change", fm); $("rn-t").focus();
+  var tp = "video"; document.querySelectorAll("#f-rt [data-tp]").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); tp = b.dataset.tp; document.querySelectorAll("#f-rt [data-tp]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); $("rn-du").hidden = tp !== "video"; $("rn-sl").hidden = tp !== "carrossel"; $("rn-il").textContent = tp === "foto" ? "O que a foto mostra" : "Ideia ou informações (opcional)"; $("rn-i").placeholder = tp === "foto" ? "Quem aparece, onde e quando foi" : "Fatos, dados e links que não podem faltar"; }); });
   $("f-rt").addEventListener("submit", function (e) {
-    e.preventDefault(); var ag = new Date().toISOString(), r = { id: novoId(), owner: user.id, cliente_id: s.value, titulo: $("rn-t").value.trim(), formato: $("rn-f").value || null, meta_seg: Number($("rn-s").value), modo: "blocos", ideia: $("rn-i").value.trim() || null, status: "ideia", criado_em: ag, atualizado_em: ag }; if (!r.titulo) return;
+    e.preventDefault(); var ag = new Date().toISOString(), r = { id: novoId(), owner: user.id, cliente_id: s.value, titulo: $("rn-t").value.trim(), formato: $("rn-f").value || null, meta_seg: Number($("rn-s").value), modo: "blocos", ideia: $("rn-i").value.trim() || null, status: "ideia", tipo: tp, slides: [], criado_em: ag, atualizado_em: ag }; if (!r.titulo) return;
+    if (tp === "carrossel") for (var q = Number($("rn-n").value); q > 0; q--) r.slides.push({ t: "", i: "" }); if (tp === "foto") { r.corpo = r.ideia; r.ideia = null; }
     rtInsere(r, "Roteiro criado");
   });
 }
@@ -1704,27 +1717,36 @@ function rtBarra(r) {
   var s = rtSeg(r), m = r.meta_seg || 60, p = s > m;
   return '<div class="rt-t' + (p ? " r" : "") + '"><span><b>' + (s ? "Cerca de " + rtTempo(s) : "0 s") + "</b> de fala</span><small>" + (p ? "passou " + rtTempo(s - m) + " do combinado" : "até " + rtTempo(m)) + '</small><i style="width:' + Math.min(100, s / m * 100) + '%"></i></div>';
 }
+function rtCardLeg(r, zap, id) { return '<section class="card rt"><h2>Legenda do post</h2><textarea id="rt-legenda" data-rtc="legenda" rows="5" maxlength="2200" aria-label="Legenda do post" placeholder="O texto que vai embaixo do post">' + esc(r.legenda || "") + '</textarea><p class="sub rt-lc" id="rt-lc">' + rtLegInfo(r) + '</p><div class="ed-b rt-lb" id="rt-lb"' + (String(r.legenda || "").trim() ? "" : " hidden") + '><button data-rt="legcopia"' + id + ">Copiar</button>" + (zap ? '<a class="btn" id="rt-lw" target="_blank" rel="noopener" href="' + esc(zap + "?text=" + encodeURIComponent(r.legenda || "")) + '">Enviar</a>' : "") + '</div><button class="ghost" data-rt="legmuse"' + id + ">Pedir só a legenda ao Muse</button></section>"; }
+function rtSlInfo(x, i) { var n = rtPal(x.t), m = i ? 25 : 8; return n ? n + (n === 1 ? " palavra" : " palavras") + (n > m ? ", tente até " + m : "") : ""; }
+/* redesenha sem perder a posição da rolagem */
+function rtReabre(r) { var d = document.querySelector("#sheet>div"), y = d ? d.scrollTop : 0; openRt(r); d = document.querySelector("#sheet>div"); if (d) d.scrollTop = y; }
 function openRt(r) {
-  if (!r) return; var c = find("clientes", r.cliente_id) || {}, n = esc(first(c.nome)), zap = wa(c.whatsapp), st = r.status, mod = RTM[r.formato] || ["O que prende nos primeiros segundos", "A história, com um dado ou exemplo", "O que você quer que a pessoa faça"], at = RTE.map(function (e) { return e[0]; }).indexOf(st), id = ' data-id="' + r.id + '"';
-  var h = '<h2><input id="rt-ti" class="rt-ti" aria-label="Tema do roteiro" maxlength="140" value="' + esc(r.titulo) + '"> <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub ed-s">' + esc([c.nome, r.formato].filter(Boolean).join(" · ")) + ' <span id="rt-sv" class="rt-sv" role="status"></span></p><ol class="ed-p">' + RTE.map(function (e, i) { return "<li" + (i < at ? ' class="ok"' : i === at ? ' class="at" aria-current="step"' : "") + ">" + e[1] + "</li>"; }).join("") + "</ol>";
+  if (!r) return; var c = find("clientes", r.cliente_id) || {}, n = esc(first(c.nome)), zap = wa(c.whatsapp), st = r.status, mod = RTM[r.formato] || ["O que prende nos primeiros segundos", "A história, com um dado ou exemplo", "O que você quer que a pessoa faça"], tp = rtTipo(r), vd = tp === "video", et = rtEt(r), at = et.map(function (e) { return e[0]; }).indexOf(st), id = ' data-id="' + r.id + '"';
+  var h = '<h2><input id="rt-ti" class="rt-ti" aria-label="Tema do roteiro" maxlength="140" value="' + esc(r.titulo) + '"> <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><p class="sub ed-s">' + esc([c.nome, rtRot(r)].filter(Boolean).join(" · ")) + ' <span id="rt-sv" class="rt-sv" role="status"></span></p><ol class="ed-p">' + et.map(function (e, i) { return "<li" + (i < at ? ' class="ok"' : i === at ? ' class="at" aria-current="step"' : "") + ">" + e[1] + "</li>"; }).join("") + "</ol>";
   if (r.pedido && st === "escrevendo") h += '<p class="msg"><b>' + n + " pediu:</b> " + esc(r.pedido) + "</p>";
   if (st === "cliente") h += '<section class="card"><h2>O que ' + n + ' respondeu?</h2><div class="ed-b"><button class="p" data-rt="aprovou"' + id + '>Aprovou</button><button data-rt="pediu"' + id + ">Pediu mudança</button></div></section>";
-  if (st === "aprovado") h += '<section class="card"><h2>Pronto para gravar</h2><div class="ed-b">' + (c.edicao ? '<button class="p" data-rt="video"' + id + '>Vídeo chegou: mandar para a Edição</button>' : '<button class="p" data-rt="gravou"' + id + ">Já foi gravado</button>") + "</div></section>";
+  if (st === "aprovado") h += '<section class="card"><h2>' + (vd ? "Pronto para gravar" : "Pronto para a arte") + '</h2><div class="ed-b">' + (!vd ? '<button class="p" data-rt="gravou"' + id + ">A arte está pronta</button>" : c.edicao ? '<button class="p" data-rt="video"' + id + '>Vídeo chegou: mandar para a Edição</button>' : '<button class="p" data-rt="gravou"' + id + ">Já foi gravado</button>") + "</div></section>";
   if (st === "gravado" && r.video_id && find("videos", r.video_id)) h += '<button data-vdet="' + r.video_id + '">Ver o vídeo na Edição</button>';
+  if (tp === "carrossel") { var sl = rtSl(r); h += '<section class="card rt"><h2>Slides <small>' + sl.length + "</small></h2>" + sl.map(function (x, i) { var nm = "Slide " + (i + 1) + (i === 0 ? " · capa" : i === sl.length - 1 && i ? " · chamada" : ""), bt = function (a, r2, tx, off) { return '<button class="sm ghost ico" data-rt="sl' + a + '" data-i="' + i + '"' + id + ' aria-label="' + r2 + " o slide " + (i + 1) + '"' + (off ? " disabled" : "") + ">" + tx + "</button>"; }; return '<div class="rt-s"><div class="rt-sh"><label for="rt-s' + i + '"><b>' + nm + '</b> <small id="rt-sp' + i + '">' + rtSlInfo(x, i) + "</small></label>" + bt("sobe", "Subir", "↑", !i) + bt("desce", "Descer", "↓", i === sl.length - 1) + bt("tira", "Tirar", "✕", sl.length < 2) + '</div><textarea id="rt-s' + i + '" data-rts="' + i + '" data-k="t" rows="2" placeholder="' + (i === 0 ? "Até 8 palavras, para a pessoa querer passar" : i === 1 ? "Por que vale continuar" : i === sl.length - 1 ? "Uma chamada só: comentar, salvar ou compartilhar" : "Uma ideia, com até 25 palavras") + '">' + esc(x.t) + '</textarea><input data-rts="' + i + '" data-k="i" aria-label="Imagem do slide ' + (i + 1) + '" placeholder="Imagem: foto, arte ou print" value="' + esc(x.i) + '"></div>'; }).join("") + (sl.length < 20 ? '<button data-rt="slmais"' + id + ">+ Slide</button>" : "") + "</section>"; }
+  else if (tp === "foto") h += '<section class="card rt"><h2>Foto</h2><div class="f"><label for="rt-corpo"><b>O que a foto mostra</b> Só para você e o Muse, não vai para o cliente</label><textarea id="rt-corpo" data-rtc="corpo" rows="2" placeholder="Quem aparece, onde e quando foi">' + esc(r.corpo || "") + '</textarea></div><div class="f"><label for="rt-tela"><b>Texto na foto</b> Até 6 palavras, ou deixe vazio</label><textarea id="rt-tela" data-rtc="tela" rows="2" placeholder="Ex.: Mais um clássico na conta">' + esc(r.tela || "") + "</textarea></div></section>" + rtCardLeg(r, zap, id);
+  else {
   h += '<section class="card rt"><div class="seg rt-m"><button data-rt="modo" data-m="blocos"' + id + ' aria-pressed="' + (r.modo !== "livre") + '">Em blocos</button><button data-rt="modo" data-m="livre"' + id + ' aria-pressed="' + (r.modo === "livre") + '">Texto livre</button></div><div id="rt-bar">' + rtBarra(r) + "</div>";
   if (r.modo === "livre") h += '<div class="f"><label for="rt-livre">Roteiro</label><textarea id="rt-livre" data-rtc="livre" rows="12" placeholder="Escreva ou cole o roteiro inteiro. O que estiver entre [colchetes] não conta no tempo.">' + esc(r.livre || "") + "</textarea></div>";
   else h += RTB.map(function (b, i) { return '<div class="f"><label for="rt-' + b[0] + '"><b>' + b[1] + "</b> " + b[2] + '</label><textarea id="rt-' + b[0] + '" data-rtc="' + b[0] + '" rows="' + (i === 1 ? 6 : 2) + '" placeholder="' + esc(mod[i] || "Ex.: placar, foto do jogador, nome do estádio") + '">' + esc(r[b[0]] || "") + "</textarea></div>"; }).join("");
   h += "</section>";
-  if (st === "ideia" || st === "escrevendo") h += '<section class="card"><h2>Ajuda do Muse</h2><p class="sub">Copie o pedido, cole no Muse e traga a resposta. O app separa os blocos sozinho. Se a legenda estiver vazia, ela vai no mesmo pedido.</p><div class="ed-b"><button data-rt="muse"' + id + '>Copiar pedido</button><button data-rt="cola"' + id + '>Colar resposta</button></div><div id="rt-cola" hidden><textarea id="rt-ct" rows="5" aria-label="Resposta do Muse" placeholder="Cole aqui a resposta inteira"></textarea><button class="p" data-rt="usa"' + id + ' style="width:100%;margin-top:8px">Usar no roteiro</button></div></section>';
+  }
+  if (st === "ideia" || st === "escrevendo") h += '<section class="card"><h2>Ajuda do Muse</h2><p class="sub">Copie o pedido, cole no Muse e traga a resposta. O app separa ' + (vd ? "os blocos" : tp === "foto" ? "o texto e a legenda" : "os slides") + ' sozinho. Se a legenda estiver vazia, ela vai no mesmo pedido.</p><div class="ed-b"><button data-rt="muse"' + id + '>Copiar pedido</button><button data-rt="cola"' + id + '>Colar resposta</button></div><div id="rt-cola" hidden><textarea id="rt-ct" rows="5" aria-label="Resposta do Muse" placeholder="Cole aqui a resposta inteira"></textarea><button class="p" data-rt="usa"' + id + ' style="width:100%;margin-top:8px">Usar no roteiro</button></div></section>';
   if (rtTexto(r).trim() && st !== "gravado" || st === "ideia" || st === "escrevendo") {
     var cb = st === "cliente", tm = cb ? rtCobra(r) : rtMsg(r);
     h += '<section class="card" id="rt-env"' + (rtTexto(r).trim() ? "" : " hidden") + "><h2>" + (cb ? "Cobrar resposta" : st === "aprovado" ? "Enviar de novo" : "Enviar para " + n) + '</h2><p class="msg rt-pv" id="rt-pv">' + esc(tm) + '</p><div class="ed-b">' + (zap ? '<a class="btn ed-z" id="rt-wa" target="_blank" rel="noopener" href="' + esc(zap + "?text=" + encodeURIComponent(tm)) + '">Abrir WhatsApp de ' + n + "</a>" : '<button class="p" data-rt="copia"' + id + ">Copiar para o WhatsApp</button>") + "</div>" + (zap ? '<button class="ghost" data-rt="copia"' + id + ' style="width:100%">Copiar o texto</button>' : '<p class="sub">Salve o WhatsApp de ' + n + " na ficha para abrir a conversa direto.</p>") + (st === "ideia" || st === "escrevendo" ? '<button class="p" data-rt="enviei"' + id + ' style="width:100%;margin-top:8px">Já enviei</button>' : "") + "</section>";
   }
-  h += '<section class="card rt"><h2>Legenda do post</h2><textarea id="rt-legenda" data-rtc="legenda" rows="5" maxlength="2200" aria-label="Legenda do post" placeholder="O texto que vai embaixo do vídeo">' + esc(r.legenda || "") + '</textarea><p class="sub rt-lc" id="rt-lc">' + rtLegInfo(r) + '</p><div class="ed-b rt-lb" id="rt-lb"' + (String(r.legenda || "").trim() ? "" : " hidden") + '><button data-rt="legcopia"' + id + ">Copiar</button>" + (zap ? '<a class="btn" id="rt-lw" target="_blank" rel="noopener" href="' + esc(zap + "?text=" + encodeURIComponent(r.legenda || "")) + '">Enviar</a>' : "") + '</div><button class="ghost" data-rt="legmuse"' + id + ">Pedir só a legenda ao Muse</button></section>";
-  h += '<div class="pq-b"><button data-rt="ler"' + id + '>Modo leitura</button><button data-rt="dupl"' + id + '>Duplicar</button></div><details class="pq-d"' + (ui.rtDados ? " open" : "") + '><summary>Cliente, formato e duração</summary><form id="f-rd"><div class="f"><label for="rd-c">Cliente</label><select id="rd-c">' + D.clientes.filter(function (x) { return (x.status || "ativo") === "ativo" || x.id === r.cliente_id; }).map(function (x) { return '<option value="' + x.id + '"' + (x.id === r.cliente_id ? " selected" : "") + ">" + esc(x.nome) + "</option>"; }).join("") + '</select></div><div class="f2"><div class="f"><label for="rd-f">Formato</label><select id="rd-f">' + rtFormatos(r.cliente_id, r.formato).map(function (x) { return "<option" + (x === r.formato ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + '</select></div><div class="f"><label for="rd-s">Duração (s)</label><input id="rd-s" type="number" inputmode="numeric" min="10" max="600" value="' + (r.meta_seg || 60) + '"></div></div><div class="f"><label for="rd-e">Etapa</label><select id="rd-e">' + RTE.map(function (e) { return '<option value="' + e[0] + '"' + (e[0] === st ? " selected" : "") + ">" + e[1] + "</option>"; }).join("") + '</select></div><div class="f"><label for="rd-i">Ideia e informações</label><textarea id="rd-i" rows="3">' + esc(r.ideia || "") + '</textarea></div><button class="p" type="submit">Salvar dados</button><button type="button" class="danger" data-rt="apaga"' + id + ">Apagar roteiro</button></form></details>";
+  if (tp !== "foto") h += rtCardLeg(r, zap, id);
+  h += '<div class="' + (vd ? "pq-b" : "ed-b") + '">' + (vd ? '<button data-rt="ler"' + id + ">Modo leitura</button>" : "") + '<button data-rt="dupl"' + id + '>Duplicar</button></div><details class="pq-d"' + (ui.rtDados ? " open" : "") + '><summary>' + (vd ? "Cliente, formato e duração" : "Cliente, formato e etapa") + '</summary><form id="f-rd"><div class="f"><label for="rd-c">Cliente</label><select id="rd-c">' + D.clientes.filter(function (x) { return (x.status || "ativo") === "ativo" || x.id === r.cliente_id; }).map(function (x) { return '<option value="' + x.id + '"' + (x.id === r.cliente_id ? " selected" : "") + ">" + esc(x.nome) + "</option>"; }).join("") + '</select></div><div class="f2"><div class="f"><label for="rd-f">Formato</label><select id="rd-f">' + rtFormatos(r.cliente_id, r.formato).map(function (x) { return "<option" + (x === r.formato ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + '</select></div><div class="f"' + (vd ? "" : " hidden") + '><label for="rd-s">Duração (s)</label><input id="rd-s" type="number" inputmode="numeric" min="10" max="600" value="' + (r.meta_seg || 60) + '"></div></div><div class="f"><label for="rd-e">Etapa</label><select id="rd-e">' + et.map(function (e) { return '<option value="' + e[0] + '"' + (e[0] === st ? " selected" : "") + ">" + e[1] + "</option>"; }).join("") + '</select></div><div class="f"><label for="rd-i">Ideia e informações</label><textarea id="rd-i" rows="3">' + esc(r.ideia || "") + '</textarea></div><button class="p" type="submit">Salvar dados</button><button type="button" class="danger" data-rt="apaga"' + id + ">Apagar roteiro</button></form></details>";
   sheet(h); $("sheet").dataset.rtid = r.id;
   var cresce = function (t) { t.style.height = "auto"; t.style.height = Math.min(520, t.scrollHeight + 4) + "px"; };
-  document.querySelectorAll("#sheet [data-rtc]").forEach(function (t) { cresce(t); t.addEventListener("input", function () { var d = {}; d[t.dataset.rtc] = t.value; if (r.status === "ideia" && t.dataset.rtc !== "legenda" && t.value.trim()) d.status = "escrevendo"; rtMuda(r, d); cresce(t); rtRefaz(r); }); });
+  document.querySelectorAll("#sheet [data-rtc]").forEach(function (t) { cresce(t); t.addEventListener("input", function () { var d = {}; d[t.dataset.rtc] = t.value; if (r.status === "ideia" && (t.dataset.rtc !== "legenda" || tp === "foto") && !(tp === "foto" && t.dataset.rtc === "corpo") && t.value.trim()) d.status = "escrevendo"; rtMuda(r, d); cresce(t); rtRefaz(r); }); });
+  document.querySelectorAll("#sheet [data-rts]").forEach(function (t) { var i = Number(t.dataset.rts), tx = t.dataset.k === "t"; if (tx) cresce(t); t.addEventListener("input", function () { var l = rtSl(r); if (!l[i]) return; l[i][t.dataset.k] = t.value; var d = { slides: l }; if (r.status === "ideia" && t.value.trim()) d.status = "escrevendo"; rtMuda(r, d); if (tx) { cresce(t); $("rt-sp" + i).textContent = rtSlInfo(l[i], i); } rtRefaz(r); }); });
   $("rt-ti").addEventListener("input", function () { var v = $("rt-ti").value.trim(); if (v) { rtMuda(r, { titulo: v }); rtRefaz(r); } });
   $("rt-ti").addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
   $("f-rd").addEventListener("submit", function (e) { e.preventDefault(); var s = $("rd-e").value, ag = new Date().toISOString(), d = { cliente_id: $("rd-c").value, formato: $("rd-f").value || null, meta_seg: Math.max(10, Math.min(600, Number($("rd-s").value) || 60)), ideia: $("rd-i").value.trim() || null, status: s }; if (s !== st) { if (s === "cliente") d.enviado_em = ag; if (s === "aprovado") d.aprovado_em = ag; if (s === "gravado") d.gravado_em = ag; } rtPoe(r, d, "Dados salvos"); });
@@ -1739,12 +1761,19 @@ function rtRefaz(r) {
 }
 function rtPoe(r, d, msg) { rtMuda(r, d); rtFlush(); render(); if (det) openDetalhe(det, true); openRt(r); if (msg) toast(msg); }
 function rtMsg(r) {
+  var tp = rtTipo(r); if (tp !== "video") {
+    var M = ["Oi, " + first(cname(r.cliente_id)) + "! Segue o texto " + (tp === "foto" ? "da foto" : "do carrossel") + " *" + String(r.titulo).replace(/\*/g, "") + "*."];
+    if (tp === "foto") { if (String(r.tela || "").trim()) M.push("*Texto na foto*\n" + r.tela.trim()); if (String(r.legenda || "").trim()) M.push("*Legenda*\n" + r.legenda.trim()); }
+    else rtSl(r).forEach(function (x, i) { if (x.t.trim() || x.i.trim()) M.push("*Slide " + (i + 1) + (i ? "" : " (capa)") + "*" + (x.t.trim() ? "\n" + x.t.trim() : "") + (x.i.trim() ? "\nImagem: " + x.i.trim() : "")); });
+    M.push("Me diz se está aprovado ou se quer mudar alguma coisa."); return M.join("\n\n");
+  }
   var c = find("clientes", r.cliente_id) || {}, s = rtSeg(r), L = ["Oi, " + first(c.nome) + "! Segue o roteiro *" + String(r.titulo).replace(/\*/g, "") + "*" + (s ? ", com cerca de " + rtTempo(s) : "") + "."];
   if (r.modo === "livre") L.push(String(r.livre || "").trim()); else RTB.forEach(function (b) { var t = String(r[b[0]] || "").trim(); if (t) L.push("*" + b[1] + "*\n" + t); });
   L.push("Pode falar com as suas palavras, não precisa decorar. Me diz se está aprovado ou se quer mudar alguma coisa."); return L.join("\n\n");
 }
-function rtCobra(r) { return "Oi, " + first(cname(r.cliente_id)) + "! Conseguiu ver o roteiro *" + String(r.titulo).replace(/\*/g, "") + "*? Me diz se está aprovado ou se quer mudar alguma coisa."; }
+function rtCobra(r) { return "Oi, " + first(cname(r.cliente_id)) + "! Conseguiu ver o " + { video: "roteiro", carrossel: "texto do carrossel", foto: "texto da foto" }[rtTipo(r)] + " *" + String(r.titulo).replace(/\*/g, "") + "*? Me diz se está aprovado ou se quer mudar alguma coisa."; }
 function rtPedido(r) {
+  if (rtTipo(r) !== "video") return rtPedidoPost(r);
   var c = find("clientes", r.cliente_id) || {}, e = estilo(c), m = r.meta_seg || 60, L = ["Escreva um roteiro de vídeo curto para o Instagram, em português do Brasil.", "", "Quem fala: " + [c.nome, c.nicho || c.handle].filter(Boolean).join(", "), "Tema: " + r.titulo];
   if (r.formato) L.push("Formato: " + r.formato);
   L.push("Duração: até " + m + " segundos de fala (no máximo " + Math.round(m * 2.5) + " palavras)");
@@ -1756,11 +1785,35 @@ function rtPedido(r) {
   L.push("Responda só com estes blocos, nesta ordem e com estes títulos:", "GANCHO:", "DESENVOLVIMENTO:", "CHAMADA FINAL:", "NA TELA:"); if (lg) L.push("LEGENDA:");
   return L.join("\n");
 }
+function rtPedidoPost(r) {
+  var c = find("clientes", r.cliente_id) || {}, e = estilo(c), car = r.tipo === "carrossel", sl = rtSl(r), lg = !String(r.legenda || "").trim(), L = [car ? "Escreva o texto de um carrossel para o Instagram, em português do Brasil." : "Escreva o texto de um post de foto para o Instagram, em português do Brasil.", "", "De quem é o perfil: " + [c.nome, c.handle].filter(Boolean).join(", "), "Tema: " + r.titulo];
+  if (r.formato) L.push("Assunto: " + r.formato); if (car) L.push("Tamanho: " + (sl.length || 6) + " slides");
+  if (!car) L.push(String(r.corpo || "").trim() ? "O que a foto mostra: " + r.corpo.trim() : "Antes de escrever, me pergunte o que a foto mostra.");
+  if (r.ideia) L.push("Informações que não podem faltar: " + r.ideia); if (e.obs) L.push("Jeito de falar e preferências: " + e.obs); if (e.evitar) L.push("Evitar: " + e.evitar);
+  var tx = car ? sl.map(function (x, i) { return x.t.trim() ? "Slide " + (i + 1) + ": " + x.t.trim() : ""; }).filter(Boolean).join("\n") : String(r.tela || "").trim(); if (tx) L.push("", "O que já escrevi" + (r.pedido ? ", e o que foi pedido para mudar: " + r.pedido : ", para você melhorar") + ":", tx); else if (r.pedido) L.push("O que foi pedido para mudar: " + r.pedido);
+  if (!car && !lg) L.push("", "A legenda que já escrevi, para você melhorar:", r.legenda);
+  L.push("", car ? "Regras: a capa tem até 8 palavras e dá vontade de passar. O slide 2 mostra por que vale continuar. Depois, uma ideia por slide, com até 25 palavras. O último tem uma chamada só. Sem emojis e sem hashtags nos slides." : "Regras: o texto na foto tem até 6 palavras. A legenda conta o que a imagem não mostra: o bastidor, o momento ou a opinião. Não invente quem está na foto nem onde foi.", "Não invente números, falas ou fatos: o que não souber, escreva [conferir].");
+  if (car && lg || !car) L.push("Na legenda, a primeira linha tem até 125 caracteres e dá vontade de abrir. Termine com uma pergunta." + (car ? " Complete os slides, não repita." : ""));
+  L.push("", "Responda só com isto, nesta ordem e com estes títulos:"); if (car) L.push("SLIDE 1 (CAPA):", "Texto:", "Imagem:", "", "SLIDE 2:", "Texto:", "Imagem:", "", "(continue até o último slide)"); else L.push("TEXTO NA FOTO: (ou \"sem texto\")"); if (!car || lg) L.push("", "LEGENDA:"); return L.join("\n");
+}
+/* lê a resposta colada de carrossel e de foto */
+function rtLePost(t, tp) {
+  var o = { slides: [], legenda: "", tela: "" }, at = null, sl = null, cp = "t", achou = false, lim = function (x) { return String(x || "").replace(/\*\*/g, "").replace(/^\s*---+\s*$/gm, "").trim(); };
+  String(t || "").replace(/\r/g, "").split("\n").forEach(function (l) {
+    var m;
+    if ((m = l.match(/^[\s#*_>\-]*legenda(?: do post)?[*_\s]*(?::[*_]*\s*(.*))?$/i))) { at = "l"; o.legenda = m[1] || ""; achou = achou || tp === "foto"; return; }
+    if (tp === "foto") { if ((m = l.match(/^[\s#*_>\-]*texto na foto[^:\n]{0,40}:[*_]*\s*(.*)$/i))) { at = "f"; o.tela = m[1]; achou = true; return; } }
+    else if (at !== "l" && (m = l.match(/^[\s#*_>\-]*(?:slide\s*\d{1,2}|capa)\b[^:\n]{0,40}?[*_\s]*(?::[*_]*\s*(.*))?$/i))) { at = "s"; cp = "t"; sl = { t: m[1] || "", i: "" }; o.slides.push(sl); achou = true; return; }
+    if (at === "l") o.legenda += "\n" + l; else if (at === "f") o.tela += "\n" + l;
+    else if (at === "s") { if ((m = l.match(/^[\s*_\-]*(texto|imagem|visual)[*_\s]*:[*_]*\s*(.*)$/i))) { cp = /^texto$/i.test(m[1]) ? "t" : "i"; sl[cp] += (sl[cp] ? "\n" : "") + m[2]; } else sl[cp] += "\n" + l; }
+  });
+  if (!achou) return null; o.legenda = lim(o.legenda).slice(0, 2200); o.tela = lim(o.tela); o.tela = o.tela.replace(/^["“”]+|["“”]+$/g, "").trim(); if (/^\(?sem texto/i.test(o.tela)) o.tela = ""; o.slides = o.slides.map(function (x) { return { t: lim(x.t), i: lim(x.i).replace(/\s*\n\s*/g, " ") }; }).filter(function (x) { return x.t || x.i; }).slice(0, 20); return o;
+}
 /* só a legenda, a partir do roteiro que já existe */
 function rtPedidoLeg(r) {
   var c = find("clientes", r.cliente_id) || {}, e = estilo(c), L = ["Escreva a legenda de um post do Instagram, em português do Brasil.", "", "De quem é o perfil: " + [c.nome, c.handle].filter(Boolean).join(", "), "Tema: " + r.titulo];
   if (e.obs) L.push("Jeito de falar e preferências: " + e.obs); if (e.evitar) L.push("Evitar: " + e.evitar);
-  if (rtTexto(r).trim()) L.push("", "Roteiro do vídeo:", rtTexto(r)); else if (r.ideia) L.push("Informações: " + r.ideia);
+  if (rtTipo(r) === "foto") { if (r.corpo) L.push("O que a foto mostra: " + r.corpo); if (r.tela) L.push("Texto na foto: " + r.tela); if (r.ideia) L.push("Informações: " + r.ideia); } else if (rtTexto(r).trim()) L.push("", rtTipo(r) === "video" ? "Roteiro do vídeo:" : "Texto dos slides:", rtTexto(r)); else if (r.ideia) L.push("Informações: " + r.ideia);
   if (String(r.legenda || "").trim()) L.push("", "A legenda que já escrevi, para você melhorar:", r.legenda);
   L.push("", "Regras: a primeira linha precisa dar vontade de abrir, com até 125 caracteres. Depois, um resumo curto e uma pergunta no fim. Não invente números, falas ou fatos: o que não souber, escreva [conferir]. Responda só com a legenda, sem explicação."); return L.join("\n");
 }
@@ -1779,6 +1832,12 @@ function rtAcao(a, ds, el) {
   if (a === "novo") { openRtNovo(ds.c); return; } if (a === "cli") { ui.rtCli = ds.c; render(); return; } if (!r) return;
   var c = find("clientes", r.cliente_id) || {};
   if (a === "abre") openRt(r);
+  else if (a === "slmais") { rtMuda(r, { slides: rtSl(r).concat({ t: "", i: "" }) }); rtReabre(r); var us = $("rt-s" + (rtSl(r).length - 1)); if (us) us.focus(); }
+  else if (a === "slsobe" || a === "sldesce" || a === "sltira") {
+    var ls = rtSl(r), ix = Number(ds.i), tr = ix + (a === "slsobe" ? -1 : 1); if (!ls[ix]) return;
+    if (a === "sltira") { if ((ls[ix].t + ls[ix].i).trim() && !el.classList.contains("armed")) { el.classList.add("armed"); toast("Toque de novo para tirar o slide " + (ix + 1)); return; } ls.splice(ix, 1); } else { if (!ls[tr]) return; ls.splice(tr, 0, ls.splice(ix, 1)[0]); }
+    rtMuda(r, { slides: ls }); rtReabre(r);
+  }
   else if (a === "modo") {
     if (r.modo === ds.m) return; var d = { modo: ds.m };
     if (ds.m === "livre" && !String(r.livre || "").trim()) d.livre = rtTexto(r) + (r.tela ? "\n\n[Na tela: " + r.tela + "]" : "");
@@ -1790,24 +1849,29 @@ function rtAcao(a, ds, el) {
   else if (a === "usa") {
     var t = $("rt-ct").value.trim(); if (!t) { toast("Cole a resposta do Muse primeiro"); return; }
     if (rtTexto(r).trim() && !el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para trocar o texto atual"; return; }
+    if (rtTipo(r) !== "video") {
+      var po = rtLePost(t, r.tipo), up = { status: "escrevendo" }, car = r.tipo === "carrossel", tl = String(r.legenda || "").trim();
+      if (car) { up.slides = po && po.slides.length ? po.slides : [{ t: t, i: "" }]; if (po && po.legenda && !tl) up.legenda = po.legenda; } else if (po) { up.tela = po.tela; if (po.legenda) up.legenda = po.legenda; } else up.legenda = t.slice(0, 2200);
+      rtPoe(r, up, car ? (po && po.slides.length ? plural(po.slides.length, "slide preenchido", "slides preenchidos") + (up.legenda ? " e a legenda" : "") : "Não achei os slides: o texto ficou no slide 1") : po ? "Texto e legenda preenchidos" : "Não achei os títulos: o texto ficou na legenda"); if (/\[conferir/i.test(t)) toast("Atenção: há trechos marcados com [conferir]"); return;
+    }
     var o = rtLe(t); if (o && String(r.legenda || "").trim()) delete o.legenda; rtPoe(r, o ? Object.assign({ modo: "blocos", gancho: "", corpo: "", final: "", tela: "", status: "escrevendo" }, o) : { modo: "livre", livre: t, status: "escrevendo" }, o ? (o.legenda ? "Roteiro e legenda preenchidos" : "Roteiro separado em blocos") : "Não achei os títulos: ficou em texto livre");
     if (/\[conferir/i.test(t)) toast("Atenção: há trechos marcados com [conferir]");
   }
   else if (a === "copia") copy(r.status === "cliente" ? rtCobra(r) : rtMsg(r), "Texto copiado");
   else if (a === "legmuse") copy(rtPedidoLeg(r), "Pedido copiado. Traga a resposta para o campo da legenda");
   else if (a === "legcopia") copy(r.legenda || "", "Legenda copiada");
-  else if (a === "enviei") { if (/\[conferir/i.test(rtTexto(r)) && !el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Ainda há [conferir] no texto. Enviei assim mesmo"; return; } rtPoe(r, { status: "cliente", enviado_em: ag, pedido: null }, "Enviado ✓ Agora é esperar a resposta"); }
+  else if (a === "enviei") { if (/\[conferir/i.test(rtMsg(r)) && !el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Ainda há [conferir] no texto. Enviei assim mesmo"; return; } rtPoe(r, { status: "cliente", enviado_em: ag, pedido: null }, "Enviado ✓ Agora é esperar a resposta"); }
   else if (a === "aprovou") rtPoe(r, { status: "aprovado", aprovado_em: ag, pedido: null }, "Aprovado ✓");
   else if (a === "pediu") {
     sheet('<h2>Mudança pedida <button class="ghost ico" data-act="close" aria-label="Fechar">✕</button></h2><form id="f-rp"><div class="f"><label for="rp-t">O que ' + esc(first(c.nome)) + ' pediu</label><textarea id="rp-t" rows="4" required placeholder="Cole a resposta ou escreva em uma frase"></textarea></div><button class="p" type="submit">Voltar a escrever</button></form>'); $("rp-t").focus();
     $("f-rp").addEventListener("submit", function (e) { e.preventDefault(); rtPoe(r, { status: "escrevendo", pedido: $("rp-t").value.trim() }, "Anotado. O pedido fica no topo do roteiro"); });
   }
-  else if (a === "gravou") rtPoe(r, { status: "gravado", gravado_em: ag }, "Gravado ✓");
+  else if (a === "gravou") rtPoe(r, { status: "gravado", gravado_em: ag }, rtTipo(r) === "video" ? "Gravado ✓" : "Arte pronta ✓");
   else if (a === "video") {
     var v = { id: novoId(), owner: user.id, cliente_id: r.cliente_id, titulo: r.titulo, tipo: r.formato, recebido: ag, obs: null, status: "recebido", ajuste_usado: false }; el.disabled = true;
     grava({ t: "insert", col: "videos", data: v }).then(function (x) { if (!x.ok) { el.disabled = false; toast("Não salvou: " + x.error.message); return; } D.videos.push(v); rtMuda(r, { status: "gravado", gravado_em: ag, video_id: v.id }); rtFlush(); render(); var n = videosSemana().length, l = cfg("limite_videos", 3); openVid(v); toast(n > l ? "Na Edição. Atenção: " + n + " vídeos na semana, acima do limite de " + l : "Na Edição ✓ Prazo de 48 h úteis"); });
   }
-  else if (a === "dupl") rtInsere({ id: novoId(), owner: user.id, cliente_id: r.cliente_id, titulo: r.titulo.slice(0, 132) + " (cópia)", formato: r.formato || null, meta_seg: r.meta_seg || 60, modo: r.modo, ideia: r.ideia || null, gancho: r.gancho || null, corpo: r.corpo || null, final: r.final || null, tela: r.tela || null, livre: r.livre || null, legenda: r.legenda || null, status: rtTexto(r).trim() ? "escrevendo" : "ideia", criado_em: ag, atualizado_em: ag }, "Cópia criada. Troque o cliente nos dados, se precisar").then(function () { ui.rtDados = false; });
+  else if (a === "dupl") rtInsere({ id: novoId(), owner: user.id, cliente_id: r.cliente_id, titulo: r.titulo.slice(0, 132) + " (cópia)", formato: r.formato || null, meta_seg: r.meta_seg || 60, modo: r.modo, ideia: r.ideia || null, gancho: r.gancho || null, corpo: r.corpo || null, final: r.final || null, tela: r.tela || null, livre: r.livre || null, legenda: r.legenda || null, tipo: rtTipo(r), slides: rtSl(r), status: rtTexto(r).trim() ? "escrevendo" : "ideia", criado_em: ag, atualizado_em: ag }, "Cópia criada. Troque o cliente nos dados, se precisar").then(function () { ui.rtDados = false; });
   else if (a === "ler") rtLer(r);
   else if (a === "apaga") {
     if (!el.classList.contains("armed")) { el.classList.add("armed"); el.textContent = "Toque de novo para apagar"; return; }
