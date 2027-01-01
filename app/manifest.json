@@ -8,8 +8,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0e0e0c",
-  "theme_color": "#0e0e0c",
+  "background_color": "#1d52bc",
+  "theme_color": "#1d52bc",
   "icons": [
     {
       "src": "icons/gb3-192.png",
@@ -24,8 +24,14 @@
       "purpose": "any"
     },
     {
-      "src": "icons/gb3-maskable-512.png",
+      "src": "icons/gb4-maskable-512.png",
       "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/gb4-maskable-1024.png",
+      "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "maskable"
     },

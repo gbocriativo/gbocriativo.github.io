@@ -11,7 +11,7 @@ var sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, a
 /* ---------- estado ---------- */
 var D = { config: null, clientes: [], pagamentos: [], prospects: [], checklist: [], sessoes: [], videos: [], kpis: [], kpis_mes: [], reservas: [], documentos: [], evolucao: [], estudos: null, leads: [], radares: [], escalas: [], gastos: [], contas_fixas: [], financiamentos: [], compras: [], roteiros: [] };
 var user = null, online = navigator.onLine, loaded = false, det = null;
-var VERSAO = "85";
+var VERSAO = "86";
 var ui = { etapa: "todas", funil: "30", busca: "", res: "", dia: null, lkNome: "" };
 var AS = { ok: null, tarefas: [], proj: {}, erro: "" };
 var PLANOS = { mensal: 660, trimestral: 550 };
@@ -2867,9 +2867,11 @@ function bioAtivar() {
 }
 function bioDesativar() { localStorage.removeItem(lockKey()); closeSheet(); render(); toast("Bloqueio desligado neste aparelho"); }
 /* a tela da digital continua a abertura: mesmo lado azul, com a digital no lado escuro; ao liberar, o resumo entra e as duas partes se abrem */
+/* barra do topo do celular: azul enquanto o app está travado, na cor do fundo depois */
+function barraTopo(azul) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = azul && innerWidth < 900 ? "#1d52bc" : TEMAS.filter(function (x) { return x[0] === temaAtual(); })[0][2]; }
 function travar(quieto) {
   if ($("lock")) return; var cf = lockCfg() || {}, pin = !cf.id && !!cf.pin, pcT = ehPC(), cad = '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
-  document.body.classList.add("locked"); var sp = $("splash");
+  document.body.classList.add("locked"); barraTopo(true); var sp = $("splash");
   var d = document.createElement("div"); d.id = "lock"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "App bloqueado");
   d.innerHTML = '<div class="s-a">' + (window.__marca || "") + '</div><div class="s-b"><div class="lk-b"><button class="lk-fp" data-act="unlock" aria-label="Desbloquear"><svg class="dg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">' + (pcT || pin ? cad : '<path d="M12 11v3M8.5 8.6A5 5 0 0 1 17 12v1.5M7 12a5 5 0 0 1 .2-1.4M7 16c.6-1.2 1-2.6 1-4M12 18c.8-1.6 1.2-3.4 1.2-5.2M16.6 17.4c.3-.9.4-1.9.4-2.9M5 8.3A8 8 0 0 1 19.8 10M4.2 13.5a8 8 0 0 0 .3 2"/>') + '</svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="m5.5 12.5 4.2 4.2L18.5 8"/></svg></button>' + (pin ? '<form class="lk-f" id="lk-f"><label for="lk-pin">Seu PIN</label><input id="lk-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"><button type="submit">Entrar</button></form>' : '') + '<p class="lk-dica" role="status">' + (pin ? "" : pcT ? "Clique e use o PIN, o rosto ou a digital do Windows" : "Toque para desbloquear") + '</p></div><div class="s-r"></div><button class="lk-sair" data-act="lock-out">' + (pcT ? "Sair da conta" : "Entrar de novo com Google") + '</button></div>';
   document.body.appendChild(d);
@@ -2890,7 +2892,7 @@ function destravar() {
 }
 function soltar() {
   var l = $("lock"); marcaAtivo(); ultimaAcao = Date.now(); if (!l) { document.body.classList.remove("locked"); return; } if (l.classList.contains("certo")) return;
-  var ini = l.dataset.ini === "1", abre = function () { document.body.classList.remove("locked"); animaEntrada(); l.style.pointerEvents = "none"; l.classList.add(semMov ? "some" : "abre"); setTimeout(function () { l.remove(); }, semMov ? 520 : 780); };
+  var ini = l.dataset.ini === "1", abre = function () { document.body.classList.remove("locked"); barraTopo(); animaEntrada(); l.style.pointerEvents = "none"; l.classList.add(semMov ? "some" : "abre"); setTimeout(function () { l.remove(); }, semMov ? 520 : 780); };
   l.classList.add("certo"); l.querySelector(".lk-dica").textContent = "Liberado";
   if (!ini || !loaded || !window.__resumo) { setTimeout(abre, 330); return; }
   setTimeout(function () { l.classList.add("foi"); setTimeout(function () { l.querySelector(".lk-b").hidden = true; window.__resumo(l.querySelector(".s-r"), abertura().l, .02); setTimeout(abre, 1450); }, 200); }, 330);
